@@ -10,22 +10,21 @@ This document details the security principles, risk mitigations, encryption stan
 | :--- | :--- | :--- |
 | **Unauthorized Courier OTP Reading** | Staff or intruder intercepts delivery OTP without resident knowledge | AES-256-GCM authenticated encryption at rest; strict one-time access operation bound to staff identity; instant notification dispatched to resident upon initial access; full audit logging. |
 | **Lost OTP from Network Disconnection** | Courier stuck at gate if staff device loses connection during view | Client-supplied `Idempotency-Key` (persisted as SHA-256 hash) allows a short recovery window (`[PROPOSED]`) strictly for the same authenticated staff member. |
-| **Recovery Abuse by Third Parties** | Another staff member intercepts an open recovery window | Recovery endpoint strictly verifies `staff_id == first_accessed_by_staff_id` and matches `idempotency_key_hash`; requests from other users return HTTP 409 Conflict. |
-| **False Delivery Claims by Couriers** | Courier leaves without physically delivering parcel after obtaining OTP | **Core Invariant**: Courier OTP viewing is never proof of delivery. Custody only transfers upon physical reception intake. |
-| **Internal Package Theft or Tampering** | Package stolen or opened while in reception holding | Intake photo requirement; condition evaluation (`INTACT`, `TORN`, `CRUSHED`, `TAMPERED`, `LEAKING`); recorded holding rack locations; immutable append-only audit trail (`parcel_history`). |
+| **Duplicate Booking / Replay Attacks** | Network hiccups cause resident booking to execute multiple times, consuming slot capacity | Resident-scoped booking idempotency with SHA-256 `idempotency_key_hash` and `request_payload_hash`. Identical replays return the original booking without re-decrementing capacity; modified payloads return `HTTP 409 Conflict`. |
+| **Handover OTP Tampering or Replay** | Attacker attempts to reuse expired or regenerated handover OTPs | Handover OTP history maintains immutable past records while enforcing at most one active OTP per booking via `UNIQUE(active_booking_id)`. Regeneration marks old OTPs as `SUPERSEDED`. |
+| **Cross-Flat Parcel Hijacking** | Malicious resident bundles neighbor's parcel into their own booking | Database-level composite foreign keys in `booking_parcels` physically enforce `FOREIGN KEY (booking_id, society_id, unit_id)` and `(parcel_id, society_id, unit_id)`. |
+| **Orphaned Delivery Attempts** | Runner logs attempt against wrong booking or runner | `delivery_attempts` enforces composite constraint `(assignment_id, booking_id, society_id) REFERENCES delivery_assignments(id, booking_id, society_id)`. |
 | **Doorstep / Self-Pickup Impersonation** | Package handed to wrong neighbor or unauthorized person | Unified NexDrop Handover OTP (independent of courier OTP) generated at booking, salted/hashed in `handover_otps`, and verified from resident at doorstep or reception desk. |
 | **Handover OTP Brute Force** | Attacker attempts to guess resident's handover OTP | Handover OTP verification locked after 3 consecutive failed attempts (`max_attempts = 3`), complemented by rate limiting on verification endpoints. |
-| **Slot Overbooking / Race Conditions** | Excessive delivery demand overwhelming runners | Atomic database updates on apartment-visit slots (`UPDATE delivery_slots ... WHERE booked_count < capacity_limit`) ensuring strict capacity enforcement. |
-| **Cross-Society Data Leakage** | Staff or resident in Society A accesses records of Society B | Multi-tenant isolation enforced via Spring Security filters and database composite foreign keys (`(building_id, society_id)`, `(unit_id, society_id)`, `(assignment_id, society_id)`). |
+| **Slot Overbooking / Race Conditions** | Excessive delivery demand overwhelming runners | Atomic database updates on apartment-visit slots (`UPDATE delivery_slots ... WHERE booked_count < capacity_limit`) ensuring strict capacity enforcement for `DOORSTEP_DELIVERY`. |
 
 ---
 
 ## 2. Courier OTP Encryption, Expiry & Controlled Recovery Protocol
 
 ### 2.1 The Three Expiry Boundaries
-To prevent confusion across systems and stakeholders, NexDrop distinguishes three distinct validity concepts:
-1. **External Courier OTP Validity**: Governed solely by the external e-commerce merchant or carrier (Amazon, Flipkart, etc.). NexDrop has no external API integration to detect third-party expiration. NexDrop **never** invents arbitrary courier expiry timeouts.
-2. **NexDrop Resident Authorisation Validity**: Controlled directly by the resident. Remains valid while `status = 'PENDING'` or during an open recovery window; terminates when consumed, explicitly revoked, or atomically superseded by reauthorization.
+1. **External Courier OTP Validity**: Governed solely by the external merchant/carrier (Amazon, Flipkart, etc.). NexDrop has no external API integration to detect third-party expiration and **never** invents arbitrary courier expiry timeouts.
+2. **NexDrop Resident Authorisation Validity**: Controlled directly by the resident. Active while `status = 'PENDING'` or during an open recovery window; terminates when consumed, explicitly revoked, or atomically superseded.
 3. **One-Time Access Recovery Window `[PROPOSED]`**: A short, bounded internal window (`first_accessed_at + 60s` `[PROPOSED]`), strictly bound to the authenticated staff ID and hashed idempotency key, protecting against mobile network packet drops.
 
 ### 2.2 Authenticated Encryption at Rest (AES-256-GCM)
@@ -39,7 +38,6 @@ To prevent confusion across systems and stakeholders, NexDrop distinguishes thre
   ```sql
   UNIQUE KEY uk_active_otp_per_parcel (active_parcel_id)
   ```
-- **The Core Rule**: An old delegation must **not** become inactive for database uniqueness purposes while its recovery window is still open, unless the old recovery operation is atomically invalidated!
 - **State Transitions & Invariant Boundaries**:
   - While a delegation is `PENDING`, `active_parcel_id = parcel_id`.
   - When accessed at the gate, `status` becomes `ACCESSED`, `first_accessed_by_staff_id = :staffId`, and `recovery_expires_at = NOW() + INTERVAL 60 SECOND`. **`active_parcel_id` remains equal to `parcel_id` throughout the open recovery window.**
@@ -47,7 +45,6 @@ To prevent confusion across systems and stakeholders, NexDrop distinguishes thre
   - **Resident Reauthorization**: If a resident submits a new OTP while an older delegation is `PENDING` or in an open recovery window, a single ACID transaction atomically:
     1. Sets the older delegation's `status = 'REVOKED'`, `recovery_expires_at = CURRENT_TIMESTAMP` (immediately invalidating any open recovery operation), and `active_parcel_id = NULL`.
     2. Inserts the new delegation with `active_parcel_id = parcel_id` and `status = 'PENDING'`.
-  - This eliminates any concurrency race conditions while preserving full historical records.
 
 ### 2.4 Controlled Idempotent Recovery Protocol
 - **Operation Idempotency Key**:
@@ -55,7 +52,7 @@ To prevent confusion across systems and stakeholders, NexDrop distinguishes thre
   2. The server hashes the key before persistence: `idempotency_key_hash = SHA256(key)`.
 - **First Access**:
   - If delegation is `PENDING`, server sets `status = 'ACCESSED'`, records `first_accessed_by_staff_id`, `first_accessed_at`, and `recovery_expires_at`.
-  - Decrypts the OTP, logs `INITIAL_SUCCESS` in `otp_access_logs` (storing `idempotency_key_hash`), and **dispatches an instant push alert to the resident**.
+  - Decrypts the OTP, logs `INITIAL_SUCCESS` in `otp_access_logs`, and **dispatches an instant push alert to the resident**.
 - **Idempotent Recovery Retry**:
   - If a network drop occurs, the staff client retries with the same `Idempotency-Key` header and authenticated staff credentials.
   - Server verifies:
@@ -65,30 +62,54 @@ To prevent confusion across systems and stakeholders, NexDrop distinguishes thre
   - If verified, the server decrypts and returns the OTP, logging `IDEMPOTENT_RETRY`.
   - **Resident Notification Rule**: The resident is notified **only on initial access**; notifications are suppressed on idempotent retries.
 - **Unauthorized Retries**:
-  - Requests from any other staff member, with mismatched keys, or after the recovery window expires return `HTTP 409 Conflict` and log `REJECTED_ALREADY_ACCESSED` or `REJECTED_UNAUTHORIZED_STAFF`.
+  - Requests from any other staff member, with mismatched keys, or after the recovery window expires return `HTTP 409 Conflict`.
 
 ### 2.5 Strict Invariant: Never Proof of Delivery
 - Accessing or viewing a courier OTP does **not** transition parcel status to received or delivered. Physical receipt confirmation by reception staff in `parcel_intakes` is mandatory.
 
 ---
 
-## 3. Handover OTP Security (Doorstep & Self-Pickup)
+## 3. Booking Idempotency & Replay Protection
 
-- **Unified Credential**: The same NexDrop Handover OTP is used for both doorstep delivery and reception self-pickup (eliminating separate digital claim passes in the MVP).
-- **Generation & Storage**:
+To prevent concurrent double-booking and invalid slot consumption:
+1. Every booking request must provide an `Idempotency-Key: <UUID>` header.
+2. The server computes:
+   - `idempotency_key_hash = SHA256(header)`
+   - `request_payload_hash = SHA256(canonicalJson(payload))`
+3. `delivery_bookings` enforces:
+   ```sql
+   UNIQUE KEY uk_booking_resident_idempotency (society_id, resident_id, idempotency_key_hash)
+   ```
+4. **Replay Invariant**:
+   - Matching Key + Identical Payload: Returns existing booking (`HTTP 200 OK`); slot capacity is untouched.
+   - Matching Key + Modified Payload: Rejection with `HTTP 409 Conflict`.
+   - Brand New Key: Atomically reserves capacity (for `DOORSTEP_DELIVERY`) and creates booking records.
+
+---
+
+## 4. Handover OTP Security & Lifecycle History
+
+- **Unified Credential**: The same NexDrop Handover OTP is used for both doorstep delivery and reception self-pickup.
+- **History & Single-Active Guarantee**:
+  - `handover_otps` maintains full historical records of past OTPs, attempt counters, and verification logs.
+  - Enforces at most one active OTP per booking:
+    ```sql
+    UNIQUE KEY uk_active_handover_otp (active_booking_id)
+    ```
+  - When an OTP is regenerated, the previous record's `active_booking_id` is atomically cleared to `NULL` and its status updated to `SUPERSEDED`.
+- **Generation & Hashing**:
   - 6-digit numeric passcode generated via cryptographically secure `SecureRandom`.
   - Stored strictly as a salted cryptographic hash (BCrypt) in `handover_otps(otp_hash)`.
 - **Scope & Invariant**:
   - **The OTP verifies the recipient's identity for that handover stop; it does NOT automatically mark all parcels as delivered.**
   - Individual parcel outcomes are recorded in `booking_parcels` and `delivery_attempts`.
 - **Lockout & Rate Limiting**:
-  - Attempt counter (`attempts_count`) tracks failed entries.
-  - Permanently locked (`status = 'LOCKED'`) upon reaching 3 failed attempts (`max_attempts = 3`).
+  - Locked permanently (`status = 'LOCKED'`) upon reaching 3 failed attempts (`max_attempts = 3`).
   - Verification endpoints enforce rate limiting to protect against automated timing and brute-force attacks.
 
 ---
 
-## 4. Role-Based Access Control (RBAC) Matrix
+## 5. Role-Based Access Control (RBAC) Matrix
 
 | Operation | `ROLE_RESIDENT` | `ROLE_RECEPTION` | `ROLE_RUNNER` | `ROLE_ADMIN` |
 | :--- | :---: | :---: | :---: | :---: |
@@ -96,7 +117,7 @@ To prevent confusion across systems and stakeholders, NexDrop distinguishes thre
 | Delegate Courier OTP | Yes (Own Parcel) | No | No | No |
 | View Decrypted Courier OTP | No | Yes (Idempotent Recovery) | No | Yes (Audit Only) |
 | Physical Parcel Intake & Photos | No | Yes | No | Yes |
-| Schedule Multi-Parcel Booking | Yes (Own Unit) | No | No | Yes |
+| Create Delivery Booking | Yes (Own Unit) | No | No | Yes |
 | Confirm Direct Delivery | Yes (Own Parcel) | No | No | No |
 | Assign Runner to Delivery Run | No | Yes | No | Yes |
 | View Assigned Run Manifest | No | No | Yes (Assigned) | Yes |
@@ -105,16 +126,6 @@ To prevent confusion across systems and stakeholders, NexDrop distinguishes thre
 | Return Parcel to Reception Storage | No | Yes | Yes | Yes |
 | Manage Slots & Capacities | No | No | No | Yes |
 | View Security Audit Logs | No | No | No | Yes |
-
----
-
-## 5. Intake Photograph & File Validation
-
-- Only valid image MIME types (`image/jpeg`, `image/png`, `image/webp`) are accepted for parcel condition photos.
-- Maximum upload size per photo: 5 MB.
-- Magic byte validation prevents executable or script file uploads disguised as images.
-- Photo files are stored in a dedicated local asset directory with non-executable permissions (`chmod 644`).
-- Relative paths and SHA-256 integrity checksums are persisted in `parcel_photos`.
 
 ---
 

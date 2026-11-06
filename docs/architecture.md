@@ -40,16 +40,18 @@ graph TD
 - Validates request payload constraints (`@Valid`, Jakarta Bean Validation).
 - Enforces role-based permissions via Spring Security (`@PreAuthorize`).
 - Documents endpoints using OpenAPI 3.0 annotations for Swagger UI and Postman export.
-- Extracts operation headers, including the mandatory `Idempotency-Key: <UUID>` for courier OTP access.
+- Extracts operation headers, including:
+  - `Idempotency-Key: <UUID>` for courier OTP access.
+  - `Idempotency-Key: <UUID>` for resident booking creation (scoped with request payload hashing).
 
 ### 2.2 Security & Encryption Layer (`com.nexdrop.security`)
 - Role-Based Access Control (RBAC):
-  - `ROLE_RESIDENT`: Registers expected parcels, delegates courier OTPs, schedules multi-parcel delivery bookings, confirms direct deliveries, and retrieves handover OTPs for their own apartment unit.
+  - `ROLE_RESIDENT`: Registers expected parcels, delegates courier OTPs, creates multi-parcel delivery bookings (`DOORSTEP_DELIVERY` or `SELF_PICKUP`), confirms direct deliveries, and views handover OTPs for their own apartment unit.
   - `ROLE_RECEPTION`: Views incoming expected deliveries, requests one-time decrypted courier OTPs (with idempotent recovery), executes physical reception intake, and assigns runners to delivery runs.
   - `ROLE_RUNNER`: Views assigned delivery run manifests, marks packages out for delivery, submits resident handover OTPs, and logs delivery attempts with item-level outcomes.
   - `ROLE_ADMIN`: Manages housing societies, buildings, apartment units, user accounts, delivery slot capacities, and inspects immutable security audit logs.
 - Courier OTP Encryption: Utilizes **AES-256-GCM** authenticated encryption with unique 12-byte initialization vectors and 16-byte authentication tags. Keys are versioned (`key_version`) and supplied via environment variables.
-- Handover OTP Generation: Produces cryptographically random 6-digit verification passcodes (`SecureRandom`), hashed with salted BCrypt, restricted to 3 maximum verification attempts.
+- Handover OTP Generation: Produces cryptographically random 6-digit verification passcodes (`SecureRandom`), hashed with salted BCrypt, restricted to 3 maximum verification attempts. Supports multiple historical records per booking with at most one active OTP.
 
 ### 2.3 Domain Service Layer (`com.nexdrop.domain.*.service`)
 - Enforces core business invariants:
@@ -57,14 +59,15 @@ graph TD
   - Single-active courier OTP delegation per parcel with atomic invalidation of older recovery windows upon resident reauthorization.
   - One-time courier OTP retrieval with bounded idempotent recovery strictly for the authenticated staff member and hashed idempotency key.
   - Resident alerts dispatched strictly on initial OTP access (suppressed on idempotent retries).
-  - Atomic slot capacity verification based on apartment visits / bookings to prevent overbooking.
-  - Multi-parcel bundling and item-level delivery outcome management (`DELIVERED`, `FAILED_DAMAGED`, `REJECTED_BY_RESIDENT`).
+  - Booking idempotency verification: matching payload returns original booking; mismatched payload with same key rejected with HTTP 409 Conflict.
+  - Atomic slot capacity verification for `DOORSTEP_DELIVERY` bookings (capacity is not consumed by `SELF_PICKUP`).
+  - Multi-parcel bundling ensuring parcels belong to the booking flat.
   - Runner assignment tracking and doorstep handover verification via unified Handover OTP.
 
 ### 2.4 Persistence Layer (`com.nexdrop.domain.*.repository`)
 - Spring Data JPA with Hibernate object-relational mapping.
 - MySQL 8.0+ relational database with InnoDB storage engine for ACID transaction guarantees.
-- Schema versioning via Flyway plain SQL migrations (`src/main/resources/db/migration/V1__initial_schema.sql` `[RECOMMENDED FOR ACCEPTANCE]`).
+- Schema versioning via Flyway plain SQL migrations (`src/main/resources/db/migration/V1__initial_schema.sql` `[ACCEPTED]`).
 - Row-level locking and atomic conditional queries for slot capacity reservation and OTP state changes.
 - Multi-tenancy isolation enforced via `society_id` and composite foreign keys across all domain models.
 
@@ -78,7 +81,7 @@ graph TD
 | **Framework** | Spring Boot 4.1.2 | Approved enterprise framework (`spring-boot-starter-webmvc`, `spring-boot-starter-data-jpa`, `spring-boot-starter-security`). |
 | **Database** | MySQL 8.0+ | Relational integrity, row-level locking for slot reservations, strong indexing. Driver: `com.mysql:mysql-connector-j`. |
 | **ORM** | Spring Data JPA / Hibernate | Object-relational mapping, transactional boundaries, and repository abstractions. |
-| **Database Migration** | Flyway `[RECOMMENDED]` | Plain SQL versioned migrations (`V1__initial_schema.sql`) for transparent, reproducible DDL management. |
+| **Database Migration** | Flyway (`ACCEPTED`) | Plain SQL versioned migrations (`V1__initial_schema.sql`) for transparent, reproducible DDL management. |
 | **Security** | Spring Security | Role-Based Access Control (RBAC), authentication, and authorization filters. |
 | **Build Tool** | Apache Maven | Standardized build lifecycle via `pom.xml`, Maven Wrapper (`mvnw`), and wrapper properties. |
 | **Testing** | JUnit 5 & Mockito | Comprehensive unit and integration test coverage. |
@@ -91,74 +94,58 @@ graph TD
 
 ## 4. Key Architectural Patterns
 
-### 4.1 Courier OTP Protection, Controlled Recovery & Active Delegation Invariant
-- **The Three Expiry Boundaries**:
-  1. *External Courier OTP Validity*: Governed solely by the external e-commerce merchant/courier. NexDrop has no external integration to know when it expires; NexDrop does not invent courier expiry periods.
-  2. *NexDrop Resident Authorisation Validity*: Resident-controlled delegation state. Active while `status = 'PENDING'` or during an open recovery window; terminates when consumed, explicitly revoked, or atomically superseded.
-  3. *One-Time Access Recovery Window `[PROPOSED]`*: Transient internal window (`first_accessed_at + 60s` `[PROPOSED]`), strictly bound to the authenticated staff ID and hashed idempotency key, protecting against mobile network packet drops.
-- **Controlled Idempotent Recovery Protocol**:
-  - The client provides an `Idempotency-Key: <UUID>` header with staff credentials. The server computes `idempotency_key_hash = SHA256(key)`.
-  - Initial access sets `status = 'ACCESSED'`, `first_accessed_by_staff_id = :staffId`, `first_accessed_at = NOW()`, `recovery_expires_at = NOW() + INTERVAL 60 SECOND`, decrypts the OTP, logs `INITIAL_SUCCESS`, and sends an instant push alert to the resident.
-  - Retries within 60 seconds with matching staff ID and matching `idempotency_key_hash` return the decrypted OTP and log `IDEMPOTENT_RETRY` **without sending another notification to the resident**.
-  - Any request from another staff member, with a mismatched key, or after 60 seconds is rejected with `HTTP 409 Conflict`.
-- **Active Parcel ID Invariant & Reauthorization Boundary**:
-  - `courier_otp_delegations` enforces `UNIQUE KEY uk_active_otp_per_parcel (active_parcel_id)`.
-  - An active delegation retains `active_parcel_id = parcel_id` while `PENDING` AND while `ACCESSED` with an open recovery window (`recovery_expires_at > NOW()`).
-  - If a resident submits a new authorization, a single ACID transaction atomically:
-    1. Sets the older delegation's `status = 'REVOKED'`, `recovery_expires_at = CURRENT_TIMESTAMP` (invalidating any open recovery attempt), and `active_parcel_id = NULL`.
-    2. Inserts the new delegation with `active_parcel_id = parcel_id` and `status = 'PENDING'`.
-  - This guarantees that an old delegation does not become inactive for uniqueness purposes while its recovery window is open, unless atomically invalidated.
-- **Strict Invariant**: Viewing an OTP **never** counts as proof of physical delivery or custody.
+### 4.1 User Identity Model (MVP Simplification)
+- **One User, One Society**: In the MVP, a user account belongs strictly to one society. Global multi-society accounts are deferred until a genuine operational requirement arises.
+- **Multiple Residents per Apartment**: Multiple user accounts can reference the same `(unit_id, society_id)`, allowing family members or flatmates separate logins.
+- **Society-Scoped Uniqueness**: Phone number is unique within the society (`UNIQUE(society_id, phone_number)`). Email is optional and unique within the society if provided.
 
-### 4.2 Slot Reservation Concurrency & Apartment-Visit Capacity
-- The MVP capacity metric is strictly **apartment visits / bookings**. One booking bundling multiple parcels for the same apartment counts as **one apartment visit**.
-- Slot capacity limits are configurable per slot and society (no hardcoded assumption of 15–20 visits).
-- Slot reservations execute under transactional atomic updates:
-  ```sql
-  UPDATE delivery_slots 
-  SET booked_count = booked_count + 1 
-  WHERE id = :slotId AND booked_count < capacity_limit AND is_active = TRUE;
-  ```
-- If 0 rows are affected, the service throws `SlotCapacityExceededException`, immediately prompting the resident to select an alternate window.
-- The capacity update, booking creation (`delivery_bookings`), and parcel bundling (`booking_parcels`) commit or roll back together in a single ACID transaction.
-- Cancellation releases capacity if and only if booking status changes from `CONFIRMED` to `CANCELLED`, preventing double-decrement.
+### 4.2 Self-Pickup vs Doorstep Delivery Booking Models
+- Bookings explicitly specify `booking_type`:
+  - `DOORSTEP_DELIVERY`: Requires a delivery slot (`slot_id IS NOT NULL`) and consumes 1 apartment-visit unit from slot capacity.
+  - `SELF_PICKUP`: Does **not** require or consume a delivery slot (`slot_id = NULL`). Does not decrement runner slot capacity.
+- Both delivery methods utilize the **same unified NexDrop Handover OTP** to verify the resident's identity.
+- Self-pickup desk scheduling policy (walk-in desk hours vs scheduled pickup windows) remains marked `[TBD]`.
 
-### 4.3 Multi-Parcel Bundling, Staff Assignment & Unified Handover Verification
-- Residents can bundle up to $N$ received parcels destined for the same flat into a single delivery booking stop via `booking_parcels`.
-- **Single Active Booking Invariant**: Enforced via `UNIQUE KEY uk_active_booking_parcel (active_parcel_id)` in `booking_parcels`.
-- **Staff Assignment History**: Runner assignments and reassignments are recorded in `delivery_assignments`.
-- **Unified Handover OTP**: One NexDrop Handover OTP per doorstep booking stop (and self-pickup). Stored as a salted BCrypt hash with 3-attempt lockout.
-  - **The OTP verifies recipient identity for that stop; it does NOT automatically mark all parcels as delivered.**
-  - Item-level outcomes (`DELIVERED`, `FAILED_DAMAGED`, `REJECTED_BY_RESIDENT`) are logged individually in `booking_parcels`.
-  - Incomplete handovers log a `PARTIAL_HANDOVER` in `delivery_attempts` (explicitly referencing `assignment_id`). Undelivered parcels return to reception storage via `parcel_intakes(intake_type = 'RETURN_TO_STORAGE')` with status `RETURNED_TO_STORAGE`.
+### 4.3 Composite Relational Constraints & Defense-in-Depth
+- **Unit Matching Invariant**: The database enforces that a booking and its bundled parcels belong to the exact same society AND exact same apartment flat:
+  - `booking_parcels` maintains composite foreign keys `(booking_id, society_id, unit_id) REFERENCES delivery_bookings(id, society_id, unit_id)` and `(parcel_id, society_id, unit_id) REFERENCES parcels(id, society_id, unit_id)`.
+- **Assignment Matching Invariant**: `delivery_assignments` maintains composite key `(id, booking_id, society_id)`.
+- **Attempt Matching Invariant**: `delivery_attempts` references `(assignment_id, booking_id, society_id) REFERENCES delivery_assignments(id, booking_id, society_id)`. Physically guarantees that an attempt cannot reference an assignment for a different booking.
 
-### 4.4 Direct Courier-to-Resident Delivery (Bypassing Reception)
+### 4.4 Booking-Creation Idempotency Protocol
+- Resident client sends `Idempotency-Key: <UUID>` header along with the booking payload.
+- Server computes `idempotency_key_hash` and `request_payload_hash` (SHA-256 of canonical JSON).
+- `delivery_bookings` enforces `UNIQUE KEY uk_booking_resident_idempotency (society_id, resident_id, idempotency_key_hash)`.
+- **Repeated Request Handling**:
+  - Same key + identical payload: Returns original booking (`HTTP 200 OK`) without re-executing slot updates.
+  - Same key + different payload: Rejects with `HTTP 409 Conflict`.
+  - New key: Atomically reserves capacity (if doorstep), inserts booking, inserts `booking_parcels`, and issues initial handover OTP.
+
+### 4.5 Handover OTP Lifecycle & History Invariant
+- Table `handover_otps` supports multiple historical records per booking while guaranteeing **at most one active OTP** via `UNIQUE KEY uk_active_handover_otp (active_booking_id)`.
+- When an OTP is active, `active_booking_id = booking_id`.
+- When verified, expired, locked, or regenerated: `active_booking_id = NULL`, preserving full attempt counters and audit logs.
+- Regeneration marks existing active OTP `SUPERSEDED`, sets its `active_booking_id = NULL`, and issues a new active record.
+
+### 4.6 Courier OTP Protection, Controlled Recovery & Active Delegation Invariant
+- Courier OTPs are encrypted with **AES-256-GCM** with 12-byte IV and 16-byte tag.
+- Multiple delegations permitted per parcel with at most one active delegation or open recovery window via `UNIQUE KEY uk_active_otp_per_parcel (active_parcel_id)`.
+- Staff requests pass `Idempotency-Key` (persisted as SHA-256 hash). Bounded recovery window (`[PROPOSED]`, 60s) allows retry by the same authenticated staff member without re-notifying the resident.
+- An older delegation's recovery window is atomically invalidated upon resident reauthorization.
+- Viewing an OTP **never** counts as proof of physical delivery or custody.
+
+### 4.7 Direct Courier-to-Resident Delivery (Bypassing Reception)
 - For `OPEN_BOX` and `CUSTOMER_ONLY` parcels:
-  - Reception staff **must not** accept through the standard process.
-  - Customer receives the package directly from the courier at the gate or entrance.
-  - NexDrop records direct receipt **only after explicit resident confirmation** in the resident app.
-  - Status is explicitly labeled as **resident-reported**: `DELIVERED_DIRECT_RESIDENT_CONFIRMED`.
-  - NexDrop does not claim courier delivery confirmation without an official third-party courier integration.
+  - Reception staff must not accept through the standard process.
+  - Customer receives package directly from the courier at the gate or entrance.
+  - NexDrop records direct receipt **only after explicit resident confirmation** in the app.
+  - Status is labeled as **resident-reported**: `DELIVERED_DIRECT_RESIDENT_CONFIRMED`.
   - Removes unsupported assumption that customer-only parcels require government ID.
-
-### 4.5 Self-Pickup via Unified Handover OTP
-- Reception self-pickup uses the **same NexDrop Handover OTP** as doorstep delivery.
-- No separate digital claim pass is implemented in the MVP.
-- Self-pickup slot requirements (walk-in vs reserved desk window) remain marked `[TBD]`.
-
-### 4.6 Society-Level Multi-Tenancy via Composite Foreign Keys
-- Housing societies require strict tenant boundary enforcement.
-- Database constraints prevent cross-society references:
-  - `buildings(id, society_id)` is unique; `apartment_units` references `buildings(id, society_id)`.
-  - `users` phone numbers are scoped per society: `UNIQUE(society_id, phone_number)`, allowing residents to hold accounts in multiple societies.
-  - Multiple occupants per unit can hold distinct accounts referencing `(unit_id, society_id)`.
-  - `delivery_assignments` and `delivery_attempts` enforce society matching via composite foreign keys.
-  - Database schema constraints physically reject cross-society associations even if application-level checks fail.
 
 ---
 
 ## 5. Unresolved Decisions (Marked TBD)
 
-1. Self-Pickup Slot Scheduling Requirements: Reserved desk slot vs walk-in desk hours `[TBD]`.
+1. Self-Pickup Desk Scheduling Policy: Walk-in during desk hours vs scheduled desk window `[TBD]`.
 2. Recovery Window Duration: 60 seconds proposed for staff mobile network recovery `[PROPOSED]`.
 3. Photograph Retention Window: Proposed 30-day retention prior to asset archiving `[TBD]`.

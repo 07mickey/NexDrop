@@ -99,16 +99,9 @@ sequenceDiagram
     Reception->>Reception: Places package in assigned physical rack/bin
 ```
 
-### Steps:
-1. **Barcode Scan & Match**: Staff scans tracking barcode, matching it to the expected parcel record.
-2. **Condition Inspection & Photograph**: Staff evaluates packaging integrity and uploads at least one photo showing the shipping label and condition.
-3. **Holding Rack Assignment**: Staff tags the package with an exact physical rack ID (e.g. `RACK-3-B4`).
-4. **Resident Notification**: Resident receives an instant notification with package condition, rack location, and intake photograph.
-5. **Intake Event Types**: Supports both `INITIAL_RECEIPT` and `RETURN_TO_STORAGE` (used when undelivered parcels return from doorstep runs).
-
 ---
 
-## 4. Multi-Parcel Delivery Slot Scheduling & Capacity Protection
+## 4. Multi-Parcel Delivery Booking & Idempotency Workflow
 
 ```mermaid
 sequenceDiagram
@@ -117,30 +110,33 @@ sequenceDiagram
     participant API as NexDrop API
     participant DB as MySQL Database
 
-    Resident->>API: GET /api/v1/delivery-slots/available?date=YYYY-MM-DD
-    API->>DB: Query active slots with booked_count < capacity_limit
-    API-->>Resident: 200 OK (List of available slots and remaining capacity)
-    Resident->>API: POST /api/v1/delivery-bookings (slotId, parcelIds: [101, 102])
-    API->>DB: Begin Transaction
-    API->>DB: UPDATE delivery_slots SET booked_count = booked_count + 1 WHERE id = :slotId AND booked_count < capacity_limit AND is_active = TRUE
-    alt Slot Capacity Full (Race Condition)
-        API-->>Resident: 409 Conflict ("Slot capacity reached. Choose another slot.")
-    else Slot Reserved Successfully
-        API->>DB: INSERT into delivery_bookings (status = CONFIRMED)
-        API->>DB: Batch INSERT into booking_parcels (parcelIds, active_parcel_id = parcelId)
-        API->>DB: INSERT into handover_otps (generated OTP hash, attempts = 0)
-        API->>DB: UPDATE parcels SET status = SCHEDULED_FOR_DELIVERY
+    Resident->>API: POST /api/v1/delivery-bookings (Header: Idempotency-Key, Body: bookingType, slotId, parcelIds)
+    API->>API: Compute idempotency_key_hash & request_payload_hash
+    API->>DB: Check existing booking for (society_id, resident_id, idempotency_key_hash)
+    alt Idempotent Replay (Same Key, Identical Payload)
+        DB-->>API: Existing booking found
+        API-->>Resident: 200 OK (Original booking returned, zero capacity consumed)
+    else Replay Conflict (Same Key, Different Payload)
+        API-->>Resident: 409 Conflict ("Idempotency key reuse with different parameters")
+    else New Booking Request
+        API->>DB: Begin Transaction
+        alt bookingType == 'DOORSTEP_DELIVERY'
+            API->>DB: UPDATE delivery_slots SET booked_count = booked_count + 1 WHERE id = :slotId AND booked_count < capacity_limit
+        end
+        API->>DB: INSERT into delivery_bookings (bookingType, slotId, unitId, idempotency_key_hash, request_payload_hash)
+        API->>DB: Batch INSERT into booking_parcels (enforcing unit_id matches booking and parcel)
+        API->>DB: INSERT into handover_otps (active_booking_id = booking.id, otp_hash, attempts = 0)
         API->>DB: Commit Transaction
         API-->>Resident: 201 Created (Booking Confirmed, Handover OTP issued)
     end
 ```
 
 ### Operational Rules:
-1. **Capacity Unit**: Capacity is strictly measured in **apartment visits / bookings**. One booking bundling several parcels for the same apartment counts as **one apartment visit**.
-2. **Configurable Capacity**: Slot capacity limits are configurable per slot and society (no assumed 15–20 visits).
-3. **Atomic Concurrency Protection**: The capacity increment, booking creation, parcel bundling (`booking_parcels`), and handover OTP generation are executed within a single ACID transaction.
-4. **Single Active Booking per Parcel**: Enforced via `UNIQUE KEY uk_active_booking_parcel (active_parcel_id)` in `booking_parcels`.
-5. **Idempotent Capacity Release**: When a booking is cancelled, `booked_count` is decremented only if booking status changes from `CONFIRMED` to `CANCELLED`, preventing double-decrement.
+1. **Booking Types**:
+   - `DOORSTEP_DELIVERY`: Requires `slot_id`. Atomically reserves 1 apartment visit in slot capacity.
+   - `SELF_PICKUP`: `slot_id` is `NULL`. Does **not** consume slot capacity.
+2. **Unit-Matching Invariant**: Database composite foreign keys guarantee that all parcels bundled in `booking_parcels` belong to the exact same apartment flat as the booking.
+3. **Idempotency Guarantee**: Repeated requests with the identical `Idempotency-Key` and request payload return the original booking without double-reserving slot capacity.
 
 ---
 
@@ -166,25 +162,26 @@ sequenceDiagram
     Runner->>API: POST /api/v1/delivery-bookings/{id}/verify-handover (handoverOtp, itemOutcomes)
     API->>DB: Validate OTP hash & attempt counter in handover_otps
     alt Invalid OTP (3rd failed attempt)
-        API->>DB: Lock handover_otps (status = LOCKED)
+        API->>DB: Lock active handover_otps (status = LOCKED, active_booking_id = NULL)
         API-->>Runner: 403 Forbidden ("Handover OTP locked due to 3 failed attempts")
     else Valid OTP & Handover Verified
-        API->>DB: Record in delivery_attempts (SUCCESSFUL_HANDOVER or PARTIAL_HANDOVER, assignment_id)
+        API->>DB: Record in delivery_attempts (assignment_id, booking_id, SUCCESSFUL_HANDOVER or PARTIAL_HANDOVER)
         API->>DB: Update booking_parcels item_delivery_status
         API->>DB: Update accepted parcels status = DELIVERED_TO_DOORSTEP
+        API->>DB: Mark handover_otps (status = VERIFIED, active_booking_id = NULL)
         API-->>Runner: 200 OK (Handover Complete)
         API-->>Resident: Push Notification ("Delivery completed at your doorstep")
     end
 ```
 
 ### Handover Verification & Partial Delivery Rules:
-1. **Unified Handover OTP**: One NexDrop Handover OTP per doorstep booking stop.
+1. **Unified Handover OTP**: One NexDrop Handover OTP per doorstep booking stop (and self-pickup).
 2. **Identity Verification vs Parcel Status**: **The OTP verifies the recipient's identity for that handover stop; it does NOT automatically mark all bundled parcels as delivered.**
 3. **Item-Level Outcomes in `booking_parcels`**:
    - Accepted parcels $\rightarrow$ `DELIVERED`, parcel status $\rightarrow$ `DELIVERED_TO_DOORSTEP`.
    - Damaged/refused parcels $\rightarrow$ `REJECTED_BY_RESIDENT` or `FAILED_DAMAGED`, parcel status $\rightarrow$ `DELIVERY_FAILED`.
-4. **Attempt Audit**: The visit is logged in `delivery_attempts` with `attempt_status = 'PARTIAL_HANDOVER'`, explicitly referencing `assignment_id` to identify the responsible runner.
-5. **Return to Reception Storage**: Undelivered parcels are brought back to reception. Staff logs a check-in event in `parcel_intakes` with `intake_type = 'RETURN_TO_STORAGE'`. Parcel status becomes `RETURNED_TO_STORAGE`, available for rescheduling.
+4. **Attempt Audit**: The visit is logged in `delivery_attempts` with `attempt_status = 'PARTIAL_HANDOVER'`, explicitly referencing `(assignment_id, booking_id, society_id)`.
+5. **Return to Reception Storage**: Undelivered parcels return to storage via `parcel_intakes(intake_type = 'RETURN_TO_STORAGE')` with status `RETURNED_TO_STORAGE`.
 
 ---
 
@@ -203,7 +200,7 @@ sequenceDiagram
     API->>DB: Validate OTP hash & attempts in handover_otps
     alt Valid OTP Verified
         API->>DB: Update parcel status = COLLECTED_AT_RECEPTION
-        API->>DB: Log delivery_attempts (SUCCESSFUL_HANDOVER, self-pickup)
+        API->>DB: Mark handover_otps (status = VERIFIED, active_booking_id = NULL)
         API-->>Reception: 200 OK (Release Parcel)
         Reception->>Resident: Hands over physical package
     end

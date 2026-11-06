@@ -8,22 +8,22 @@ This document tracks immediate and upcoming engineering tasks for **NexDrop — 
 ---
 
 ## NOW
-- [ ] Review Final Phase 2 Database Architecture & Corrections with stakeholders (17 tables, SHA-256 hashed idempotent recovery, active parcel ID resolution, apartment-visit capacity, unified handover OTP, resident-reported direct delivery, multi-society identity scoping, composite FK tenant isolation).
-- [ ] Approve Flyway migration strategy recommendation (ADR-010 `[RECOMMENDED FOR ACCEPTANCE]`).
-- [ ] Align on remaining open business questions marked `[TBD]` (self-pickup slot scheduling requirements, photo retention window).
+- [ ] Review Final Database Design Approval Corrections with stakeholders (User identity MVP simplification, self-pickup booking model, composite booking/parcel and assignment constraints, booking-creation idempotency, handover OTP history, Flyway accepted).
+- [ ] Align on remaining open business questions marked `[TBD]` (self-pickup slot scheduling policy, photo retention window).
 
 ---
 
 ## NEXT
-- [ ] Phase 2 Implementation (Upon Stakeholder Approval): Add Flyway dependency to `pom.xml` and create `V1__initial_schema.sql` migration.
+- [ ] Phase 2 Implementation (Upon Stakeholder Approval): Add Flyway dependencies (`flyway-core`, `flyway-mysql`) to `pom.xml`.
+- [ ] Phase 2 Implementation: Create `src/main/resources/db/migration/V1__initial_schema.sql` implementing the 17 tables, composite foreign keys, unique active parcel and active handover constraints, and indexes.
 - [ ] Phase 2 Implementation: Implement JPA domain entities for all 17 tables (`Society`, `Building`, `ApartmentUnit`, `User`, `Parcel`, `CourierOtpDelegation`, `OtpAccessLog`, `ParcelIntake`, `ParcelPhoto`, `DeliverySlot`, `DeliveryBooking`, `BookingParcel`, `DeliveryAssignment`, `HandoverOtp`, `DeliveryAttempt`, `Notification`, `ParcelHistory`).
-- [ ] Phase 2 Implementation: Connect to live MySQL 8.0+ instance, execute Flyway migrations, and verify composite foreign key constraints, unique single-active delegation index, SHA-256 hashed idempotent OTP retrieval, and atomic slot capacity reservation queries.
+- [ ] Phase 2 Implementation: Connect to live MySQL 8.0+ instance, execute Flyway migrations, and verify composite foreign key constraints, unique single-active delegation index, SHA-256 hashed idempotent OTP retrieval, booking idempotency, and atomic slot capacity reservation queries.
 - [ ] Phase 3: Authentication and authorization (Resident, Reception, Runner, Admin roles, Bearer JWT vs Secure Sessions evaluation).
 
 ---
 
 ## BLOCKED
-*(No tasks currently blocked. Awaiting final Phase 2 Database Architecture review and stakeholder approval.)*
+*(No tasks currently blocked. Awaiting final database design approval review.)*
 
 ---
 
@@ -35,4 +35,5 @@ This document tracks immediate and upcoming engineering tasks for **NexDrop — 
 - [x] Scaffold Maven project skeleton (Verified: pom.xml with Spring Boot 4.1.2, mvnw, mvnw.cmd, .mvn/wrapper, application.yml, NexDropApplication.java, package layout, clean compile).
 - [x] Phase 1: Backend Foundation (Verified: Centralized exception handling, SecurityConfig baseline, HealthController /api/v1/health, and 4 automated tests passing with BUILD SUCCESS).
 - [x] Phase 1 Final Quality Review (Verified: Upgraded springdoc to 3.2.0, switched to webmvc starter, removed unused Lombok, added explicit AuthenticationEntryPoint returning 401, added OpenAPI tests, all 6 tests pass with ./mvnw verify).
-- [x] Phase 2: Database Architecture Specification & Final Corrections (Verified: comprehensive documentation update covering 17 tables, single-active delegation invariant, SHA-256 hashed idempotent recovery, apartment-visit capacity, unified handover OTP, resident-reported direct delivery, multi-society identity scoping, composite FK tenant isolation, and Flyway migration recommendation).
+- [x] Phase 2: Database Architecture Specification & Corrections (Verified: comprehensive documentation update covering 17 tables, single-active delegation invariant, SHA-256 hashed idempotent recovery, apartment-visit capacity, unified handover OTP, resident-reported direct delivery, multi-society identity scoping, composite FK tenant isolation, and Flyway migration recommendation).
+- [x] Phase 2: Final Database Design Approval Corrections (Verified: MVP user identity simplification, distinct booking types DOORSTEP vs SELF_PICKUP with slot independence, composite booking/parcel unit constraints, booking-creation idempotency, handover OTP history with single-active unique constraint, and Flyway recorded as ACCEPTED).

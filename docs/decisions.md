@@ -50,7 +50,7 @@ This document records the architectural and engineering decisions for **NexDrop 
 
 ---
 
-### ADR-005: Separate Handover OTP for Delivery & Self-Pickup Verification
+### ADR-005: Unified Handover OTP for Doorstep Delivery & Self-Pickup
 - **Decision**: Issue a dedicated, dynamic NexDrop Handover OTP when parcels are scheduled/dispatched, independent of any external courier OTP. Recommend the **same NexDrop Handover OTP for both doorstep delivery and reception self-pickup**.
 - **Reason**: External courier OTPs are consumed at the reception gate. Internal custody release requires a dedicated verification token to guarantee that personnel hand packages to the rightful recipient. Using the same OTP for self-pickup eliminates the unnecessary complexity of a separate digital claim pass in the MVP.
 - **Alternatives considered**:
@@ -109,23 +109,27 @@ This document records the architectural and engineering decisions for **NexDrop 
 ---
 
 ### ADR-010: Database Migration Strategy — Flyway
-- **Decision**: Recommend Flyway for version-controlled, reproducible SQL database migrations (`src/main/resources/db/migration/V1__initial_schema.sql`).
-- **Reason**: Flyway executes plain, native MySQL SQL scripts without requiring XML/YAML DSL abstractions, making it highly transparent and straightforward for beginner-level student developers while providing production-grade schema checksumming.
+- **Decision**: Adopt Flyway for version-controlled, reproducible SQL database migrations (`src/main/resources/db/migration/V1__initial_schema.sql`).
+- **Reason**: Flyway executes plain, native MySQL SQL scripts without requiring XML/YAML DSL abstractions, making it highly transparent and straightforward for beginner-level student developers while providing production-grade schema checksumming. Integrates cleanly with Spring Boot via `org.flywaydb:flyway-core` and `org.flywaydb:flyway-mysql`.
 - **Alternatives considered**:
   - *Liquibase*: Powerful, but uses verbose XML/YAML format with higher complexity and unnecessary overhead for our schema scope.
   - *Hibernate `ddl-auto=update`*: Unsafe for production; prone to data loss and lacks version audit history.
-- **Consequences**: Developers author versioned `.sql` scripts and never modify historical migration files once merged. Ready for formal stakeholder sign-off prior to Phase 2 schema execution.
+- **Consequences**: Developers author versioned `.sql` scripts following the strict `V<Version>__<Description>.sql` naming pattern and never modify historical migration files once merged.
 - **Date**: 2026-11-06
-- **Status**: RECOMMENDED FOR ACCEPTANCE
+- **Status**: ACCEPTED
 
 ---
 
 ### ADR-011: Society-Level Data Integrity via Composite Foreign Keys
-- **Decision**: Enforce society-level isolation using multi-column composite foreign keys across all parent-child relationships, including `delivery_assignments` and linking `delivery_attempts` to the responsible `assignment_id`.
+- **Decision**: Enforce society-level isolation using multi-column composite foreign keys across all parent-child relationships:
+  1. `apartment_units` references `buildings(id, society_id)`.
+  2. `booking_parcels` references `delivery_bookings(id, society_id, unit_id)` and `parcels(id, society_id, unit_id)`, physically guaranteeing that a booking and its bundled parcels belong to the exact same society AND exact same apartment flat.
+  3. `delivery_assignments` references `delivery_bookings(id, society_id)` with unique key `(id, booking_id, society_id)`.
+  4. `delivery_attempts` references `delivery_assignments(id, booking_id, society_id)`, physically guaranteeing that an attempt references an assignment belonging to that exact booking.
 - **Reason**: Gated apartment communities require strict legal and operational privacy. Enforcing composite foreign keys at the physical database layer prevents records from referencing buildings, units, users, or assignments in another society, providing defense-in-depth even if service-layer tenant filters have bugs.
 - **Alternatives considered**:
-  - *Simple single-column FKs (`building_id`, `unit_id`)*: Allows cross-society corruption if application logic incorrectly pairs a Unit from Society A with a Building from Society B.
-- **Consequences**: Child tables must include `society_id` and maintain composite foreign keys.
+  - *Simple single-column FKs (`building_id`, `unit_id`)*: Allows cross-society or cross-unit corruption if application logic incorrectly pairs a Unit from Society A with a Building from Society B.
+- **Consequences**: Child tables must include composite keys and foreign keys.
 - **Date**: 2026-11-06
 - **Status**: PROPOSED
 
@@ -142,11 +146,11 @@ This document records the architectural and engineering decisions for **NexDrop 
 
 ---
 
-### ADR-013: Dedicated Delivery Assignment, Handover Verification & Attempt Entities
-- **Decision**: Introduce discrete entities for `delivery_assignments`, `handover_otps`, and `delivery_attempts` instead of overloading the `delivery_bookings` table. Ensure `delivery_attempts` explicitly identifies the responsible `assignment_id`.
+### ADR-013: Dedicated Delivery Assignment, Handover Verification History & Attempt Entities
+- **Decision**: Introduce discrete entities for `delivery_assignments`, `handover_otps`, and `delivery_attempts` instead of overloading the `delivery_bookings` table. Support multiple historical handover OTP records per booking while guaranteeing at most one active OTP via `UNIQUE KEY uk_active_handover_otp (active_booking_id)`. Ensure `delivery_attempts` explicitly identifies the responsible `assignment_id`.
 - **Reason**:
   - `delivery_assignments` captures runner reassignment history and individual custody.
-  - `handover_otps` encapsulates salted BCrypt hashing, expiry, and max 3 failed attempt lockout logic.
+  - `handover_otps` encapsulates salted BCrypt hashing, expiry, attempts tracking, and OTP regeneration history.
   - `delivery_attempts` captures doorstep visit history, failure reasons (resident unavailable, damaged item), and partial delivery outcomes tied to the specific runner assignment.
 - **Consequences**: Clean separation between resident booking reservations, runner assignment dispatch, and doorstep execution audits.
 - **Date**: 2026-11-06
@@ -163,9 +167,27 @@ This document records the architectural and engineering decisions for **NexDrop 
 
 ---
 
-### ADR-015: Society-Scoped User Identity for Multi-Society Residency
-- **Decision**: Define phone number uniqueness scoped per society (`UNIQUE KEY uk_users_society_phone (society_id, phone_number)`). Recommend mobile phone number as the primary login identifier and email as optional.
-- **Reason**: Accommodates residents who own or reside in properties across multiple societies without database constraint violations, while supporting multiple occupants per flat.
-- **Consequences**: Authentication workflows must evaluate society context alongside user credentials.
+### ADR-015: MVP Single-Society User Identity Model
+- **Decision**: Model user accounts strictly within a single society for the MVP (`UNIQUE KEY uk_users_society_phone (society_id, phone_number)`). Allow multiple resident accounts per apartment unit. Defer global cross-society user identity federation.
+- **Reason**: Matches the actual apartment management domain without introducing premature complexity. Gated communities operate as isolated tenant domains.
+- **Consequences**: A user belongs to one society. Cross-society accounts will be evaluated when multi-society features are required.
+- **Date**: 2026-11-06
+- **Status**: PROPOSED
+
+---
+
+### ADR-016: Distinct Booking Types (`DOORSTEP_DELIVERY` vs `SELF_PICKUP`)
+- **Decision**: Model `delivery_bookings` with an explicit `booking_type` enum (`DOORSTEP_DELIVERY`, `SELF_PICKUP`). `DOORSTEP_DELIVERY` requires a delivery slot and consumes slot capacity; `SELF_PICKUP` leaves `slot_id = NULL` and does **not** consume slot capacity. Both use the unified NexDrop Handover OTP.
+- **Reason**: Provides clean database representation for resident self-collection without wasting delivery runner slot allocations.
+- **Consequences**: Service layer routes slot validation conditionally based on `booking_type`.
+- **Date**: 2026-11-06
+- **Status**: PROPOSED
+
+---
+
+### ADR-017: Resident-Scoped Booking-Creation Idempotency Protocol
+- **Decision**: Implement resident-scoped booking idempotency in `delivery_bookings` via `UNIQUE KEY uk_booking_resident_idempotency (society_id, resident_id, idempotency_key_hash)`. Store SHA-256 hashes of the client `Idempotency-Key` and the canonical JSON request payload.
+- **Reason**: Guarantees that mobile client connection retries return the original booking without re-decrementing slot capacity, while rejecting key reuse with modified payloads (`HTTP 409 Conflict`).
+- **Consequences**: Client must supply `Idempotency-Key` header on booking creation.
 - **Date**: 2026-11-06
 - **Status**: PROPOSED
