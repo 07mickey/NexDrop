@@ -1,10 +1,10 @@
 # Workflows
 
-This document details the step-by-step lifecycle and operational workflows in NexDrop.
+This document details the step-by-step lifecycle and operational workflows in **NexDrop — Smart Apartment Parcel Management and Scheduled Doorstep Delivery System**.
 
 ---
 
-## 1. Parcel Pre-Registration & Restrictions Workflow
+## 1. Parcel Pre-Registration & Delivery Restrictions Workflow
 
 ```mermaid
 sequenceDiagram
@@ -14,16 +14,23 @@ sequenceDiagram
     participant DB as MySQL Database
 
     Resident->>API: POST /api/v1/parcels/expected (trackingNo, courier, vendor, deliveryRestriction)
-    API->>API: Validate restriction type (STANDARD, OPEN_BOX, CUSTOMER_ONLY)
-    API->>DB: Save parcel record with status = EXPECTED
+    API->>API: Validate restriction (STANDARD, OPEN_BOX, CUSTOMER_ONLY)
+    API->>DB: Save parcel record (status = EXPECTED)
     API-->>Resident: 201 Created (Expected Parcel Registered)
 ```
 
-### Steps:
-1. **Registration**: When an order is placed online, the resident logs an expected parcel in NexDrop with tracking number, vendor name, courier partner, and expected arrival date.
-2. **Restriction Setting**:
-   - `STANDARD`: Safe for reception to accept.
-   - `OPEN_BOX` or `CUSTOMER_ONLY`: System warns resident that reception cannot accept this delivery; resident must receive it personally.
+### Steps & Restriction Handling:
+1. **Registration**: When an order is placed online, the resident logs the expected shipment with tracking number, courier partner, vendor, and estimated arrival date.
+2. **Delivery Restrictions**:
+   - `STANDARD`: Safe for reception to accept and hold in storage racks.
+   - `OPEN_BOX`: Carrier mandates that the recipient inspect/test the package contents in person (e.g. consumer electronics). Reception staff **must not** accept through the standard process.
+   - `CUSTOMER_ONLY`: Carrier policy requires delivery strictly to the named recipient (e.g. high-value goods, confidential documents, personal signatures). Reception staff **must not** accept through the standard process.
+3. **Direct Courier-to-Resident Delivery (Bypassing Reception)**:
+   - For `OPEN_BOX` or `CUSTOMER_ONLY` shipments, reception alerts the resident upon courier arrival.
+   - The resident meets the courier in person at the gate or building entrance to receive the parcel.
+   - **Resident-Reported Confirmation**: NexDrop records direct receipt **only after explicit resident confirmation** in the app.
+   - Status transitions to **`DELIVERED_DIRECT_RESIDENT_CONFIRMED`**.
+   - NexDrop does not claim courier delivery confirmation without an official third-party courier integration.
 
 ---
 
@@ -40,27 +47,37 @@ sequenceDiagram
     actor Resident
 
     Courier->>Reception: Arrives at gate; requests delivery OTP
-    Reception->>API: GET /api/v1/parcels/{id}/courier-otp
-    API->>DB: Verify delegation allowed & OTP not yet accessed
-    API->>DB: Decrypt OTP (AES-256); log staffId, timestamp, mark accessed
-    API->>Push: Trigger high-priority alert to Resident ("Courier OTP Accessed")
-    Push-->>Resident: Notification: "Staff [Name] accessed courier OTP for [Courier]"
-    API-->>Reception: Return one-time Courier OTP
+    Reception->>API: POST /api/v1/parcels/{id}/courier-otp/view (Header: Idempotency-Key: <UUID>)
+    API->>API: Compute idempotency_key_hash = SHA256(key)
+    API->>DB: Verify active delegation (PENDING) & staff permissions
+    API->>DB: Atomically set status = ACCESSED, first_accessed_by_staff_id, recovery_expires_at = NOW + 60s
+    API->>DB: Log to otp_access_logs (INITIAL_SUCCESS, idempotency_key_hash)
+    API->>Push: Trigger high-priority alert to Resident (Initial access only)
+    Push-->>Resident: Notification: "Staff [Name] viewed courier OTP for [Courier]"
+    API-->>Reception: 200 OK (Decrypted Courier OTP)
     Reception->>Courier: Provides OTP to release courier
-    Note over Reception,Courier: IMPORTANT: OTP viewing is NOT delivery confirmation!
-    Reception->>API: Proceed to physical parcel intake confirmation
+    Note over Reception,Courier: CRITICAL: OTP viewing is NOT physical delivery or custody!
+    Reception->>API: Proceed to physical parcel intake
 ```
 
-### Critical Rules:
-1. **Delegation Pre-condition**: Residents delegate OTP only when the courier policy permits reception drop-off.
-2. **One-Time Access with 60-Second Recovery**: The decrypted OTP can only be retrieved **once** per authorization. To handle transient staff network drops, a 60-second recovery token allows immediate retry on the same terminal without a second read. After 60 seconds, access is permanently consumed.
-3. **Resident Reauthorization**: If an OTP expired or was not consumed by the courier, the resident can submit a new delegation replacing the old one.
-4. **Audit & Alert**: Access records the staff member's ID, terminal IP, and timestamp in `otp_access_logs`, and immediately notifies the resident.
-5. **Never Proof of Delivery**: Accessing or viewing the courier OTP **never** counts as delivery confirmation. Delivery confirmation requires physical intake.
+### Operational Rules:
+1. **Distinction of Expiry Boundaries**:
+   - *External Courier OTP Validity*: Governed solely by the merchant/courier; NexDrop has no external visibility and does not invent courier expiry periods.
+   - *Resident Authorisation Validity*: Remains valid while `status = 'PENDING'` or during an active recovery window.
+   - *One-Time Access Recovery Window `[PROPOSED]`*: Bounded internal window (`first_accessed_at + 60s` `[PROPOSED]`), strictly bound to the authenticated staff ID and hashed idempotency key.
+2. **Idempotent Recovery for Network Drops**:
+   - Client sends an `Idempotency-Key` header with staff credentials. The server computes `idempotency_key_hash = SHA256(key)` before persisting in `otp_access_logs`.
+   - Viewing marks status `ACCESSED`, records `first_accessed_by_staff_id`, `first_accessed_at`, sets `recovery_expires_at = NOW + 60s`, and **dispatches an instant notification to the resident**.
+   - If cellular connection drops before the OTP renders, the same staff member retries within **60 seconds** with the identical `Idempotency-Key`. The server returns the decrypted OTP and logs `IDEMPOTENT_RETRY`. **No notification is sent to the resident on retries.**
+   - Retries by any other staff member, with mismatched keys, or after the window expires return `HTTP 409 Conflict`.
+3. **Active Parcel ID Invariant Boundary**:
+   - `active_parcel_id` remains equal to `parcel_id` while `PENDING` AND while `ACCESSED` with an open recovery window.
+   - If a resident reauthorizes a new OTP, a single transaction atomically revokes the old delegation (`status = 'REVOKED'`, `recovery_expires_at = CURRENT_TIMESTAMP`, `active_parcel_id = NULL`) and creates the new delegation (`active_parcel_id = parcel_id`).
+4. **Never Proof of Delivery**: Viewing an OTP does **not** transition parcel status to received or delivered. Internal building custody begins only upon physical check-in in `parcel_intakes`.
 
 ---
 
-## 3. Physical Reception Intake & Condition Inspection Workflow
+## 3. Physical Reception Intake & Holding Rack Assignment
 
 ```mermaid
 sequenceDiagram
@@ -74,23 +91,24 @@ sequenceDiagram
 
     Courier->>Reception: Hands over physical package
     Reception->>API: POST /api/v1/parcels/{id}/intake (trackingNo, condition, photo, rackLocation)
-    API->>API: Validate condition (INTACT, TORN, CRUSHED, etc.)
-    API->>DB: Update status = RECEIVED_AT_RECEPTION; persist photo ref & holding shelf
+    API->>API: Validate condition (INTACT, TORN, CRUSHED, TAMPERED, LEAKING)
+    API->>DB: Insert parcel_intakes & parcel_photos
+    API->>DB: Update parcel status = RECEIVED_AT_RECEPTION, holding_location = rackLocation
     API->>Push: Notify Resident with condition report and photo
     Push-->>Resident: "Parcel Arrived! Photo & condition available. Choose delivery slot."
-    Reception->>Reception: Places parcel in designated physical rack/bin
+    Reception->>Reception: Places package in assigned physical rack/bin
 ```
 
 ### Steps:
-1. **Physical Handover**: Courier hands over package to reception.
-2. **Barcode Scan & Match**: Staff scans tracking barcode to match with expected parcel record (or creates an unscheduled intake record).
-3. **Inspection & Photo**: Staff inspects exterior condition and uploads at least one photo showing shipping label and package condition.
-4. **Location Tagging**: Staff assigns a physical storage bin/shelf ID.
-5. **Resident Notification**: Resident receives an instant notification containing intake timestamp, condition rating, and parcel photo.
+1. **Barcode Scan & Match**: Staff scans tracking barcode, matching it to the expected parcel record.
+2. **Condition Inspection & Photograph**: Staff evaluates packaging integrity and uploads at least one photo showing the shipping label and condition.
+3. **Holding Rack Assignment**: Staff tags the package with an exact physical rack ID (e.g. `RACK-3-B4`).
+4. **Resident Notification**: Resident receives an instant notification with package condition, rack location, and intake photograph.
+5. **Intake Event Types**: Supports both `INITIAL_RECEIPT` and `RETURN_TO_STORAGE` (used when undelivered parcels return from doorstep runs).
 
 ---
 
-## 4. Delivery Slot Scheduling & Capacity Protection Workflow
+## 4. Multi-Parcel Delivery Slot Scheduling & Capacity Protection
 
 ```mermaid
 sequenceDiagram
@@ -100,61 +118,98 @@ sequenceDiagram
     participant DB as MySQL Database
 
     Resident->>API: GET /api/v1/delivery-slots/available?date=YYYY-MM-DD
-    API->>DB: Query active slots with bookedCount < capacityLimit
+    API->>DB: Query active slots with booked_count < capacity_limit
     API-->>Resident: 200 OK (List of available slots and remaining capacity)
-    Resident->>API: POST /api/v1/parcels/{id}/schedule-delivery (slotId)
-    API->>DB: Acquire transactional lock on slot; verify bookedCount < capacity
-    alt Slot Capacity Full (Race condition)
-        API-->>Resident: 409 Conflict ("Slot reached maximum capacity. Choose another slot.")
+    Resident->>API: POST /api/v1/delivery-bookings (slotId, parcelIds: [101, 102])
+    API->>DB: Begin Transaction
+    API->>DB: UPDATE delivery_slots SET booked_count = booked_count + 1 WHERE id = :slotId AND booked_count < capacity_limit AND is_active = TRUE
+    alt Slot Capacity Full (Race Condition)
+        API-->>Resident: 409 Conflict ("Slot capacity reached. Choose another slot.")
     else Slot Reserved Successfully
-        API->>DB: Increment slot bookedCount; update parcel status = SCHEDULED_FOR_DELIVERY
-        API-->>Resident: 200 OK (Slot Confirmed)
+        API->>DB: INSERT into delivery_bookings (status = CONFIRMED)
+        API->>DB: Batch INSERT into booking_parcels (parcelIds, active_parcel_id = parcelId)
+        API->>DB: INSERT into handover_otps (generated OTP hash, attempts = 0)
+        API->>DB: UPDATE parcels SET status = SCHEDULED_FOR_DELIVERY
+        API->>DB: Commit Transaction
+        API-->>Resident: 201 Created (Booking Confirmed, Handover OTP issued)
     end
 ```
 
-### Steps:
-1. **Slot Browsing**: Resident reviews available delivery windows (e.g., 6:30 PM - 7:30 PM, 8:00 PM - 9:00 PM).
-2. **Capacity Check**: Slots show real-time available capacity.
-3. **Multi-Parcel Bundling**: Residents can select multiple received parcels for their apartment unit to be delivered together in a single booking.
-4. **Atomic Booking**: Database transaction atomically increments the slot booked counter. If two residents book the final slot simultaneously, database concurrency control prevents overbooking.
-5. **Confirmation**: A single `delivery_bookings` record is created, associating all chosen parcels and generating the resident's NexDrop Handover OTP.
+### Operational Rules:
+1. **Capacity Unit**: Capacity is strictly measured in **apartment visits / bookings**. One booking bundling several parcels for the same apartment counts as **one apartment visit**.
+2. **Configurable Capacity**: Slot capacity limits are configurable per slot and society (no assumed 15–20 visits).
+3. **Atomic Concurrency Protection**: The capacity increment, booking creation, parcel bundling (`booking_parcels`), and handover OTP generation are executed within a single ACID transaction.
+4. **Single Active Booking per Parcel**: Enforced via `UNIQUE KEY uk_active_booking_parcel (active_parcel_id)` in `booking_parcels`.
+5. **Idempotent Capacity Release**: When a booking is cancelled, `booked_count` is decremented only if booking status changes from `CONFIRMED` to `CANCELLED`, preventing double-decrement.
 
 ---
 
-## 5. Doorstep Delivery & Handover OTP Verification Workflow
+## 5. Staff Assignment, Dispatch & Doorstep Handover Workflow
 
 ```mermaid
 sequenceDiagram
     autonumber
+    actor Supervisor as Reception / Supervisor
     actor Runner as Apartment Delivery Staff
     actor Resident
     participant API as NexDrop API
     participant DB as MySQL Database
 
-    Runner->>API: GET /api/v1/delivery-runs/manifest?slotId={id}
-    API-->>Runner: Manifest of parcels for assigned wing/floor
+    Supervisor->>API: POST /api/v1/delivery-assignments (bookingId, runnerId)
+    API->>DB: Record in delivery_assignments (status = ASSIGNED)
+    Runner->>API: GET /api/v1/delivery-runs/assigned-manifest
+    API-->>Runner: Manifest of booking stops and parcels for assigned wing
     Runner->>API: POST /api/v1/delivery-runs/{runId}/dispatch
-    API->>DB: Update parcel status = OUT_FOR_DOORSTEP_DELIVERY
-    API->>API: Generate unique NexDrop Handover OTP (stored hashed)
-    API-->>Resident: Handover OTP displayed in resident app / SMS
+    API->>DB: Update parcels status = OUT_FOR_DELIVERY
     Runner->>Resident: Arrives at apartment doorstep
     Resident->>Runner: Provides NexDrop Handover OTP
-    Runner->>API: POST /api/v1/parcels/{id}/complete-handover (handoverOtp)
-    API->>DB: Verify OTP hash; record runnerId & timestamp
-    API->>DB: Update parcel status = DELIVERED_TO_DOORSTEP
-    API-->>Runner: 200 OK (Delivery Complete)
-    API-->>Resident: Notification: "Parcel successfully handed over at your door"
+    Runner->>API: POST /api/v1/delivery-bookings/{id}/verify-handover (handoverOtp, itemOutcomes)
+    API->>DB: Validate OTP hash & attempt counter in handover_otps
+    alt Invalid OTP (3rd failed attempt)
+        API->>DB: Lock handover_otps (status = LOCKED)
+        API-->>Runner: 403 Forbidden ("Handover OTP locked due to 3 failed attempts")
+    else Valid OTP & Handover Verified
+        API->>DB: Record in delivery_attempts (SUCCESSFUL_HANDOVER or PARTIAL_HANDOVER, assignment_id)
+        API->>DB: Update booking_parcels item_delivery_status
+        API->>DB: Update accepted parcels status = DELIVERED_TO_DOORSTEP
+        API-->>Runner: 200 OK (Handover Complete)
+        API-->>Resident: Push Notification ("Delivery completed at your doorstep")
+    end
 ```
 
-### Steps:
-1. **Manifest Generation**: Internal apartment runner retrieves the list of parcels scheduled for the active delivery window.
-2. **Dispatch & Handover OTP**: Dispatching the run generates a dedicated, secure **NexDrop Handover OTP** sent exclusively to the resident. This is completely separate from any courier OTP.
-3. **Doorstep Arrival**: Runner delivers the parcel to the resident's door.
-4. **Verification**: Resident provides the NexDrop Handover OTP to the runner.
-5. **Completion**: Runner enters the OTP in the staff interface. The system verifies it, logs runner identity and timestamp, and marks the parcel `DELIVERED_TO_DOORSTEP`.
+### Handover Verification & Partial Delivery Rules:
+1. **Unified Handover OTP**: One NexDrop Handover OTP per doorstep booking stop.
+2. **Identity Verification vs Parcel Status**: **The OTP verifies the recipient's identity for that handover stop; it does NOT automatically mark all bundled parcels as delivered.**
+3. **Item-Level Outcomes in `booking_parcels`**:
+   - Accepted parcels $\rightarrow$ `DELIVERED`, parcel status $\rightarrow$ `DELIVERED_TO_DOORSTEP`.
+   - Damaged/refused parcels $\rightarrow$ `REJECTED_BY_RESIDENT` or `FAILED_DAMAGED`, parcel status $\rightarrow$ `DELIVERY_FAILED`.
+4. **Attempt Audit**: The visit is logged in `delivery_attempts` with `attempt_status = 'PARTIAL_HANDOVER'`, explicitly referencing `assignment_id` to identify the responsible runner.
+5. **Return to Reception Storage**: Undelivered parcels are brought back to reception. Staff logs a check-in event in `parcel_intakes` with `intake_type = 'RETURN_TO_STORAGE'`. Parcel status becomes `RETURNED_TO_STORAGE`, available for rescheduling.
 
 ---
 
-## 6. Self-Pickup Option
+## 6. Reception Self-Pickup Workflow
 
-Residents who prefer to collect their package directly from reception may choose the "Self-Pickup" option in the application. Staff verifies the resident's identity or digital claim barcode at the desk and marks the parcel as `COLLECTED_AT_RECEPTION`.
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Resident
+    actor Reception as Reception Staff
+    participant API as NexDrop API
+    participant DB as MySQL Database
+
+    Resident->>Reception: Arrives at reception desk; presents NexDrop Handover OTP
+    Reception->>API: POST /api/v1/delivery-bookings/{id}/verify-self-pickup (handoverOtp)
+    API->>DB: Validate OTP hash & attempts in handover_otps
+    alt Valid OTP Verified
+        API->>DB: Update parcel status = COLLECTED_AT_RECEPTION
+        API->>DB: Log delivery_attempts (SUCCESSFUL_HANDOVER, self-pickup)
+        API-->>Reception: 200 OK (Release Parcel)
+        Reception->>Resident: Hands over physical package
+    end
+```
+
+### Self-Pickup Rules:
+1. **Unified Credential**: Self-pickup uses the **same NexDrop Handover OTP** as doorstep delivery. No separate digital claim pass is implemented in the MVP.
+2. **Desk Verification**: Reception staff enters the resident's Handover OTP into the staff terminal to verify recipient identity before releasing packages from holding racks.
+3. **Slot Scheduling Requirement `[TBD]`**: Whether self-pickup requires scheduling a specific reception desk window or operates as walk-in during reception hours remains marked `[TBD]`.

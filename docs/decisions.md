@@ -16,7 +16,7 @@ This document records the architectural and engineering decisions for **NexDrop 
 ---
 
 ### ADR-002: Java 21 LTS, Spring Boot 4.1.2, and Apache Maven
-- **Decision**: Standardize on Java 21 (LTS), Spring Boot 4.1.2 (Spring Web, Spring Data JPA / Hibernate, Spring Security), and Apache Maven (`pom.xml`, Maven Wrapper `mvnw`, Java 21 compiler release) as the core backend development and build platform.
+- **Decision**: Standardize on Java 21 (LTS), Spring Boot 4.1.2 (`spring-boot-starter-webmvc`, `spring-boot-starter-data-jpa`, `spring-boot-starter-security`), and Apache Maven (`pom.xml`, Maven Wrapper `mvnw`, Java 21 compiler release) as the core backend development and build platform.
 - **Reason**: Java 21 provides enterprise stability, long-term support, and modern language features (Records, Pattern Matching, Virtual Threads). Spring Boot 4.1.2 provides next-generation capabilities for REST APIs, transaction management, and role-based security. Maven is the approved build tool with reproducible builds via `mvnw` and standardized XML dependency declarations.
 - **Alternatives considered**:
   - *Gradle*: Discarded in favor of Maven as the confirmed team standard.
@@ -31,17 +31,17 @@ This document records the architectural and engineering decisions for **NexDrop 
 - **Decision**: Use MySQL 8.0+ (InnoDB storage engine) for relational data persistence.
 - **Reason**: MySQL provides strong ACID compliance, row-level locking for concurrent slot reservations, reliable foreign key integrity across apartment units and parcels, and seamless integration with Spring Data JPA / Hibernate.
 - **Alternatives considered**:
-  - *PostgreSQL*: Equally capable, but MySQL was selected as the standardized target platform for this deployment.
-  - *MongoDB*: Document model does not offer the same multi-table transactional guarantees needed for concurrent slot booking and custody logging.
-- **Consequences**: Requires schema migrations to be tailored for MySQL data types and dialect.
+  - *PostgreSQL*: Discarded in favor of MySQL as the standardized target platform for this deployment.
+  - *MongoDB*: Document model does not offer the multi-table transactional guarantees needed for concurrent slot booking and custody logging.
+- **Consequences**: Schema migrations and constraints must be tailored for MySQL InnoDB data types and dialect.
 - **Date**: 2026-11-06
 - **Status**: ACCEPTED
 
 ---
 
 ### ADR-004: Invariant: Courier OTP Viewing is Not Proof of Delivery
-- **Decision**: Viewing or accessing a delegated courier OTP must never be treated by the system as proof that a parcel has been delivered.
-- **Reason**: Third-party delivery drivers may receive an OTP and still fail to hand over the package, or deliver a crushed/tampered item. Physical parcel receipt confirmation with condition assessment and photograph by reception staff is the only valid proof of reception custody.
+- **Decision**: Viewing or accessing a delegated courier OTP must never be treated by the system as proof that a parcel has been physically delivered.
+- **Reason**: Third-party delivery drivers may receive an OTP and still fail to hand over the package, or deliver a crushed/tampered item. Physical parcel receipt confirmation with condition assessment and photograph by reception staff in `parcel_intakes` is the only valid proof of internal building custody.
 - **Alternatives considered**:
   - *Auto-marking parcel received upon OTP viewing*: Discarded because it creates severe liability risks and dispute vulnerabilities when parcels are missing.
 - **Consequences**: System requires a two-step sequence: OTP access releases the driver; a separate physical intake endpoint logs custody.
@@ -50,43 +50,43 @@ This document records the architectural and engineering decisions for **NexDrop 
 
 ---
 
-### ADR-005: Separate Handover OTP for Doorstep Delivery Verification
-- **Decision**: Issue a dedicated, dynamic NexDrop Handover OTP when parcels are dispatched on a doorstep delivery run, independent of any courier OTP.
-- **Reason**: External courier OTPs are already consumed at the reception gate. Doorstep delivery requires a separate verification token to guarantee that internal runners hand packages to the rightful resident.
+### ADR-005: Separate Handover OTP for Delivery & Self-Pickup Verification
+- **Decision**: Issue a dedicated, dynamic NexDrop Handover OTP when parcels are scheduled/dispatched, independent of any external courier OTP. Recommend the **same NexDrop Handover OTP for both doorstep delivery and reception self-pickup**.
+- **Reason**: External courier OTPs are consumed at the reception gate. Internal custody release requires a dedicated verification token to guarantee that personnel hand packages to the rightful recipient. Using the same OTP for self-pickup eliminates the unnecessary complexity of a separate digital claim pass in the MVP.
 - **Alternatives considered**:
+  - *Separate digital claim pass for self-pickup*: Adds redundant infrastructure and complex QR scanning without security benefit over the existing OTP.
   - *Physical signature on delivery*: Hard to verify reliably on mobile devices; prone to runner scribbles.
-  - *Unverified doorstep drop*: Reintroduces parcel theft anxiety.
-- **Consequences**: Resident must provide the NexDrop handover OTP to the runner at the door to close out the delivery run.
+- **Consequences**: Resident presents their NexDrop Handover OTP at the doorstep or reception desk to close out the handover.
 - **Date**: 2026-11-06
 - **Status**: ACCEPTED
 
 ---
 
-### ADR-006: AES-256-GCM Encryption for Delegated Courier OTPs
-- **Decision**: Encrypt all resident-delegated courier OTPs at rest using AES-256-GCM with unique Initialization Vectors (IVs) and strictly enforce one-time access with staff identity and timestamp logging.
-- **Reason**: Protects residents' e-commerce credentials against unauthorized internal viewing or database leakage while providing complete audit accountability.
+### ADR-006: AES-256-GCM Courier OTP Encryption, Active Invariant & Hashed Idempotent Recovery
+- **Decision**: Encrypt resident-delegated courier OTPs at rest using AES-256-GCM. Support multiple delegation records per parcel while enforcing at most one active delegation or open recovery window via `UNIQUE KEY uk_active_otp_per_parcel (active_parcel_id)`. Support controlled idempotent recovery within a short recovery window (`[PROPOSED]`, e.g. 60s) strictly for the same authenticated staff member using a client-supplied `Idempotency-Key` header whose SHA-256 hash is recorded in `otp_access_logs`. Resident notification is dispatched strictly on initial access. If the resident issues a new authorization, the transaction atomically revokes the older delegation, closes its recovery window, and inserts the new active record.
+- **Reason**: Protects e-commerce credentials against unauthorized internal viewing or database leakage while providing complete audit accountability. Solves mobile connection drops at the gate without granting repeated decryption to unauthorized users.
 - **Alternatives considered**:
-  - *Plaintext storage in database*: Severe security vulnerability and breach of trust.
-  - *Hashing (BCrypt)*: Infeasible because reception staff needs to read the plain OTP to release the courier.
-- **Consequences**: Encryption keys must be securely injected via environment configuration; decrypted OTP can only be read once.
+  - *Setting `active_parcel_id = NULL` immediately on initial access*: Violates uniqueness by allowing a second active delegation to be inserted while an older recovery window is still open.
+  - *Plaintext storage*: Severe security vulnerability.
+- **Consequences**: Recovery requires exact staff ID and SHA-256 hashed idempotency key matching; older recovery windows are atomically truncated upon resident reauthorization.
 - **Date**: 2026-11-06
 - **Status**: PROPOSED
 
 ---
 
-### ADR-007: Atomic Database Updates for Delivery Slot Concurrency Protection
-- **Decision**: Enforce delivery slot capacity limits via atomic conditional database updates (`UPDATE delivery_slots SET booked_count = booked_count + 1 WHERE id = :id AND booked_count < capacity_limit`).
-- **Reason**: Prevents overbooking race conditions when multiple residents attempt to schedule evening delivery slots simultaneously.
+### ADR-007: Slot Concurrency Protection & Apartment-Visit Capacity Model
+- **Decision**: Enforce delivery slot capacity limits via atomic conditional database updates. Adopt **apartment visits / bookings** as the proposed MVP capacity unit (one booking bundling multiple parcels for the same apartment counts as one visit). Slot capacity limits are configurable per slot and society (no hardcoded assumption of 15–20 visits). Remove unnecessary `capacity_type` alternatives. Ensure booking creation, `booking_parcels` insertion, and capacity reservation are atomic. Cancellation releases capacity if and only if booking status changes from `CONFIRMED` to `CANCELLED`.
+- **Reason**: Prevents overbooking race conditions when multiple residents attempt to schedule evening delivery slots simultaneously. Accurately reflects runner transit and elevator time regardless of package count.
 - **Alternatives considered**:
-  - *Application-level synchronized blocks*: Fails when running multiple backend application instances.
-- **Consequences**: Guarantees strict capacity limits without requiring distributed lock managers.
+  - *Raw parcel count capacity*: Inefficiently counts 3 small packets to the same flat as 3 separate stops, prematurely exhausting runner bandwidth.
+- **Consequences**: Capacity increment, booking creation, and parcel associations must be committed together in a single ACID transaction.
 - **Date**: 2026-11-06
 - **Status**: PROPOSED
 
 ---
 
 ### ADR-008: Testing & API Documentation Standards
-- **Decision**: Standardize on JUnit 5 and Mockito for automated unit and integration tests, Postman collections for manual and regression API testing, and OpenAPI 3.0 / Swagger (springdoc-openapi-starter-webmvc-ui 3.2.0) for interactive API documentation.
+- **Decision**: Standardize on JUnit 5 and Mockito for automated unit and integration tests, Postman collections for manual and regression API testing, and OpenAPI 3.0 / Swagger (`springdoc-openapi-starter-webmvc-ui:3.2.0`) for interactive API documentation.
 - **Reason**: Guarantees test reliability, clear contract definitions across teams, and reproducible API testing workflows without custom test harnesses.
 - **Alternatives considered**:
   - *Manual ad-hoc testing*: Error-prone and unverifiable.
@@ -98,7 +98,7 @@ This document records the architectural and engineering decisions for **NexDrop 
 
 ### ADR-009: Provisional API Security Baseline & Future Authentication Architecture
 - **Decision**: Adopt a provisional API security baseline in Phase 1 that establishes stateless session policy, disables CSRF for REST APIs, permits only `/api/v1/health` and OpenAPI documentation, and returns HTTP 401 Unauthorized for unauthenticated access to protected routes via an explicit `AuthenticationEntryPoint`. Full authentication and authorization will be designed and implemented in Phase 3.
-- **Reason**: Allows the foundation and telemetry endpoints to be validated without prematurely locking in authentication mechanics before the Phase 3 architecture review.
+- **Reason**: Allows foundation and telemetry endpoints to be validated without prematurely locking in authentication mechanics before the Phase 3 architecture review.
 - **Alternatives considered**:
   - *Immediate implementation of JWT or Basic Auth*: Premature for Phase 1 and risks building an unapproved security model before user/resident entities exist.
   - *Leaving all routes open during Phase 1*: Rejected as a critical security risk that fails to establish default-deny boundaries.
@@ -109,33 +109,63 @@ This document records the architectural and engineering decisions for **NexDrop 
 ---
 
 ### ADR-010: Database Migration Strategy — Flyway
-- **Decision**: Adopt Flyway for version-controlled, reproducible SQL database migrations (`src/main/resources/db/migration/V1__initial_schema.sql`).
+- **Decision**: Recommend Flyway for version-controlled, reproducible SQL database migrations (`src/main/resources/db/migration/V1__initial_schema.sql`).
 - **Reason**: Flyway executes plain, native MySQL SQL scripts without requiring XML/YAML DSL abstractions, making it highly transparent and straightforward for beginner-level student developers while providing production-grade schema checksumming.
 - **Alternatives considered**:
   - *Liquibase*: Powerful, but uses verbose XML/YAML format with higher complexity and unnecessary overhead for our schema scope.
   - *Hibernate `ddl-auto=update`*: Unsafe for production; prone to data loss and lacks version audit history.
-- **Consequences**: Developers must author versioned `.sql` scripts and never modify historical migration files once merged.
+- **Consequences**: Developers author versioned `.sql` scripts and never modify historical migration files once merged. Ready for formal stakeholder sign-off prior to Phase 2 schema execution.
+- **Date**: 2026-11-06
+- **Status**: RECOMMENDED FOR ACCEPTANCE
+
+---
+
+### ADR-011: Society-Level Data Integrity via Composite Foreign Keys
+- **Decision**: Enforce society-level isolation using multi-column composite foreign keys across all parent-child relationships, including `delivery_assignments` and linking `delivery_attempts` to the responsible `assignment_id`.
+- **Reason**: Gated apartment communities require strict legal and operational privacy. Enforcing composite foreign keys at the physical database layer prevents records from referencing buildings, units, users, or assignments in another society, providing defense-in-depth even if service-layer tenant filters have bugs.
+- **Alternatives considered**:
+  - *Simple single-column FKs (`building_id`, `unit_id`)*: Allows cross-society corruption if application logic incorrectly pairs a Unit from Society A with a Building from Society B.
+- **Consequences**: Child tables must include `society_id` and maintain composite foreign keys.
 - **Date**: 2026-11-06
 - **Status**: PROPOSED
 
 ---
 
-### ADR-011: Society-Level Multi-Tenancy Partitioning
-- **Decision**: Include `society_id` as a foreign key on all core domain tables (`buildings`, `apartment_units`, `users`, `parcels`, `delivery_slots`) from Day 1.
-- **Reason**: Gated apartment communities require strict legal and operational privacy. Enforcing `society_id` in the database prevents cross-society data leakage and avoids complex retrofitting when expanding beyond the first pilot society.
+### ADR-012: Multi-Parcel Bundling via Dedicated Association Table (`booking_parcels`)
+- **Decision**: Model multi-parcel doorstep deliveries using a dedicated `booking_parcels` association table linking `delivery_bookings` to `parcels`, with item-level delivery outcome tracking (`DELIVERED`, `FAILED_DAMAGED`, `REJECTED_BY_RESIDENT`).
+- **Reason**: Residents frequently have multiple packages arriving on the same day. Bundling them into one doorstep run improves resident experience and runner efficiency. A dedicated association table supports item-level status updates (e.g. 2 packages accepted, 1 damaged/rejected) and preserves parcel booking history across attempts.
 - **Alternatives considered**:
-  - *Single-society hardcoded schema*: Simpler initially, but requires a complete database schema overhaul and massive data migrations to support a second complex later.
-- **Consequences**: Queries filtering units, slots, and parcels must include `society_id` in `WHERE` clauses (supported by composite indexes).
+  - *1:1 Parcel to Booking model*: Forces multiple doorbell rings and multiple OTP verifications for the same apartment.
+- **Consequences**: Delivery completion must record individual parcel statuses in `booking_parcels` and log rejected items for return to storage.
 - **Date**: 2026-11-06
 - **Status**: PROPOSED
 
 ---
 
-### ADR-012: Multi-Parcel Bundling per Delivery Booking
-- **Decision**: Model `delivery_bookings` as an apartment unit reservation that bundles one or more received parcels, generating a single combined doorstep run and a single NexDrop Handover OTP.
-- **Reason**: When residents have multiple packages delivered on the same day, requiring separate slots and separate OTP verifications creates terrible user experience for residents and delivery runners.
-- **Alternatives considered**:
-  - *Strict 1:1 Parcel to Booking model*: Simpler table relationship, but runner must ring the bell 3 times and verify 3 separate OTPs for 3 packages for the same apartment.
-- **Consequences**: Parcel table links to `delivery_bookings` via nullable `booking_id`; Handover OTP is generated at the booking level.
+### ADR-013: Dedicated Delivery Assignment, Handover Verification & Attempt Entities
+- **Decision**: Introduce discrete entities for `delivery_assignments`, `handover_otps`, and `delivery_attempts` instead of overloading the `delivery_bookings` table. Ensure `delivery_attempts` explicitly identifies the responsible `assignment_id`.
+- **Reason**:
+  - `delivery_assignments` captures runner reassignment history and individual custody.
+  - `handover_otps` encapsulates salted BCrypt hashing, expiry, and max 3 failed attempt lockout logic.
+  - `delivery_attempts` captures doorstep visit history, failure reasons (resident unavailable, damaged item), and partial delivery outcomes tied to the specific runner assignment.
+- **Consequences**: Clean separation between resident booking reservations, runner assignment dispatch, and doorstep execution audits.
+- **Date**: 2026-11-06
+- **Status**: PROPOSED
+
+---
+
+### ADR-014: Resident-Reported Direct Delivery Confirmation for Restricted Shipments
+- **Decision**: For `OPEN_BOX` and `CUSTOMER_ONLY` parcels, reception staff must not accept the delivery. The customer receives the parcel directly from the courier, and NexDrop records delivery only upon explicit resident confirmation labeled as `DELIVERED_DIRECT_RESIDENT_CONFIRMED`.
+- **Reason**: Avoids false liability for reception staff and does not claim courier delivery confirmation without an official third-party courier integration.
+- **Consequences**: Requires a dedicated confirmation endpoint in the resident app.
+- **Date**: 2026-11-06
+- **Status**: PROPOSED
+
+---
+
+### ADR-015: Society-Scoped User Identity for Multi-Society Residency
+- **Decision**: Define phone number uniqueness scoped per society (`UNIQUE KEY uk_users_society_phone (society_id, phone_number)`). Recommend mobile phone number as the primary login identifier and email as optional.
+- **Reason**: Accommodates residents who own or reside in properties across multiple societies without database constraint violations, while supporting multiple occupants per flat.
+- **Consequences**: Authentication workflows must evaluate society context alongside user credentials.
 - **Date**: 2026-11-06
 - **Status**: PROPOSED

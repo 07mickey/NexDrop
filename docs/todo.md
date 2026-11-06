@@ -8,22 +8,22 @@ This document tracks immediate and upcoming engineering tasks for **NexDrop — 
 ---
 
 ## NOW
-- [ ] Review Phase 2 Database Architecture & Data Dictionary with stakeholders.
-- [ ] Align on open business questions (multi-society MVP scope, multi-occupant unit policy, photo retention window).
-- [ ] Approve Flyway migration strategy decision (ADR-010).
+- [ ] Review Final Phase 2 Database Architecture & Corrections with stakeholders (17 tables, SHA-256 hashed idempotent recovery, active parcel ID resolution, apartment-visit capacity, unified handover OTP, resident-reported direct delivery, multi-society identity scoping, composite FK tenant isolation).
+- [ ] Approve Flyway migration strategy recommendation (ADR-010 `[RECOMMENDED FOR ACCEPTANCE]`).
+- [ ] Align on remaining open business questions marked `[TBD]` (self-pickup slot scheduling requirements, photo retention window).
 
 ---
 
 ## NEXT
-- [ ] Phase 2 Implementation: Add Flyway dependency and create `V1__initial_schema.sql` migration.
-- [ ] Phase 2 Implementation: Implement JPA domain entities (`Society`, `Building`, `ApartmentUnit`, `User`, `Parcel`, `CourierOtpDelegation`, `OtpAccessLog`, `ParcelIntake`, `ParcelPhoto`, `DeliverySlot`, `DeliveryBooking`, `Notification`, `ParcelHistory`).
-- [ ] Phase 2 Implementation: Connect to live MySQL 8.0+ instance, execute migrations, and verify foreign key constraints and atomic slot booking query.
-- [ ] Phase 3: Authentication and authorization (Resident, Reception, Runner, Admin roles, JWT/Session).
+- [ ] Phase 2 Implementation (Upon Stakeholder Approval): Add Flyway dependency to `pom.xml` and create `V1__initial_schema.sql` migration.
+- [ ] Phase 2 Implementation: Implement JPA domain entities for all 17 tables (`Society`, `Building`, `ApartmentUnit`, `User`, `Parcel`, `CourierOtpDelegation`, `OtpAccessLog`, `ParcelIntake`, `ParcelPhoto`, `DeliverySlot`, `DeliveryBooking`, `BookingParcel`, `DeliveryAssignment`, `HandoverOtp`, `DeliveryAttempt`, `Notification`, `ParcelHistory`).
+- [ ] Phase 2 Implementation: Connect to live MySQL 8.0+ instance, execute Flyway migrations, and verify composite foreign key constraints, unique single-active delegation index, SHA-256 hashed idempotent OTP retrieval, and atomic slot capacity reservation queries.
+- [ ] Phase 3: Authentication and authorization (Resident, Reception, Runner, Admin roles, Bearer JWT vs Secure Sessions evaluation).
 
 ---
 
 ## BLOCKED
-*(No tasks currently blocked. Awaiting Phase 2 Database Architecture review and stakeholder approval.)*
+*(No tasks currently blocked. Awaiting final Phase 2 Database Architecture review and stakeholder approval.)*
 
 ---
 
@@ -35,3 +35,4 @@ This document tracks immediate and upcoming engineering tasks for **NexDrop — 
 - [x] Scaffold Maven project skeleton (Verified: pom.xml with Spring Boot 4.1.2, mvnw, mvnw.cmd, .mvn/wrapper, application.yml, NexDropApplication.java, package layout, clean compile).
 - [x] Phase 1: Backend Foundation (Verified: Centralized exception handling, SecurityConfig baseline, HealthController /api/v1/health, and 4 automated tests passing with BUILD SUCCESS).
 - [x] Phase 1 Final Quality Review (Verified: Upgraded springdoc to 3.2.0, switched to webmvc starter, removed unused Lombok, added explicit AuthenticationEntryPoint returning 401, added OpenAPI tests, all 6 tests pass with ./mvnw verify).
+- [x] Phase 2: Database Architecture Specification & Final Corrections (Verified: comprehensive documentation update covering 17 tables, single-active delegation invariant, SHA-256 hashed idempotent recovery, apartment-visit capacity, unified handover OTP, resident-reported direct delivery, multi-society identity scoping, composite FK tenant isolation, and Flyway migration recommendation).

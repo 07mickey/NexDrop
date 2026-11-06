@@ -9,31 +9,40 @@ This document maintains a transparent record of known technical limitations, ext
 - **Manual Tracking Entry**: In the MVP, residents manually input tracking numbers and courier details. Automated scraping or email inbox parsing is not supported.
 - **Local Photo Storage Constraints**: Parcel intake photographs are initially stored on a local filesystem directory. A distributed asset storage solution will be required as photo volume grows.
 - **Single-Zone Slot Scheduling**: The MVP assigns delivery runners to building-wide slots without dynamic floor-by-floor route optimization.
+- **No Official Courier Webhook Integration**: NexDrop has no direct electronic integration with external couriers (Amazon, Flipkart, etc.). Courier arrival, OTP usage, and direct deliveries rely on human interaction and resident/staff confirmations.
 
 ---
 
 ## 2. External Dependencies
 
-- **Database Engine**: Requires a running MySQL 8.0+ database instance with InnoDB support for transactional locking.
+- **Database Engine**: Requires a running MySQL 8.0+ database instance with InnoDB support for transactional locking and foreign key integrity.
 - **Notification Gateway `[TBD]`**: Depends on an external Push / SMS provider (e.g., Firebase Cloud Messaging, Twilio) for real-time resident alerts.
 - **Java Runtime**: Requires JDK 21+ on the server host or deployment environment.
 
 ---
 
-## 3. Unverified Assumptions & Open Business Decisions
+## 3. Unresolved Decisions & Working Assumptions (Marked TBD)
 
-> [!NOTE]
-> The following items are working assumptions and open business questions that must not be treated as confirmed facts until validated through field testing and stakeholder approval.
+> [!WARNING]
+> The following items are working assumptions and open business questions that must **not** be treated as confirmed facts until validated through field testing and explicit stakeholder approval.
 
-- *Assumption 1*: Couriers from major e-commerce platforms (Amazon, Flipkart, etc.) will routinely accept reception-delegated OTPs and leave packages at apartment gates when company policy permits.
-- *Assumption 2*: Residents will register expected parcels at least 2–4 hours prior to physical delivery.
-- *Assumption 3*: A 1-hour evening delivery slot with a 20-parcel limit matches the physical delivery capacity of a single internal apartment runner.
-- *Assumption 4*: High-volume parcel arrival peaks occur primarily between 11:00 AM and 4:00 PM, allowing evening delivery runs to batch most daily parcels.
-- *Open Decision 1*: Whether one society or multiple societies will be piloted in the initial deployment (schema supports multi-society from Day 1).
-- *Open Decision 2*: Whether residents can register multiple occupants (family/flatmates) under one apartment unit with separate logins.
-- *Open Decision 3*: Whether self-pickup from reception requires a formal slot booking or operates as walk-in with a digital claim pass.
-- *Open Decision 4*: Parcel condition photo retention window (proposed: 30 days post-delivery before purging binary files).
-- *Open Decision 5*: Confirmation that one delivery booking can bundle multiple parcels destined for the same unit.
+### 3.1 Unresolved Business Decisions (Marked TBD)
+1. **Self-Pickup Slot Scheduling Requirements `[TBD]`**:
+   - *Status*: The unified NexDrop Handover OTP has been approved for self-pickup verification (eliminating the digital claim pass).
+   - *Open Decision*: Whether self-pickup requires scheduling a specific desk pickup time window or operates as walk-in during reception desk hours.
+2. **One-Time Access Recovery Window Duration `[PROPOSED]`**:
+   - *Proposed Value*: 60 seconds from initial access (`first_accessed_at + 60s`).
+   - *Scope*: Bounded strictly to the authenticated staff ID and SHA-256 hashed idempotency key.
+3. **Parcel Condition Photo Retention Window `[TBD]`**:
+   - *Proposed Value*: 30 days post-delivery before purging binary images.
+   - *Open Decision*: Society legal liability vs server storage cost policy.
+
+### 3.2 Approved Architectural Baselines (Resolved in Review)
+- **Unified Handover OTP**: One NexDrop Handover OTP per doorstep booking stop (and self-pickup). Verifies recipient identity without automatically marking all parcels delivered. Item-level outcomes recorded individually in `booking_parcels`.
+- **Apartment-Visit Slot Capacity**: Capacity is strictly measured in **apartment visits / bookings**. Configurable per slot and society (no assumed 15–20 visits).
+- **Direct Courier Delivery**: For `OPEN_BOX` and `CUSTOMER_ONLY` shipments, reception must not accept. Resident confirms direct receipt (`DELIVERED_DIRECT_RESIDENT_CONFIRMED`). Removed unsupported assumption of mandatory government ID.
+- **Resident Login Identifier**: Mobile phone number is the primary login identifier; email is optional. Scoped per society `(society_id, phone_number)` to support multi-society residency without constraint conflicts. Supports multiple occupants per flat.
+- **Courier OTP Expiry**: NexDrop does not invent courier expiry periods. Authorisation remains active while pending or in an open recovery window, terminating upon intake, revocation, or reauthorization.
 
 ---
 
@@ -42,7 +51,8 @@ This document maintains a transparent record of known technical limitations, ext
 The following capabilities are deliberately excluded from the initial MVP scope:
 - Automated integration with smart electronic physical parcel locker hardware.
 - Third-party courier webhook integrations (automated tracking sync via Amazon or FedEx APIs).
-- Automated barcode OCR parsing from photos (staff manually verifies barcode if barcode scanner is unavailable).
+- Digital claim pass QR scanning for self-pickup (reception uses standard Handover OTP).
+- Automated barcode OCR parsing from photos (staff manually enters tracking number if barcode scanner fails).
 - Handling Cash on Delivery (COD) cash collection or card swipe at reception.
 - Dynamic route optimization for apartment runners across multiple towers.
 
@@ -50,7 +60,6 @@ The following capabilities are deliberately excluded from the initial MVP scope:
 
 ## 5. Known Risks
 
-- **Courier Refusal of Delegated OTP**: Certain couriers have strict policies requiring physical customer signatures or face-to-face OTP entry. In such cases, reception cannot accept the delivery, and the resident must be summoned.
+- **Courier Refusal of Delegated OTP**: Certain couriers have strict policies requiring physical customer presence. In such cases, reception cannot accept the delivery, and the resident must be summoned for direct acceptance.
 - **Incorrect Tracking Registration**: If a resident enters an incorrect tracking number, automatic matching during reception barcode scan will fail, requiring staff to perform manual unit lookups.
-- **Slot Exhaustion During Festive Seasons**: High e-commerce parcel volume (e.g., holiday sales) could exceed slot capacities, requiring temporary slot capacity expansion or resident self-pickup incentives.
 - **Misplaced Packages in Holding Area**: Incorrect physical shelf tagging by reception staff could delay internal runners during doorstep dispatch.
