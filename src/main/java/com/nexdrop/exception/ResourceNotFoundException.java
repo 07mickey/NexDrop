@@ -9,3 +9,4 @@ public class ResourceNotFoundException extends NexDropException {
         super(message);
     }
 }
+

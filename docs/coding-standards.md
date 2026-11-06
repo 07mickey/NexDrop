@@ -130,6 +130,7 @@ All methods follow standard `camelCase`. Method names must begin with an express
 ## 6. Code Organisation & Clean Code Rules
 
 - **Build Tool & Lifecycle**: Apache Maven (`pom.xml`) is the standardized build and dependency tool, using the Maven Wrapper (`mvnw`, `mvnw.cmd`, `.mvn/wrapper/maven-wrapper.properties`) targeting the Java 21 compiler release. Gradle build scripts (`build.gradle`, `build.gradle.kts`, `settings.gradle`, `settings.gradle.kts`) are strictly prohibited.
-- **Constructor Injection**: Always use constructor injection for Spring components (`@RequiredArgsConstructor` or explicit constructors); avoid field-level `@Autowired`.
+- **Explicit Code & No Lombok**: Prefer explicit Java constructors and native Java 21 Records for DTOs and immutable data models. Lombok has been removed to keep code transparent, beginner-friendly, and free from hidden annotation-processing complexities.
+- **Constructor Injection**: Always use explicit constructor injection for Spring components; avoid field-level `@Autowired`.
 - **Database Transactions**: Any multi-step mutation (e.g., reserving a slot and incrementing booked count, or recording intake and saving photo reference) must be enclosed in a `@Transactional` boundary.
 - **Fail Fast**: Check invariants (e.g., verifying `deliveryRestriction != OPEN_BOX` before allowing reception intake) early before executing database updates.

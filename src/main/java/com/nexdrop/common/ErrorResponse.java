@@ -23,3 +23,4 @@ public record ErrorResponse(
         this(status, error, message, path, Instant.now(), validationErrors);
     }
 }
+

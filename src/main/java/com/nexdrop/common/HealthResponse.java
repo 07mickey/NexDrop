@@ -15,3 +15,4 @@ public record HealthResponse(
         return new HealthResponse("UP", application, version, Instant.now());
     }
 }
+

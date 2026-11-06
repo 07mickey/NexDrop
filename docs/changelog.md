@@ -9,12 +9,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Planned
-- Maven project initialization (`pom.xml`, Maven Wrapper `mvnw`) with Spring Boot 4.1.2, Java 21 compiler release, and MySQL Connector (`mysql-connector-j`).
-- Schema migration scripts (Flyway) for MySQL tables.
+- Phase 2: Database architecture, entity relationships, and schema migrations.
 - Base entity models (`Parcel`, `ApartmentUnit`, `DeliverySlot`, `CourierOtpDelegation`).
 - Implementation of AES-256 courier OTP delegation service.
 - Implementation of physical intake workflow and photo asset storage.
 - Implementation of delivery slot booking and runner manifest generation.
+
+---
+
+## [0.1.2-alpha] - 2026-11-06
+
+### Changed
+- **Spring Boot 4 WebMVC Starter**: Replaced `spring-boot-starter-web` with `spring-boot-starter-webmvc`.
+- **Springdoc 3.2.0 Upgrade**: Upgraded `springdoc-openapi-starter-webmvc-ui` to `3.2.0` for Spring Boot 4.1.x compatibility.
+- **Dependency Cleanliness**: Removed unused Lombok dependency in favor of native Java 21 Records and explicit constructors.
+- **Provisional Security Baseline (ADR-009)**: Documented provisional API security baseline in `SecurityConfig.java` and `docs/decisions.md`.
+- **HTTP 401 vs 403 Differentiation**: Implemented explicit `AuthenticationEntryPoint` returning HTTP 401 for unauthenticated requests accessing protected endpoints.
+
+### Added
+- **OpenAPI Integration Tests**: Added `OpenApiDocumentationTest.java` verifying `/v3/api-docs` JSON generation and absence of credential leakage.
+- Verified all 6 automated tests pass with `./mvnw verify`.
 
 ---
 

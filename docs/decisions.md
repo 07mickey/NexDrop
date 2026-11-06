@@ -86,10 +86,22 @@ This document records the architectural and engineering decisions for **NexDrop 
 ---
 
 ### ADR-008: Testing & API Documentation Standards
-- **Decision**: Standardize on JUnit 5 and Mockito for automated unit and integration tests, Postman collections for manual and regression API testing, and OpenAPI 3.0 / Swagger for interactive API documentation.
+- **Decision**: Standardize on JUnit 5 and Mockito for automated unit and integration tests, Postman collections for manual and regression API testing, and OpenAPI 3.0 / Swagger (springdoc-openapi-starter-webmvc-ui 3.2.0) for interactive API documentation.
 - **Reason**: Guarantees test reliability, clear contract definitions across teams, and reproducible API testing workflows without custom test harnesses.
 - **Alternatives considered**:
   - *Manual ad-hoc testing*: Error-prone and unverifiable.
 - **Consequences**: All endpoints must maintain OpenAPI annotations and corresponding Postman requests.
+- **Date**: 2026-11-06
+- **Status**: ACCEPTED
+
+---
+
+### ADR-009: Provisional API Security Baseline & Future Authentication Architecture
+- **Decision**: Adopt a provisional API security baseline in Phase 1 that establishes stateless session policy, disables CSRF for REST APIs, permits only `/api/v1/health` and OpenAPI documentation, and returns HTTP 401 Unauthorized for unauthenticated access to protected routes via an explicit `AuthenticationEntryPoint`. Full authentication and authorization will be designed and implemented in Phase 3.
+- **Reason**: Allows the foundation and telemetry endpoints to be validated without prematurely locking in authentication mechanics before the Phase 3 architecture review.
+- **Alternatives considered**:
+  - *Immediate implementation of JWT or Basic Auth*: Premature for Phase 1 and risks building an unapproved security model before user/resident entities exist.
+  - *Leaving all routes open during Phase 1*: Rejected as a critical security risk that fails to establish default-deny boundaries.
+- **Consequences**: The architecture decision between **Bearer JWTs** vs **HttpOnly Secure Sessions** is explicitly reserved for Phase 3 evaluation. The distinction between HTTP 401 (unauthenticated) and HTTP 403 (authenticated but unauthorized) is preserved.
 - **Date**: 2026-11-06
 - **Status**: ACCEPTED

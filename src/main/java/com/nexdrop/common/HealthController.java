@@ -32,3 +32,4 @@ public class HealthController {
         return ResponseEntity.ok(HealthResponse.up(applicationName, applicationVersion));
     }
 }
+

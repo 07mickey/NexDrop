@@ -11,6 +11,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
+import static org.hamcrest.Matchers.is;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -33,11 +34,15 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
-    @DisplayName("Accessing protected non-existent endpoint without auth should return HTTP 403 Forbidden")
-    void shouldReturnForbiddenForProtectedPathWithoutAuth() throws Exception {
+    @DisplayName("Accessing protected endpoint without authentication should return HTTP 401 Unauthorized")
+    void shouldReturnUnauthorizedForProtectedPathWithoutAuth() throws Exception {
         mockMvc.perform(get("/api/v1/parcels/999")
                 .accept(MediaType.APPLICATION_JSON))
-            .andExpect(status().isForbidden());
+            .andExpect(status().isUnauthorized())
+            .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+            .andExpect(jsonPath("$.status", is(401)))
+            .andExpect(jsonPath("$.error", is("Unauthorized")))
+            .andExpect(jsonPath("$.message", is("Authentication required to access this resource")));
     }
 
     @Test
