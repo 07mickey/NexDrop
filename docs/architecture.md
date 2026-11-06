@@ -1,80 +1,98 @@
 # Architecture
 
-This document describes the high-level architecture, layer responsibilities, storage abstractions, and proposed technology stack for NexDrop.
+This document describes the high-level system architecture, component boundaries, and technical decisions for **NexDrop — Smart Apartment Parcel Management and Scheduled Doorstep Delivery System**.
 
 ---
 
 ## 1. System Overview
 
-NexDrop follows a modular, layered architecture built on modern Java. It separates concerns between HTTP request coordination, business logic and policy enforcement, database persistence, and binary storage.
+NexDrop follows a layered, domain-centric architecture built on Spring Boot and MySQL. It coordinates external courier package arrival, reception intake and holding, resident slot scheduling, and internal doorstep delivery runs.
 
 ```mermaid
 graph TD
-    Client["Client (Browser / API Consumer)"] -->|HTTPS / REST| WebLayer["Web / API Layer (@RestController)"]
-    WebLayer -->|DTOs / Commands| ServiceLayer["Service Layer (Domain Logic & Policies)"]
-    ServiceLayer -->|Entities| RepoLayer["Persistence Layer (Spring Data / JDBC)"]
-    ServiceLayer -->|Binary Streams| StorageAbstraction["Storage Service Interface"]
+    Client["Client Devices (Resident App / Staff Web / Scanner)"] -->|HTTPS / REST| APILayer["REST API Layer (@RestController)"]
+    APILayer -->|Security Filter & JWT| SecurityLayer["Spring Security & RBAC"]
+    SecurityLayer -->|DTOs & Commands| ServiceLayer["Domain Services (Business Logic)"]
     
-    RepoLayer --> Database[(PostgreSQL / H2 Database)]
-    StorageAbstraction --> LocalFS["Local File System (Dev)"]
-    StorageAbstraction --> S3Store["S3 / MinIO Object Storage (Prod)"]
+    subgraph Core Services
+        ParcelService["Parcel Intake & Lifecycle Service"]
+        OtpService["Courier OTP Delegation & Encryption Service"]
+        SlotService["Delivery Slot & Concurrency Service"]
+        HandoverService["Doorstep Handover OTP Service"]
+        NotificationService["Resident Notification Service"]
+    end
     
-    Scheduler["Cleanup Scheduler (@Scheduled)"] -->|Periodic Scan| ServiceLayer
+    ServiceLayer --> CoreServices
+    CoreServices -->|JPA / Hibernate| RepoLayer["Spring Data JPA Repositories"]
+    RepoLayer --> MySQL[(MySQL 8.0 Database)]
+    ParcelService --> PhotoStorage["Parcel Photo Asset Store (Local / Volume)"]
 ```
 
 ---
 
 ## 2. Layer Responsibilities
 
-### Web / Controller Layer (`com.nexdrop.controller`)
-- Exposes RESTful HTTP endpoints.
-- Validates request structure, sizes, and field constraints.
-- Maps domain results to standard HTTP response codes and DTOs.
-- Translates exceptions to standardized JSON error responses via `@RestControllerAdvice`.
+### 2.1 API & Presentation Layer (`com.nexdrop.domain.*.controller`)
+- Exposes RESTful JSON endpoints.
+- Validates request payload constraints (`@Valid`, Jakarta Bean Validation).
+- Enforces role-based permissions via Spring Security (`@PreAuthorize`).
+- Documents endpoints using OpenAPI 3.0 annotations for Swagger UI and Postman export.
 
-### Domain / Service Layer (`com.nexdrop.service`)
-- Enforces business rules: TTL calculations, download counter increments, passcode verification, and drop revocation.
-- Coordinates multi-step operations (e.g., streaming upload bytes to storage and recording drop metadata in the database).
-- Houses scheduled routines for discovering expired drops and triggering cleanup.
+### 2.2 Security & Encryption Layer (`com.nexdrop.security`)
+- Role-Based Access Control (RBAC):
+  - `ROLE_RESIDENT`: Can register expected parcels, delegate OTPs, book delivery slots, and view handover OTPs for their own unit.
+  - `ROLE_RECEPTION`: Can view expected arrivals, perform physical intake, capture photos, and request one-time courier OTP viewing.
+  - `ROLE_RUNNER`: Can view assigned delivery run manifests, update delivery progress, and submit handover OTPs.
+  - `ROLE_ADMIN`: Can manage units, users, slot capacities, and inspect security audit logs.
+- Courier OTP Encryption: Utilizes AES-256-GCM authenticated encryption for resident-delegated OTPs stored in MySQL.
+- Handover OTP Generation: Produces cryptographically random verification codes hashed with BCrypt.
 
-### Persistence Layer (`com.nexdrop.repository`)
-- Manages relational metadata (drop lifecycle, file references, access statistics).
-- Optimized queries for indexing on access tokens, status, and expiration timestamps.
+### 2.3 Domain Service Layer (`com.nexdrop.domain.*.service`)
+- Enforces business invariants:
+  - Verifying parcel condition and rejecting intake for `OPEN_BOX` or `CUSTOMER_ONLY` deliveries.
+  - Enforcing strict one-time access on delegated courier OTPs and immediately dispatching access notifications to residents.
+  - Atomic slot capacity verification to prevent overbooking during high-traffic scheduling windows.
+  - Dispatching runner manifests and verifying NexDrop handover OTPs at the doorstep.
 
-### Storage Abstraction Layer (`com.nexdrop.storage`)
-- Defines a uniform interface `StorageProvider`:
-  ```java
-  public interface StorageProvider {
-      String store(String storageKey, InputStream stream, long sizeBytes);
-      InputStream retrieve(String storageKey);
-      void delete(String storageKey);
-      boolean exists(String storageKey);
-  }
-  ```
-- Decouples file IO mechanics from business logic. Local file system storage is used for local development and integration tests; S3-compatible cloud storage (AWS S3, MinIO) is used for scalable deployments.
+### 2.4 Persistence Layer (`com.nexdrop.domain.*.repository`)
+- Spring Data JPA with Hibernate object-relational mapping.
+- MySQL 8.0+ relational database with InnoDB storage engine for ACID transaction guarantees.
+- Pessimistic / Optimistic locking for slot capacity reservation.
 
 ---
 
-## 3. Proposed Technology Stack
+## 3. Approved Technology Decisions
 
-> [!NOTE]
-> All technology selections below are currently **`[PROPOSED]`** pending confirmation in [decisions.md](decisions.md).
-
-| Component | Proposed Technology | Rationale / Consideration |
+| Component | Approved Technology | Details & Justification |
 | :--- | :--- | :--- |
-| **Language Runtime** | Java 21 (LTS) | Modern language features (Records, Pattern Matching, Virtual Threads) and long-term stability. |
-| **Framework** | Spring Boot 3.3.x+ | Mature ecosystem for enterprise REST APIs, scheduling, and validation. |
-| **Database (Dev/Test)** | H2 In-Memory / PostgreSQL Testcontainers | Fast iteration during development; high-fidelity integration testing. |
-| **Database (Production)**| PostgreSQL 16+ | ACID compliance, strong indexing, row-level locking for download counters, JSON support. |
-| **Migration Tool** | Flyway or Liquibase `[TBD]` | Version-controlled, reproducible schema migrations across environments. |
-| **Storage Driver** | Local Disk (Dev) / AWS S3 SDK (Prod) | Configurable via Spring profile properties without application changes. |
-| **Build Tool** | Gradle (Kotlin DSL) or Maven `[TBD]` | Standard dependency management and automated build lifecycle. |
+| **Language** | Java 21 LTS | Modern LTS Java runtime (Records, Virtual Threads, Pattern Matching). |
+| **Framework** | Spring Boot 3.3+ | Industry standard enterprise framework (Spring Web, Spring Data JPA, Spring Security). |
+| **Database** | MySQL 8.0+ | Relational integrity, row-level locking for slot reservations, strong indexing. |
+| **Build Tool** | Apache Maven (`pom.xml`) | Standardized build lifecycle, dependency resolution, and plugin ecosystem. |
+| **Testing** | JUnit 5 & Mockito | Comprehensive unit and integration test coverage. |
+| **API Contract & Testing** | OpenAPI / Swagger & Postman | Standardized contract documentation and automated API testing. |
+| **Frontend Strategy** | Stitch (Planned / Separate Phase) | Frontend design will be created using Stitch in a dedicated subsequent phase. No frontend code is built now. |
+| **Containerization** | Docker (Optional / Non-Mandatory) | Docker is not mandatory for local execution. Standard Maven runs and native MySQL are fully supported. |
 
 ---
 
-## 4. Key Architectural Design Choices
+## 4. Key Architectural Patterns
 
-1. **Streaming Binary I/O**: File payloads are streamed directly between client requests and storage endpoints. Server JVM heap memory only holds small chunk buffers (e.g., 8–64 KB), preventing OutOfMemory errors when handling concurrent file drops.
-2. **Decoupled Binary Storage and Metadata**: The relational database stores only metadata (identifiers, file names, hash checksums, timestamps, size in bytes). Raw binaries are stored exclusively in the target storage backend referenced by an opaque `storageKey`.
-3. **Graceful Degradation and Invalidation**: Expiration logic is evaluated both actively (on read request) and passively (via scheduled cleanup). If a recipient requests a link 1 second after expiration before the cleanup job runs, the API immediately rejects the request based on the metadata `expires_at` column.
+### 4.1 Courier OTP Protection & One-Time Access Invariant
+- Courier OTPs are encrypted with AES-256 before writing to the database.
+- A boolean flag `accessed` and access audit record prevent multiple reads.
+- **Rule**: Viewing a courier OTP does **not** transition a parcel to received status. Only a physical intake confirmation with condition assessment creates internal building custody.
 
+### 4.2 Slot Reservation Concurrency Protection
+- Delivery slot tables maintain `booked_count` and `capacity_limit`.
+- Booking operations execute under transactional atomic updates:
+  ```sql
+  UPDATE delivery_slots 
+  SET booked_count = booked_count + 1 
+  WHERE id = :slotId AND booked_count < capacity_limit;
+  ```
+- If zero rows are affected, the service throws `SlotCapacityExceededException`, immediately prompting the resident to choose another window.
+
+### 4.3 Distinct Handover OTP
+- To avoid reliance on external courier codes, NexDrop issues an internal **Handover OTP** when a parcel is out for doorstep delivery.
+- The resident shares this code with the apartment runner upon physical doorstep arrival, guaranteeing safe and verified handover.

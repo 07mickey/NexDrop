@@ -1,6 +1,6 @@
 # Security Policy & Guidelines
 
-This document details the security principles, risk mitigations, authentication mechanisms, and data protection rules governing NexDrop.
+This document details the security principles, risk mitigations, encryption standards, and role-based access rules governing **NexDrop — Smart Apartment Parcel Management and Scheduled Doorstep Delivery System**.
 
 ---
 
@@ -8,55 +8,66 @@ This document details the security principles, risk mitigations, authentication 
 
 | Threat | Impact | Mitigation Strategy |
 | :--- | :--- | :--- |
-| **Link Guessing & ID Enumeration (IDOR)** | Unauthorized file access by random URL scanning | Use cryptographically secure random access tokens (UUIDv4 or 128+ bit tokens) required in all lookup endpoints. |
-| **Malicious File Uploads (Web Shells / Executables)** | Server compromise or recipient malware execution | Strip and sanitize file names; store binaries under random opaque keys; reject dangerous extensions (`.exe`, `.sh`, `.bat`, `.jsp`); serve downloads with `nosniff` and `Content-Disposition: attachment`. |
-| **Storage Exhaustion (Denial of Service)** | Server disk or cloud quota depletion | Enforce strict per-drop size limits (default 250 MB); reject oversized uploads immediately; mandate maximum TTL (e.g., 7 days); execute background cleanup tasks every 15 min. |
-| **Brute-Force Passcode Guessing** | Cracking protected links | Enforce rate limiting (e.g., max 5 failed attempts per minute per IP or drop token) with progressive delays. |
-| **Information Leakage via Logs** | Exposure of private tokens or credentials | Filter and sanitize logging patterns; exclude `X-Drop-Passcode`, `X-Management-Key`, and query tokens from application logs. |
+| **Unauthorized Courier OTP Reading** | Staff or intruder intercepts delivery OTP without resident knowledge | AES-256-GCM encryption at rest; strict one-time read enforcement; instant notification dispatched to resident upon access; full audit logging. |
+| **False Delivery Claims by Couriers** | Courier leaves without physically delivering parcel after obtaining OTP | **Core Invariant**: Courier OTP viewing is never proof of delivery. Custody only transfers upon physical reception intake and condition assessment. |
+| **Internal Package Theft or Tampering** | Package stolen or opened while in reception holding | Intake photo requirement; condition evaluation (`INTACT`, `TORN`, `LEAKING`); recorded holding rack locations; immutable audit logs of all staff interactions. |
+| **Doorstep Delivery Impersonation** | Package handed to wrong neighbor or unauthorized person | Dedicated NexDrop Handover OTP (independent of courier OTP) generated at dispatch and required from resident at the doorstep. |
+| **Slot Overbooking / Race Conditions** | Excessive delivery demand overwhelming runners | Atomic database updates (`UPDATE delivery_slots ... WHERE booked_count < capacity_limit`) ensuring strict capacity enforcement. |
+| **Credential & Privilege Escalation** | Reception staff acting as resident or vice versa | Spring Security Role-Based Access Control (RBAC) enforced on every endpoint (`@PreAuthorize`). |
 
 ---
 
-## 2. Token & Key Entropy
+## 2. Courier OTP Encryption & One-Time Access Protocol
 
-- **Access Tokens**: Must be generated using `java.security.SecureRandom`. Tokens must possess at least 128 bits of entropy (e.g., 32 hexadecimal characters or Base64URL equivalent).
-- **Management Keys**: Provided to the sender for manual revocation. Generated with `SecureRandom` and stored in the database **only as a salted cryptographic hash** (BCrypt or Argon2id).
-- **Passcodes**: Passcodes set by users must never be stored in plain text. Stored as salted cryptographic hashes.
-
----
-
-## 3. Upload Validation Rules
-
-Before storing any uploaded file stream:
-1. **Filename Sanitization**:
-   - Strip directory traversal sequences (`../`, `..\`).
-   - Remove null bytes and non-printable characters.
-   - Retain safe characters (`[a-zA-Z0-9._-]`), truncating length to 255 characters.
-2. **File Size Enforcement**:
-   - Limit individual file and aggregate drop payload sizes at both the HTTP server level (e.g., `spring.servlet.multipart.max-file-size`) and streaming inspection level.
-3. **MIME Type and Magic Number Detection `[PROPOSED / TBD]`**:
-   - Rely on content inspection (e.g., Apache Tika or Java NIO probeContentType) rather than relying solely on the client-supplied `Content-Type` header.
+1. **Encryption at Rest**:
+   - When a resident delegates a courier OTP, the plain value is encrypted using **AES-256-GCM** (Galois/Counter Mode) with an authenticated Initialization Vector (IV).
+   - Encryption keys are managed via secure environment variables or vault configuration, never committed to source control.
+2. **Strict One-Time Retrieval**:
+   - The database maintains an `is_accessed` boolean flag and an `accessed_at` timestamp.
+   - Decryption is permitted exactly once. Subsequent attempts return an HTTP 409 Conflict.
+3. **Mandatory Access Audit & Notification**:
+   - When decrypted, the system synchronously records the staff user ID, terminal IP, and timestamp in `courier_otp_delegations` and `parcel_audit_events`.
+   - The notification service immediately pushes an alert to the resident: *"Your Amazon courier OTP was accessed by Reception Staff [Name] at [Time]"*.
+4. **Never Proof of Delivery**:
+   - Accessing or viewing a courier OTP does **not** mark a package as delivered. Physical receipt confirmation by reception staff is mandatory.
 
 ---
 
-## 4. Download & Serving Defenses
+## 3. Doorstep Handover OTP Security
 
-When serving files to recipients:
-- **Attachment Enforcement**: Always send `Content-Disposition: attachment; filename="<sanitized_name>"`.
-- **Content Type Sniffing Prevention**: Always include `X-Content-Type-Options: nosniff`.
-- **Cache Control**: Ensure non-reusable or sensitive drops are served with `Cache-Control: no-store, no-cache, must-revalidate, private` to prevent caching on shared intermediate proxies.
-- **Path Traversal Isolation**: When using local filesystem storage, the application must verify that the canonical path of the target file resides strictly within the designated storage root directory.
+- Completely separate and isolated from any third-party courier OTP.
+- Generated automatically when a parcel is dispatched on a runner delivery run.
+- Stored as a cryptographic hash (BCrypt) in `parcel_deliveries`.
+- Presented by the resident to the apartment runner at the door. The runner enters the code to complete delivery.
 
 ---
 
-## 5. Security Audit Logging
+## 4. Role-Based Access Control (RBAC) Matrix
 
-All security-sensitive events must emit structured audit logs:
-- `DROP_CREATED`: Drop ID, total file count, total byte size, configured TTL.
-- `DROP_ACCESSED`: Drop ID, success/failure indicator.
-- `PASSCODE_FAILED`: Drop ID, failure count, client IP hash.
-- `DROP_REVOKED`: Drop ID, revocation origin.
-- `DROP_CLEANED`: Drop ID, reclaimed byte count.
+| Operation | `ROLE_RESIDENT` | `ROLE_RECEPTION` | `ROLE_RUNNER` | `ROLE_ADMIN` |
+| :--- | :---: | :---: | :---: | :---: |
+| Register Expected Parcel | Yes (Own Unit) | No | No | Yes |
+| Delegate Courier OTP | Yes (Own Parcel) | No | No | No |
+| View Decrypted Courier OTP | No | Yes (One-Time) | No | Yes (Audit Only) |
+| Physical Parcel Intake & Photos | No | Yes | No | Yes |
+| Book Delivery Slot | Yes (Own Parcel) | No | No | Yes |
+| View Delivery Run Manifest | No | No | Yes (Assigned) | Yes |
+| Submit Handover OTP | No | No | Yes | Yes |
+| Manage Slots & Capacities | No | No | No | Yes |
+| View Security Audit Logs | No | No | No | Yes |
 
-> [!WARNING]
-> Under no circumstances may raw access tokens, management keys, or user passcodes be written into audit logs or log files.
+---
 
+## 5. Intake Photograph & File Validation
+
+- Only valid image formats (`image/jpeg`, `image/png`, `image/webp`) are accepted for parcel condition photos.
+- Maximum upload size per photo: 5 MB.
+- Magic byte validation prevents executable or script file uploads disguised as images.
+- Photo files are stored in a dedicated local asset directory with non-executable file permissions.
+
+---
+
+## 6. Audit Logging & Privacy
+
+- All sensitive lifecycle actions emit structured events into `parcel_audit_events`.
+- **Log Hygiene Rule**: Plaintext courier OTPs, handover passcodes, and resident passwords must **never** be written to application logs (`info`, `debug`, or `error`).

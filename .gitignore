@@ -1,14 +1,8 @@
-# Compiled class file
+# Compiled class files
 *.class
 
-# Log file
+# Log files
 *.log
-
-# BlueJ files
-*.ctxt
-
-# Mobile Tools for Java (J2ME)
-.mtj.tmp/
 
 # Package Files #
 *.jar
@@ -23,10 +17,17 @@
 hs_err_pid*
 replay_pid*
 
-# Gradle files
-.gradle/
-build/
-!gradle/wrapper/gradle-wrapper.jar
+# Maven target directory
+target/
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+buildNumber.properties
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.jar
 
 # IntelliJ IDEA
 .idea/
@@ -48,6 +49,11 @@ out/
 .AppleDouble
 .LSOverride
 Icon
+
+# Uploads directory (local development photos)
+uploads/
+/uploads/parcel-photos/*
+!/uploads/parcel-photos/.gitkeep
 
 # Environment variables & secrets
 .env

@@ -4,53 +4,62 @@ This document defines core domain terms and concepts used across the NexDrop pro
 
 ---
 
-### Drop
-- **Definition**: A temporary container encapsulating one or more files uploaded together by a sender, governed by an expiration policy and access controls.
-- **Example**: A folder containing `financial_report.pdf` and `summary.xlsx` uploaded together with a 48-hour expiration window.
-- **Why it matters**: The Drop is the central domain entity and unit of access control, retention, and lifecycle tracking.
+### Expected Parcel
+- **Definition**: A delivery record pre-registered by a resident prior to arrival, containing tracking number, courier partner, vendor, and delivery constraints.
+- **Example**: Resident in Flat 402 registers an incoming Amazon package with tracking number `AWB98231023`.
+- **Why it matters**: Allows reception staff to match incoming parcels immediately upon arrival, enabling fast intake and pre-authorized handling.
 
-### Sender
-- **Definition**: The individual or external system that uploads files and creates a drop.
-- **Example**: An engineer uploading log archives to share with an external support specialist.
-- **Why it matters**: Senders configure policies (TTL, download caps, passcodes) and hold revocation privileges.
+### Reception Intake
+- **Definition**: The physical check-in and documentation process conducted by apartment reception staff when a courier delivers a parcel to the building.
+- **Example**: Security staff scans the parcel barcode, checks that the box is intact, captures a photograph of the label, and assigns it to `Shelf-B4`.
+- **Why it matters**: Establishes the formal start of internal apartment custody and creates the baseline condition record before the package is held.
 
-### Recipient
-- **Definition**: The user or client consuming the drop by accessing the link and downloading its contents.
-- **Example**: A client visiting `https://nexdrop.internal/d/a1b2-c3d4-e5f6?token=x9Z7k...` to download an asset pack.
-- **Why it matters**: Recipients must experience low friction while respecting access limits and security guardrails.
+### Courier OTP
+- **Definition**: A delivery verification code issued by a third-party e-commerce merchant or courier company to the resident to confirm receipt.
+- **Example**: A 6-digit numeric code `849201` sent by Amazon to the resident's phone.
+- **Why it matters**: Required by certain courier drivers to release parcels; requires strict security and delegation controls when reception accepts the parcel.
 
-### Access Token
-- **Definition**: A high-entropy, cryptographically random secret string appended to a drop URL required to view or download drop files.
-- **Example**: `d7f8a9e1c3b54a2896f019b763ec2041`
-- **Why it matters**: Prevents unauthorized users from guessing or enumerating drop IDs (IDOR protection).
+### Courier OTP Delegation
+- **Definition**: The secure process where a resident temporarily delegates their courier delivery OTP to reception staff via NexDrop, restricted to one-time viewing with audit logging.
+- **Example**: Resident working in a meeting delegates their Flipkart OTP so reception can receive the delivery at the gate.
+- **Why it matters**: Enables uninterrupted work for residents while maintaining strict cryptographic safeguards and immediate notifications against unauthorized OTP viewing.
 
-### Management Key
-- **Definition**: A separate secret key issued only to the sender upon drop creation, enabling early manual revocation without requiring a registered user account.
-- **Example**: `mk_8f7b2c1409ae4872b388`
-- **Why it matters**: Allows anonymous senders to cancel or revoke access to their drops immediately if shared in error, without granting recipients revocation power.
+### Physical Parcel Receipt Confirmation
+- **Definition**: The affirmative verification by reception staff that a package has physically arrived and is safely in the building's possession.
+- **Example**: Staff clicks "Confirm Physical Receipt" after holding the package and scanning its barcode.
+- **Why it matters**: **Viewing a courier OTP is NEVER proof of delivery.** Physical receipt confirmation is the only event that transitions a parcel into building custody.
 
-### Time-To-Live (TTL)
-- **Definition**: The total duration from creation after which a drop becomes inaccessible and eligible for permanent physical deletion.
-- **Example**: A TTL of `PT24H` (24 hours).
-- **Why it matters**: Enforces the temporary nature of transfers, limiting security exposure windows and preventing runaway storage accumulation.
+### Open-Box Delivery
+- **Definition**: A courier delivery policy where the external delivery agent is mandated to open and power on or inspect the contents in front of the customer before completing delivery.
+- **Example**: Delivery of a new smartphone or television purchased online with mandatory unboxing.
+- **Why it matters**: Reception staff cannot accept open-box deliveries on behalf of residents; the system must flag these so residents are prompted to attend in person.
 
-### Max Downloads Limit
-- **Definition**: A policy threshold that restricts how many times files in a drop can be downloaded before the drop automatically expires.
-- **Example**: Setting `max_downloads = 1` for a single-use confidential document.
-- **Why it matters**: Limits distribution risk for highly sensitive documents; once downloaded by the intended party, the link dies immediately.
+### Customer-Only Delivery
+- **Definition**: A courier restriction specifying that the package can only be handed directly to the named recipient and cannot be received by any third party.
+- **Example**: Legal documents, passport deliveries, or confidential financial instruments.
+- **Why it matters**: Reception staff is explicitly prohibited from receiving customer-only items; NexDrop notifies the resident immediately when such shipments arrive at the gate.
 
-### Passcode
-- **Definition**: An optional secret phrase or PIN specified by the sender that recipients must provide to unlock drop metadata and downloads.
-- **Example**: A 6-digit numeric PIN (`849201`) or a passphrase (`correct-horse-battery`).
-- **Why it matters**: Provides a second factor of authentication when sharing links over untrusted channels (e.g., link sent via email, passcode shared via SMS).
+### Delivery Slot
+- **Definition**: A designated recurring time window during which internal apartment delivery staff conducts doorstep delivery runs to apartment units.
+- **Example**: "Today 7:00 PM – 8:00 PM (Evening Batch 1)".
+- **Why it matters**: Allows residents to schedule deliveries when they are comfortably home and free from work calls.
 
-### Storage Provider
-- **Definition**: The abstraction layer and concrete driver responsible for storing and retrieving raw binary file streams.
-- **Example**: `LocalStorageProvider` (for local development) or `S3StorageProvider` (for AWS S3 or MinIO).
-- **Why it matters**: Decouples application logic from the underlying storage infrastructure, enabling zero-code changes between local dev, testing, and production.
+### Slot Capacity Limit
+- **Definition**: The maximum number of parcel deliveries that can be assigned to a specific delivery time window based on available staff capacity.
+- **Example**: A limit of 20 deliveries per 60-minute window for a building wing.
+- **Why it matters**: Prevents delivery delays and runner burnout; requires strict concurrency protection in the database to prevent overbooking.
 
-### Storage Reclamation / Cleanup
-- **Definition**: The automated background process that purges binary files from the storage provider after a drop expires or is revoked.
-- **Example**: A scheduled Spring `@Scheduled` task executing every 15 minutes that deletes orphaned objects.
-- **Why it matters**: Prevents disk or cloud bucket bloat and ensures compliance with data deletion commitments.
+### Apartment Delivery Staff (Runner)
+- **Definition**: Existing authorized apartment building personnel responsible for transporting packages from reception holding areas to residents' doorsteps.
+- **Example**: Internal facility logistics staff member wearing an apartment staff badge.
+- **Why it matters**: Differentiates internal trusted building personnel from external commercial couriers.
 
+### NexDrop Handover OTP
+- **Definition**: A dedicated, dynamic one-time passcode generated by NexDrop when a parcel is dispatched on a doorstep run, given by the resident to the internal runner at the door.
+- **Example**: A 4-digit code `5928` generated in the resident's NexDrop app.
+- **Why it matters**: Completely independent of any courier OTP; verifies that the parcel was physically handed over to the rightful resident at their door.
+
+### Holding Location / Shelf ID
+- **Definition**: The specific identifier of the physical shelf, rack, or bin inside the apartment reception parcel room where a package is stored.
+- **Example**: `RACK-A-BIN-12`.
+- **Why it matters**: Allows runners to quickly locate packages when preparing a scheduled delivery run without searching through hundreds of parcels.

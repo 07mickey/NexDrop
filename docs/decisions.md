@@ -1,6 +1,6 @@
 # Architecture Decision Records (ADRs)
 
-This document records the architectural and engineering decisions for NexDrop.
+This document records the architectural and engineering decisions for **NexDrop — Smart Apartment Parcel Management and Scheduled Doorstep Delivery System**.
 
 ---
 
@@ -15,50 +15,70 @@ This document records the architectural and engineering decisions for NexDrop.
 
 ---
 
-### ADR-002: Java 21 LTS, Spring Boot 3, and Gradle (Kotlin DSL)
-- **Decision**: Select Java 21 (LTS) and Spring Boot 3.3+ as the backend runtime and framework, built using Gradle with Kotlin DSL (`build.gradle.kts`).
-- **Reason**: Java 21 provides enterprise stability, long-term support, and modern language capabilities (Records, Pattern Matching, Virtual Threads for non-blocking I/O). Spring Boot offers a battle-tested ecosystem for REST APIs, transaction management, scheduled jobs, and security. Gradle (Kotlin DSL) provides type-safe, concise build scripts and fast incremental compilation.
+### ADR-002: Java 21 LTS, Spring Boot 3.3+, and Apache Maven
+- **Decision**: Standardize on Java 21 (LTS), Spring Boot 3.3+ (Web, Data JPA, Security), and Apache Maven (`pom.xml`) as the core development and build platform.
+- **Reason**: Java 21 provides long-term stability and modern language capabilities (Records, Pattern Matching, Virtual Threads). Spring Boot provides enterprise-ready support for REST APIs, transaction management, and role-based security. Maven is the agreed enterprise build tool for reliable dependency management.
 - **Alternatives considered**:
-  - *Maven*: Standard enterprise build tool, but more verbose XML configuration and slower incremental build caching.
-  - *Node.js / Express or NestJS*: Fast prototyping, but weaker standard streaming abstractions for complex file validation and lower compile-time type safety for complex business logic.
-  - *Go*: Fast execution and lightweight binaries, but smaller ecosystem for enterprise integrations and higher boilerplate for complex relational mappings.
-- **Consequences**: Standard JVM memory footprint; developers must follow strict streaming practices to avoid buffering large files into the heap.
+  - *Gradle*: Strong incremental build tool, but Maven was selected as the project standard for explicit XML configuration and team familiarity.
+  - *Node.js / Express*: Lightweight, but lacks the robust transaction management and compile-time type safety needed for financial and custody-grade logging.
+- **Consequences**: Standard Maven directory layout (`src/main/java`, `src/test/java`) and lifecycle must be followed.
 - **Date**: 2026-11-06
 - **Status**: ACCEPTED
 
 ---
 
-### ADR-003: Pluggable Storage Provider Abstraction
-- **Decision**: Decouple business logic from physical binary storage via a `StorageProvider` interface, providing `LocalStorageProvider` for dev/test and `S3StorageProvider` for cloud deployment.
-- **Reason**: Allows seamless local development without cloud credentials or internet connectivity, while enabling elastic, cost-effective object storage in production.
+### ADR-003: MySQL 8.0+ as Primary Relational Database
+- **Decision**: Use MySQL 8.0+ (InnoDB storage engine) for relational data persistence.
+- **Reason**: MySQL provides strong ACID compliance, row-level locking for concurrent slot reservations, reliable foreign key integrity across apartment units and parcels, and seamless integration with Spring Data JPA / Hibernate.
 - **Alternatives considered**:
-  - *Direct disk file IO*: Tightly couples application to local server filesystem, preventing horizontal scaling across multiple container instances.
-  - *Direct AWS S3 SDK integration throughout services*: Prevents running tests and local development without localstack or AWS credentials.
-- **Consequences**: Requires maintaining interface contracts and testing both local filesystem and object storage drivers.
+  - *PostgreSQL*: Equally capable, but MySQL was selected as the standardized target platform for this deployment.
+  - *MongoDB*: Document model does not offer the same multi-table transactional guarantees needed for concurrent slot booking and custody logging.
+- **Consequences**: Requires schema migrations to be tailored for MySQL data types and dialect.
+- **Date**: 2026-11-06
+- **Status**: ACCEPTED
+
+---
+
+### ADR-004: Invariant: Courier OTP Viewing is Not Proof of Delivery
+- **Decision**: Viewing or accessing a delegated courier OTP must never be treated by the system as proof that a parcel has been delivered.
+- **Reason**: Third-party delivery drivers may receive an OTP and still fail to hand over the package, or deliver a crushed/tampered item. Physical parcel receipt confirmation with condition assessment and photograph by reception staff is the only valid proof of reception custody.
+- **Alternatives considered**:
+  - *Auto-marking parcel received upon OTP viewing*: Discarded because it creates severe liability risks and dispute vulnerabilities when parcels are missing.
+- **Consequences**: System requires a two-step sequence: OTP access releases the driver; a separate physical intake endpoint logs custody.
+- **Date**: 2026-11-06
+- **Status**: ACCEPTED
+
+---
+
+### ADR-005: Separate Handover OTP for Doorstep Delivery Verification
+- **Decision**: Issue a dedicated, dynamic NexDrop Handover OTP when parcels are dispatched on a doorstep delivery run, independent of any courier OTP.
+- **Reason**: External courier OTPs are already consumed at the reception gate. Doorstep delivery requires a separate verification token to guarantee that internal runners hand packages to the rightful resident.
+- **Alternatives considered**:
+  - *Physical signature on delivery*: Hard to verify reliably on mobile devices; prone to runner scribbles.
+  - *Unverified doorstep drop*: Reintroduces parcel theft anxiety.
+- **Consequences**: Resident must provide the NexDrop handover OTP to the runner at the door to close out the delivery run.
+- **Date**: 2026-11-06
+- **Status**: ACCEPTED
+
+---
+
+### ADR-006: AES-256-GCM Encryption for Delegated Courier OTPs
+- **Decision**: Encrypt all resident-delegated courier OTPs at rest using AES-256-GCM with unique Initialization Vectors (IVs) and strictly enforce one-time access with staff identity and timestamp logging.
+- **Reason**: Protects residents' e-commerce credentials against unauthorized internal viewing or database leakage while providing complete audit accountability.
+- **Alternatives considered**:
+  - *Plaintext storage in database*: Severe security vulnerability and breach of trust.
+  - *Hashing (BCrypt)*: Infeasible because reception staff needs to read the plain OTP to release the courier.
+- **Consequences**: Encryption keys must be securely injected via environment configuration; decrypted OTP can only be read once.
 - **Date**: 2026-11-06
 - **Status**: PROPOSED
 
 ---
 
-### ADR-004: Relational Metadata Persistence with Versioned Migrations
-- **Decision**: Use a relational database (PostgreSQL for production, H2 / Testcontainers for local testing) managed via automated migration scripts (Flyway).
-- **Reason**: Drop metadata requires ACID guarantees (specifically atomic download counter updates to enforce download limits) and predictable indexing on expiration dates and access tokens.
+### ADR-007: Atomic Database Updates for Delivery Slot Concurrency Protection
+- **Decision**: Enforce delivery slot capacity limits via atomic conditional database updates (`UPDATE delivery_slots SET booked_count = booked_count + 1 WHERE id = :id AND booked_count < capacity_limit`).
+- **Reason**: Prevents overbooking race conditions when multiple residents attempt to schedule evening delivery slots simultaneously.
 - **Alternatives considered**:
-  - *NoSQL / Document Store (MongoDB)*: Flexible schema, but weaker concurrency guarantees around atomic counter increments and cascade deletes.
-  - *Key-Value / Redis only*: Excellent for TTL, but limits complex queries (e.g., storage audit queries, metadata filtering) and risks data loss without durable disk snapshots.
-- **Consequences**: Requires disciplined schema management and migration script authoring.
+  - *Application-level synchronized blocks*: Fails when running multiple backend application instances.
+- **Consequences**: Guarantees strict capacity limits without requiring distributed lock managers.
 - **Date**: 2026-11-06
 - **Status**: PROPOSED
-
----
-
-### ADR-005: Token-Based Link Security with Optional Passcode
-- **Decision**: Secure drops using high-entropy random access tokens embedded in the link, supplemented by optional user-configured passcodes and sender management keys.
-- **Reason**: Delivers minimal friction for both senders and recipients for MVP transfers without requiring recipient registration, while maintaining defense-in-depth against unauthorized access.
-- **Alternatives considered**:
-  - *Mandatory user accounts for both sender and recipient*: Adds substantial onboarding friction and limits quick file sharing adoption.
-  - *Short guessable codes (e.g., 4-digit PINs)*: Highly vulnerable to brute-force enumeration attacks without heavy rate limiting.
-- **Consequences**: Senders must securely share the link and passcode out-of-band with the recipient.
-- **Date**: 2026-11-06
-- **Status**: PROPOSED
-

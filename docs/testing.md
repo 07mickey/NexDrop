@@ -1,10 +1,10 @@
 # Testing Strategy
 
-This document defines the testing approach, verification levels, and test coverage standards for the NexDrop project.
+This document defines the testing approach, verification levels, and test coverage standards for **NexDrop — Smart Apartment Parcel Management and Scheduled Doorstep Delivery System**.
 
 > [!IMPORTANT]
 > **Current Status: No tests implemented yet (0% coverage).**  
-> All test structures and tools described below represent the established testing plan and requirements for future implementation.
+> All test structures and tools described below represent the established testing plan and requirements for future implementation. Never invent test results.
 
 ---
 
@@ -12,11 +12,11 @@ This document defines the testing approach, verification levels, and test covera
 
 ```
         / \
-       /   \        End-to-End Tests (Full system, HTTP / Storage integration)
+       /   \        Postman End-to-End API Collections (Contract verification)
       / ----\
-     /       \      Integration Tests (Spring Context, Database, Mock Storage)
+     /       \      Integration Tests (Spring Boot Test, MockMvc, JPA Repositories)
     / --------\
-   /           \    Unit Tests (Domain rules, TTL logic, token entropy, validators)
+   /           \    Unit Tests (JUnit 5, Mockito: Domain rules, OTP encryption, slot logic)
   /-------------\
 ```
 
@@ -24,38 +24,48 @@ This document defines the testing approach, verification levels, and test covera
 
 ## 2. Test Types & Standards
 
-### 2.1 Unit Tests
-- **Framework**: JUnit 5, Mockito, AssertJ.
-- **Target**: Pure business logic, token generators, filename sanitizers, TTL calculation, and validation logic.
+### 2.1 Unit Tests (JUnit 5 & Mockito)
+- **Target**: Pure domain rules, AES-256 OTP encryption/decryption routines, one-time access flag enforcement, and slot capacity calculation.
 - **Rules**:
-  - Must execute quickly in-memory without starting the full Spring ApplicationContext.
-  - No external network or disk IO.
-  - Test naming follows `should<ExpectedBehavior>_when<Condition>()` (e.g., `shouldRejectUpload_whenFileExceedsMaximumSize()`).
+  - Must execute quickly in-memory without bootstrapping the entire Spring ApplicationContext.
+  - Mock repository calls and external dependencies.
+  - Follow naming convention: `should<ExpectedBehavior>_when<Condition>()` (e.g., `shouldThrowException_whenCourierOtpAccessedTwice()`).
 
-### 2.2 Integration Tests
-- **Framework**: `@SpringBootTest`, Spring MockMvc / WebTestClient, Testcontainers (PostgreSQL).
-- **Target**: REST controller contract validation, database repository queries, transaction rollback behavior, and scheduled task triggering.
-- **Rules**:
-  - Use ephemeral test containers for database operations to ensure parity with production PostgreSQL.
-  - Verify HTTP status codes, problem details JSON schema, and header handling.
+### 2.2 Integration Tests (`@SpringBootTest` & MockMvc)
+- **Target**: REST controller contract validation, security filter chains (RBAC), database transaction boundaries, and transactional concurrency.
+- **Key Test Scenarios**:
+  1. **Courier OTP Delegation & One-Time Access**:
+     - Verify AES-256 encryption at rest.
+     - Verify that staff can retrieve decrypted OTP once.
+     - Verify second access attempt returns HTTP 409 Conflict.
+     - **Verify invariant**: Courier OTP access does **not** change parcel status to `RECEIVED_AT_RECEPTION` or `DELIVERED`.
+  2. **Physical Parcel Intake**:
+     - Verify status transitions from `EXPECTED` to `RECEIVED_AT_RECEPTION`.
+     - Verify rejection of intake for `OPEN_BOX` or `CUSTOMER_ONLY` deliveries.
+     - Verify parcel condition logging and photo attachment.
+  3. **Concurrent Slot Booking Protection**:
+     - Simulate concurrent resident booking threads attempting to reserve the last remaining slot.
+     - Verify that exactly one thread succeeds and the other receives `SlotCapacityExceededException`.
+  4. **Doorstep Handover OTP Verification**:
+     - Verify delivery completion with correct NexDrop handover OTP.
+     - Verify rejection and error on invalid OTP.
+  5. **Role-Based Security Enforcement**:
+     - Verify residents cannot access reception intake endpoints (`403 Forbidden`).
+     - Verify reception staff cannot delegate OTPs for resident parcels.
 
-### 2.3 Storage Tests
-- **Target**: Verify `StorageProvider` implementations (`LocalStorageProvider`, `S3StorageProvider`).
-- **Rules**:
-  - Test streaming of files without memory exhaustion.
-  - Test cleanup/deletion routines to confirm no orphaned files remain on disk or mock S3 buckets (e.g., LocalStack).
+### 2.3 Postman API Test Suite
+- Standardized Postman collections covering complete user journeys:
+  - Resident registers expected parcel $\rightarrow$ delegates OTP $\rightarrow$ reception retrieves OTP $\rightarrow$ reception confirms physical intake $\rightarrow$ resident books slot $\rightarrow$ runner completes delivery with handover OTP.
 
 ---
 
-## 3. Verification Gates & DoD
+## 3. Verification Gates & Definition of Done
 
-Before marking any item as completed in [todo.md](todo.md):
-1. All unit tests must pass (`./gradlew test` or `mvn test`).
-2. Integration tests for changed endpoints must pass with database verification.
-3. Edge cases must be explicitly tested:
-   - Expired TTL (must return 410 Gone).
-   - Exceeded download counts (must terminate immediately).
-   - Invalid or missing passcodes (must reject with 401).
-   - Tampered tokens or malicious filenames (must reject with 403 or 400).
-4. Code coverage targets: minimum 80% line and branch coverage on domain service packages.
-
+Before marking any task as completed in [todo.md](todo.md):
+1. All unit tests must pass (`mvn test`).
+2. Integration tests for modified controllers/services must pass with database rollback.
+3. Crucial domain invariants must be verified:
+   - Courier OTP one-time access constraint.
+   - Proof of delivery strictly tied to physical confirmation and handover OTP.
+   - Slot capacity race-condition protection.
+4. Target minimum line and branch coverage: 80% on domain service packages.

@@ -1,69 +1,69 @@
 # Development Setup Guide
 
-This document outlines prerequisites, environment configuration, and local workstation setup for NexDrop contributors.
+This document outlines prerequisites, environment configuration, and local workstation setup for contributors working on **NexDrop — Smart Apartment Parcel Management and Scheduled Doorstep Delivery System**.
 
 ---
 
 ## 1. Prerequisites
 
-Before setting up the project locally, ensure you have the following installed on your machine:
+Ensure you have the following installed on your development machine:
 
 | Tool | Recommended Version | Purpose |
 | :--- | :--- | :--- |
-| **Java Development Kit (JDK)** | OpenJDK 21 LTS | Core runtime and compilation platform |
-| **Build Tool** | Gradle 8.8+ (Kotlin DSL) | Dependency management and build lifecycle |
-| **Docker & Docker Compose** | Docker Desktop 24+ | Local development database (PostgreSQL) and MinIO object store |
-| **Git** | 2.40+ | Version control |
-| **HTTP Client / Terminal** | curl, Postman, or HTTPie | Manual API testing and verification |
+| **Java Development Kit (JDK)** | OpenJDK 21 LTS (or Temurin 21/25) | Core runtime and compilation platform |
+| **Build Tool** | Apache Maven 3.9+ (`mvn`) | Standard project build and dependency management |
+| **Database** | MySQL 8.0+ | Relational data persistence (local install or container) |
+| **API Testing** | Postman or curl | Manual API endpoint verification |
+| **Version Control** | Git 2.40+ | Source code version control |
+
+> [!NOTE]
+> **Docker Policy**: Docker is **not mandatory** for developing or running NexDrop. You can run against a standard locally installed MySQL 8.0 service. If you prefer Docker for local database hosting, that is supported as an optional convenience.
 
 ---
 
 ## 2. Recommended IDE Setup
 
-- **IntelliJ IDEA** (Ultimate or Community):
-  - Ensure the **Lombok** plugin is enabled (if Lombok is utilized).
+- **IntelliJ IDEA**:
   - Configure Project SDK to point to JDK 21.
   - Enable annotation processing: `Preferences > Build, Execution, Deployment > Compiler > Annotation Processors > Enable annotation processing`.
+  - Maven tool window automatically detects the `pom.xml`.
 - **VS Code**:
-  - Install the **Extension Pack for Java** and **Spring Boot Extension Pack**.
+  - Install **Extension Pack for Java** and **Spring Boot Extension Pack**.
 
 ---
 
-## 3. Planned Build & Run Commands `[PROPOSED]`
+## 3. Planned Build & Run Commands
 
-Once the initial project skeleton is scaffolded:
+Once the Maven project skeleton is scaffolded:
 
 ```bash
-# 1. Clone the repository (once hosted)
-git clone <repo-url>
-cd "Java Project"
+# 1. Verify Maven and Java setup
+mvn -version
 
-# 2. Start local support services (PostgreSQL & MinIO) via Docker Compose
-docker compose up -d
+# 2. Compile source code
+mvn clean compile
 
-# 3. Build and execute tests
-./gradlew test        # (or ./mvnw test)
+# 3. Execute unit and integration tests
+mvn test
 
-# 4. Launch the application locally
-./gradlew bootRun     # (or ./mvnw spring-boot:run)
+# 4. Launch the Spring Boot application locally
+mvn spring-boot:run
 ```
 
-The application will be accessible at `http://localhost:8080/api/v1`.
+The application will start on `http://localhost:8080/api/v1` with Swagger UI available at `http://localhost:8080/swagger-ui.html`.
 
 ---
 
 ## 4. Planned Environment Variables & Configuration
 
-The application will read environment configuration via `application.yml` and environment variable overrides:
+The application reads configuration from `src/main/resources/application.yml` with support for environment variable overrides:
 
-| Variable | Default (Dev) | Description |
+| Variable | Default (Local Dev) | Description |
 | :--- | :--- | :--- |
 | `SERVER_PORT` | `8080` | Port on which the Spring Boot server listens. |
-| `SPRING_DATASOURCE_URL` | `jdbc:postgresql://localhost:5432/nexdrop` | PostgreSQL database connection URL. |
-| `SPRING_DATASOURCE_USERNAME`| `nexdrop` | Database username. |
-| `SPRING_DATASOURCE_PASSWORD`| `nexdrop_dev_secret` | Database password. |
-| `NEXDROP_STORAGE_TYPE` | `LOCAL` | Storage driver (`LOCAL` or `S3`). |
-| `NEXDROP_STORAGE_LOCAL_DIR`| `/tmp/nexdrop-storage` | Root path for storing files when using `LOCAL` driver. |
-| `NEXDROP_MAX_FILE_SIZE` | `250MB` | Maximum total payload size permitted per drop. |
-| `NEXDROP_DEFAULT_TTL_MINS` | `1440` | Default drop lifespan in minutes (24 hours). |
-
+| `SPRING_DATASOURCE_URL` | `jdbc:mysql://localhost:3306/nexdrop_db?useSSL=false&serverTimezone=UTC` | MySQL database connection URL. |
+| `SPRING_DATASOURCE_USERNAME`| `root` | MySQL username. |
+| `SPRING_DATASOURCE_PASSWORD`| `password` | MySQL password. |
+| `NEXDROP_SECURITY_OTP_KEY` | *(32-byte Base64 key)* | Master AES-256 key for encrypting delegated courier OTPs. |
+| `NEXDROP_PHOTO_STORAGE_DIR`| `./uploads/parcel-photos` | Local directory path for storing parcel intake photos. |
+| `JWT_SECRET` | *(HMAC SHA-256 secret)* | Signing key for authentication tokens. |

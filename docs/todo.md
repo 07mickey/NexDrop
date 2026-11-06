@@ -1,6 +1,6 @@
 # Todo & Task Tracking
 
-This document tracks immediate and upcoming engineering tasks for the NexDrop project.
+This document tracks immediate and upcoming engineering tasks for **NexDrop — Smart Apartment Parcel Management and Scheduled Doorstep Delivery System**.
 
 > [!IMPORTANT]
 > **Verification Rule:** Tasks may **only** be moved to `COMPLETED` after they have been implemented and verified with automated tests or documented manual validation. Never mark unverified work as complete.
@@ -8,27 +8,29 @@ This document tracks immediate and upcoming engineering tasks for the NexDrop pr
 ---
 
 ## NOW
-- [ ] Scaffold base Java 21 / Spring Boot 3 project skeleton with Gradle (Kotlin DSL) according to [coding-standards.md](coding-standards.md).
-- [ ] Finalize MVP file upload size ceiling (250 MB proposed) and default TTL parameters (24h proposed).
+- [ ] Complete documentation audit and review with stakeholders to approve corrected NexDrop specifications.
+- [ ] Confirm MySQL schema baseline and migration strategy (Flyway).
+- [ ] Confirm local parcel photograph storage directory structure.
 
 ---
 
 ## NEXT
-- [ ] Set up automated CI workflow for compiling code and running unit tests.
-- [ ] Implement `StorageProvider` interface with initial `LocalStorageProvider` implementation.
-- [ ] Implement database migration setup (Flyway) for `drops` and `drop_files` tables.
-- [ ] Implement `DropController` endpoints for drop creation and metadata inspection.
+- [ ] Initialize Maven project (`pom.xml`) with Spring Boot 3.3+, Spring Web, Spring Data JPA, Spring Security, MySQL Connector, and OpenAPI.
+- [ ] Configure `application.yml` for local development with MySQL connection profile.
+- [ ] Scaffold package layout according to [coding-standards.md](coding-standards.md).
+- [ ] Implement JPA entities (`Parcel`, `ApartmentUnit`, `User`, `ParcelIntake`, `CourierOtpDelegation`, `DeliverySlot`, `ParcelDelivery`).
+- [ ] Implement AES-256-GCM Courier OTP encryption service and one-time access verification logic.
+- [ ] Implement atomic delivery slot reservation service to prevent overbooking race conditions.
+- [ ] Implement REST controllers for parcel pre-registration, reception intake, and slot scheduling.
+- [ ] Develop Postman test collection verifying core parcel intake and doorstep delivery workflows.
 
 ---
 
 ## BLOCKED
-*(No tasks currently blocked.)*
+*(No tasks currently blocked. Awaiting stakeholder review and approval of corrected documentation.)*
 
 ---
 
 ## COMPLETED
-- [x] Establish comprehensive documentation system and repository structure (Verified: all 18 standard documentation files created, linked, and reviewed for structural compliance).
-- [x] Review documentation baseline with stakeholders and confirm initial architectural proposals (Verified: ADR-001 and ADR-002 formally accepted).
-- [x] Align on build system selection: Gradle (Kotlin DSL) with Java 21 LTS and Spring Boot 3.3+ (Verified: recorded in decisions.md and setup.md).
-- [x] Initialize Git repository and configure root `.gitignore` (Verified: git repo initialized, .gitignore configured, initial baseline committed).
-
+- [x] Initial repository setup and Git configuration (Verified: Git initialized, .gitignore configured for Java/Maven/IDE).
+- [x] Documentation audit and domain correction (Verified: all 18 documents audited and rewritten to accurately reflect NexDrop apartment parcel management; all unrelated file-sharing references removed).

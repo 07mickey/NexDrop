@@ -6,41 +6,54 @@ This document establishes the code layout, architectural conventions, and engine
 
 ## 1. Java Package Structure
 
-All Java source code will reside within the root package `com.nexdrop`. The project follows a domain-driven, layered package organisation:
+All Java source code resides within the root package `com.nexdrop`. The project follows a modular, domain-driven package organization built on Spring Boot:
 
 ```
 com.nexdrop
 ├── NexDropApplication.java          # Application entrypoint
-├── config/                          # Spring Boot @Configuration, security beans, storage beans
-├── controller/                      # REST API endpoints (@RestController)
-│   ├── dto/                         # Request and Response record DTOs
-│   │   ├── request/
-│   │   └── response/
-├── service/                         # Domain business logic interfaces & implementations
-├── repository/                      # Spring Data JPA / JDBC repositories
-├── model/                           # Domain entities / database models
-├── storage/                         # Storage abstraction & provider implementations (Local, S3)
-├── exception/                       # Custom exception hierarchy & global error handlers
-└── util/                            # Pure helper utilities, constants, validators
+├── config/                          # Spring Boot @Configuration, security, OpenAPI beans
+├── security/                        # Spring Security filters, JWT/session handlers, encryption utils
+├── domain/                          # Core business domains
+│   ├── parcel/                      # Parcel registration, status lifecycle, condition
+│   │   ├── controller/
+│   │   ├── dto/
+│   │   ├── model/                   # JPA entities (Parcel, ParcelCondition, etc.)
+│   │   ├── repository/
+│   │   └── service/
+│   ├── delegation/                  # Courier OTP encryption, one-time viewing & audit
+│   │   ├── controller/
+│   │   ├── dto/
+│   │   ├── model/
+│   │   ├── repository/
+│   │   └── service/
+│   ├── delivery/                    # Delivery slots, runner manifests, handover OTP
+│   │   ├── controller/
+│   │   ├── dto/
+│   │   ├── model/                   # DeliverySlot, DeliveryRun, HandoverRecord
+│   │   ├── repository/
+│   │   └── service/
+│   └── user/                        # Residents, reception staff, runners, apartment units
+├── exception/                       # Custom domain exception hierarchy & global error handler
+└── common/                          # Cross-cutting utilities, constants, base entities
 ```
 
 ---
 
 ## 2. Class Naming Conventions
 
-All Java classes follow standard `PascalCase` and use standard functional suffixes to clearly convey their responsibility:
+All Java classes follow standard `PascalCase` and use functional suffixes that clearly convey their responsibility:
 
 | Role | Pattern | Example |
 | :--- | :--- | :--- |
-| Entity | Singular noun representing domain object | `Drop`, `DropFile` |
-| Repository | Entity name + `Repository` suffix | `DropRepository`, `DropFileRepository` |
-| Service Interface | Entity or capability + `Service` suffix | `DropService`, `StorageService` |
-| Service Implementation | Service name + `Impl` suffix (or self-contained if no interface) | `DropServiceImpl`, `LocalStorageService` |
-| Controller | Domain feature + `Controller` suffix | `DropController`, `HealthController` |
-| Request DTO | Action / Entity + `Request` suffix | `CreateDropRequest`, `UnlockDropRequest` |
-| Response DTO | Entity or data bundle + `Response` suffix | `DropDetailResponse`, `FileDownloadResponse` |
-| Exception | Descriptive error + `Exception` suffix | `DropExpiredException`, `StorageException` |
-| Configuration | Topic + `Config` or `Properties` suffix | `StorageProperties`, `SecurityConfig` |
+| JPA Entity | Singular noun representing domain object | `Parcel`, `DeliverySlot`, `CourierOtpRecord` |
+| Repository | Entity name + `Repository` suffix | `ParcelRepository`, `DeliverySlotRepository` |
+| Service Interface | Domain capability + `Service` suffix | `ParcelIntakeService`, `OtpDelegationService` |
+| Service Implementation | Service name + `Impl` suffix | `ParcelIntakeServiceImpl`, `OtpDelegationServiceImpl` |
+| REST Controller | Domain feature + `Controller` suffix | `ParcelController`, `DeliverySlotController` |
+| Request DTO | Action + `Request` suffix | `RegisterExpectedParcelRequest`, `ScheduleSlotRequest` |
+| Response DTO | Entity / Data + `Response` suffix | `ParcelDetailResponse`, `DeliverySlotResponse` |
+| Custom Exception | Descriptive error + `Exception` suffix | `SlotCapacityExceededException`, `OtpAlreadyAccessedException` |
+| Configuration | Topic + `Config` or `Properties` suffix | `SecurityConfig`, `StorageConfig` |
 
 ---
 
@@ -48,74 +61,75 @@ All Java classes follow standard `PascalCase` and use standard functional suffix
 
 All methods follow standard `camelCase`. Method names must begin with an expressive verb indicating the operation:
 
-- **Query / Fetch**:
-  - `findById(UUID id)` — Returns `Optional<T>` or specific entity.
-  - `findAllExpiredBefore(Instant timestamp)` — Returns collection.
-  - `existsByToken(String token)` — Returns boolean.
-- **Commands / Mutations**:
-  - `createDrop(CreateDropCommand cmd)`
-  - `revokeDrop(UUID id, String managementKey)`
-  - `incrementDownloadCount(UUID dropId)`
-- **Validation / Checks**:
-  - `validateExpiryWindow(Duration duration)`
-  - `isExpired(Drop drop)`
-  - `matchesPasscode(String rawPasscode, String hashedPasscode)`
+- **Queries / Lookups**:
+  - `findById(Long id)` — Returns `Optional<T>`.
+  - `findAvailableSlotsByDate(LocalDate date)` — Returns list of active slots.
+  - `existsByTrackingNumber(String trackingNumber)` — Returns boolean.
+- **Commands / State Transitions**:
+  - `registerExpectedParcel(RegisterExpectedParcelCommand cmd)`
+  - `confirmIntake(Long parcelId, IntakeDetails details)`
+  - `delegateCourierOtp(Long parcelId, String rawOtp)`
+  - `accessCourierOtp(Long parcelId, Long staffId)`
+  - `verifyHandoverOtp(Long parcelId, String handoverOtp)`
+- **Validations**:
+  - `validateDeliveryRestriction(DeliveryRestriction restriction)`
+  - `isSlotAvailable(DeliverySlot slot)`
 
 ---
 
 ## 4. DTO Conventions
 
-1. **Use Java Records**: All DTOs (Data Transfer Objects) for request payloads and response bodies should be declared as immutable Java `record` types where feasible.
-2. **Strict Validation**: Request DTOs must use Jakarta Bean Validation annotations (`@NotNull`, `@Size`, `@Min`, `@Max`, `@NotBlank`):
+1. **Java Records**: Request payloads and response DTOs should be declared as immutable Java `record` types.
+2. **Jakarta Bean Validation**: All incoming request DTOs must use validation annotations (`@NotNull`, `@Size`, `@NotBlank`, `@Pattern`):
    ```java
-   public record CreateDropRequest(
-       @Size(max = 120, message = "Title must not exceed 120 characters")
-       String title,
+   public record RegisterExpectedParcelRequest(
+       @NotBlank(message = "Tracking number is required")
+       @Size(max = 64, message = "Tracking number cannot exceed 64 characters")
+       String trackingNumber,
 
-       @Min(value = 10, message = "TTL must be at least 10 minutes")
-       @Max(value = 10080, message = "TTL cannot exceed 7 days")
-       Integer ttlMinutes,
+       @NotBlank(message = "Courier partner is required")
+       String courierPartner,
 
-       @Min(value = 1, message = "Max downloads must be at least 1")
-       Integer maxDownloads,
+       String vendorName,
 
-       String passcode
+       @NotNull(message = "Delivery restriction must be specified")
+       DeliveryRestriction deliveryRestriction,
+
+       LocalDate expectedArrivalDate
    ) {}
    ```
-3. **No Direct Entity Exposure**: Entities (`model/*`) must never be returned directly by controller endpoints. Always map entities to dedicated Response records to prevent accidental internal data exposure.
+3. **No Direct Entity Exposure**: Entities (`model/*`) must never be exposed directly by `@RestController` endpoints. Always map to dedicated Response records to prevent leaking internal database schemas or sensitive columns.
 
 ---
 
 ## 5. Exception Handling Rules
 
-1. **Custom Business Exception Hierarchy**:
-   All business and domain exceptions must inherit from a common runtime base exception `NexDropException`:
+1. **Custom Domain Exception Hierarchy**:
+   All business exceptions inherit from a common unchecked base exception `NexDropException`:
    ```
    NexDropException (RuntimeException)
    ├── ResourceNotFoundException
-   │   ├── DropNotFoundException
-   │   └── FileNotFoundException
-   ├── DropAccessDeniedException
-   │   ├── DropExpiredException
-   │   ├── DownloadLimitExceededException
-   │   └── InvalidPasscodeException
-   ├── StorageException
-   │   ├── StorageCapacityExceededException
-   │   └── StorageReadWriteException
+   │   ├── ParcelNotFoundException
+   │   └── SlotNotFoundException
+   ├── SecurityViolationException
+   │   ├── OtpAlreadyAccessedException
+   │   ├── InvalidHandoverOtpException
+   │   └── UnauthorizedStaffAccessException
+   ├── DeliveryPolicyException
+   │   ├── RestrictedDeliveryException (e.g. Open-Box delivery)
+   │   └── SlotCapacityExceededException
    └── ValidationException
    ```
 2. **Centralized Error Handling**:
-   Use a global `@RestControllerAdvice` to intercept exceptions and map them to standard RFC 7807 `ProblemDetails` or consistent JSON error structures.
-3. **No Swallowing Exceptions**: Never catch an exception and discard it silently. Always rethrow as a domain exception or log the full stack trace with appropriate severity.
-4. **Log Sanitization**: Never log raw passcodes, authorization tokens, or customer proprietary payload bytes.
+   Use a global `@RestControllerAdvice` to translate domain exceptions into RFC 7807 `ProblemDetails` responses with consistent timestamps, status codes, and error messages.
+3. **Log Sanitization**:
+   Raw courier OTPs, handover passcodes, and resident personal phone numbers must **never** be logged in plain text.
 
 ---
 
 ## 6. Code Organisation & Clean Code Rules
 
-- **Lombok Usage**: If Lombok is used, limit to `@Getter`, `@Setter`, and `@RequiredArgsConstructor`. Avoid `@Data` or `@AllArgsConstructor` on persistent JPA entities to prevent unintentional `equals`/`hashCode` issues.
-- **Constructor Injection**: Always use constructor injection for Spring beans; avoid field-level `@Autowired`.
-- **Stateless Services**: All `@Service` classes must be stateless and thread-safe.
-- **Fail Fast**: Validate inputs and invariants at the earliest opportunity in the call chain.
-- **Streams & Large Files**: File handling must always use streaming (`InputStream`, `OutputStream`, `ResourceRegion`) to avoid buffering complete files into memory.
-
+- **Build Tool**: Apache Maven (`pom.xml`) is the standardized build and dependency tool.
+- **Constructor Injection**: Always use constructor injection for Spring components (`@RequiredArgsConstructor` or explicit constructors); avoid field-level `@Autowired`.
+- **Database Transactions**: Any multi-step mutation (e.g., reserving a slot and incrementing booked count, or recording intake and saving photo reference) must be enclosed in a `@Transactional` boundary.
+- **Fail Fast**: Check invariants (e.g., verifying `deliveryRestriction != OPEN_BOX` before allowing reception intake) early before executing database updates.

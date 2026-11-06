@@ -9,32 +9,32 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Planned
-- Java 21 / Spring Boot project skeleton initialization.
-- Git repository setup and `.gitignore` baseline.
-- Relational schema migration scripts for `drops` and `drop_files`.
-- File upload controller and streaming storage implementation.
+- Maven project initialization (`pom.xml`) with Spring Boot 3.3+ and MySQL Connector.
+- Schema migration scripts (Flyway) for MySQL tables.
+- Base entity models (`Parcel`, `ApartmentUnit`, `DeliverySlot`, `CourierOtpDelegation`).
+- Implementation of AES-256 courier OTP delegation service.
+- Implementation of physical intake workflow and photo asset storage.
+- Implementation of delivery slot booking and runner manifest generation.
+
+---
+
+## [0.1.1-alpha] - 2026-11-06
+
+### Changed
+- **Domain Alignment Audit**: Completed comprehensive audit and correction across all 18 documentation files to accurately reflect the true project domain: **NexDrop — Smart Apartment Parcel Management and Scheduled Doorstep Delivery System**.
+- **Tech Stack Harmonization**: Standardized on **Java 21**, **Spring Boot 3.3+**, **MySQL 8.0+**, and **Apache Maven** (`pom.xml`).
+- Removed all unrelated file-sharing concepts (anonymous file links, 250 MB upload limits, file download counts, cloud object storage, malware scanning).
+- Documented core parcel management rules:
+  - Expected parcel registration with delivery restrictions (`STANDARD`, `OPEN_BOX`, `CUSTOMER_ONLY`).
+  - AES-256 encrypted courier OTP delegation with one-time viewing, staff audit, and instant resident notification.
+  - Invariant that courier OTP viewing is **never** proof of delivery.
+  - Physical parcel intake confirmation with condition assessment and photo proof.
+  - Resident delivery slot scheduling with atomic concurrency capacity protection.
+  - Separate internal NexDrop Handover OTP for doorstep delivery verification.
 
 ---
 
 ## [0.1.0-alpha] - 2026-11-06
 
 ### Added
-- Initial project documentation system established in `docs/` and `README.md`.
-- `README.md`: Central documentation entry point and navigational guide.
-- `docs/project-context.md`: High-level vision, target personas, and scope boundaries.
-- `docs/requirements.md`: Functional and non-functional requirements tracking planned vs verified features.
-- `docs/workflows.md`: Step-by-step lifecycle flows for drop creation, download, revocation, and cleanup.
-- `docs/glossary.md`: Domain terminology, definitions, concrete examples, and significance.
-- `docs/coding-standards.md`: Java package structure, naming conventions, DTO patterns, and exception rules.
-- `docs/architecture.md`: System design, layer responsibilities, storage abstraction, and tech stack proposals.
-- `docs/database-design.md`: Proposed relational schema, table structures, and indexing strategy.
-- `docs/api-contract.md`: REST API specifications, payload schemas, and error responses.
-- `docs/security.md`: Threat model, token entropy standards, upload sanitization, and audit rules.
-- `docs/testing.md`: Testing strategy, pyramid, integration testing guidelines, and verification gates.
-- `docs/limitations.md`: Known technical limitations, external dependencies, unverified assumptions, and MVP exclusions.
-- `docs/lessons.md`: Engineering retrospective capturing baseline setup lesson and rule.
-- `docs/todo.md`: Task tracking across NOW, NEXT, BLOCKED, and COMPLETED stages.
-- `docs/decisions.md`: Architecture Decision Records (ADRs) with initial proposals and accepted baseline.
-- `docs/setup.md`: Prerequisites and environment configuration instructions.
-- `docs/team-workflow.md`: Development branching model, review guidelines, and Definition of Done.
-
+- Initial project documentation structure established in `docs/` and `README.md`.
