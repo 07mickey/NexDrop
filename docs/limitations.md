@@ -32,8 +32,9 @@ This document maintains a transparent record of known technical limitations, ext
 - **Booking Creation Idempotency**: Scoped to resident and society (`uk_booking_resident_idempotency`). Replaying identical payloads returns the original booking with zero capacity impact; modified payloads return `HTTP 409 Conflict`.
 - **Composite Integrity Constraints**: Database physically guarantees that:
   - Bundled parcels match the booking's exact society AND apartment flat (`booking_parcels` FK to `(id, society_id, unit_id)` on both tables).
-  - Delivery assignment belongs to the referenced booking (`(booking_id, society_id)`).
-  - Delivery attempt references an assignment of that exact booking (`(assignment_id, booking_id, society_id)`).
+  - Delivery assignment belongs to the referenced booking (`(booking_id, society_id)`) with runner candidate key `(id, booking_id, runner_id, society_id)`.
+  - Delivery attempt references an assignment of that exact booking and runner (`(assignment_id, booking_id, runner_id, society_id)`).
+  - Booking parcels enforces that active pointers match parcel ID via `chk_booking_parcel_active`.
 - **Handover OTP History**: Multiple historical records per booking preserved; at most one active OTP enforced via `UNIQUE KEY uk_active_handover_otp (active_booking_id)`.
 - **Direct Courier Delivery**: For `OPEN_BOX` and `CUSTOMER_ONLY` shipments, reception must not accept. Resident confirms direct receipt (`DELIVERED_DIRECT_RESIDENT_CONFIRMED`). Removed unsupported assumption of mandatory government ID.
 - **Migration Framework**: Flyway accepted for versioned SQL migrations (`src/main/resources/db/migration/V1__initial_schema.sql`).

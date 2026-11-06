@@ -126,10 +126,11 @@ This document records the architectural and engineering decisions for **NexDrop 
   2. `booking_parcels` references `delivery_bookings(id, society_id, unit_id)` and `parcels(id, society_id, unit_id)`, physically guaranteeing that a booking and its bundled parcels belong to the exact same society AND exact same apartment flat.
   3. `parcel_photos` references `parcel_intakes(id, parcel_id, society_id)`, physically guaranteeing that photos cannot link to an intake of a different parcel.
   4. `otp_access_logs` references `courier_otp_delegations(id, parcel_id, society_id)`, physically guaranteeing that logged views match the exact parcel.
-  5. `delivery_assignments` references `delivery_bookings(id, society_id)` with candidate key `(id, booking_id, society_id)`.
-  6. `delivery_attempts` references `delivery_assignments(id, booking_id, society_id)`, physically guaranteeing that an attempt references an assignment belonging to that exact booking.
-  7. `courier_otp_delegations` enforces `CHECK (active_parcel_id IS NULL OR active_parcel_id = parcel_id)`.
-  8. `handover_otps` enforces `CHECK (active_booking_id IS NULL OR active_booking_id = booking_id)`.
+  5. `delivery_assignments` references `delivery_bookings(id, society_id)` with candidate key `(id, booking_id, runner_id, society_id)`.
+  6. `delivery_attempts` references `delivery_assignments(id, booking_id, runner_id, society_id)`, physically guaranteeing that an attempt references an assignment belonging to that exact booking and runner.
+  7. `booking_parcels` enforces `CHECK (active_parcel_id IS NULL OR active_parcel_id = parcel_id)`.
+  8. `courier_otp_delegations` enforces `CHECK (active_parcel_id IS NULL OR active_parcel_id = parcel_id)`.
+  9. `handover_otps` enforces `CHECK (active_booking_id IS NULL OR active_booking_id = booking_id)`.
 - **Reason**: Gated apartment communities require strict legal and operational privacy. Enforcing composite foreign keys and check constraints at the physical database layer prevents records from referencing cross-parcel or cross-unit records, providing defense-in-depth even if service-layer tenant filters have bugs.
 - **Consequences**: Child tables must include composite keys and foreign keys.
 - **Date**: 2026-11-06

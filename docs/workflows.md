@@ -160,7 +160,7 @@ sequenceDiagram
         API->>DB: Lock active handover_otps (status = LOCKED, active_booking_id = NULL)
         API-->>Runner: 403 Forbidden ("Handover OTP locked due to 3 failed attempts")
     else Valid OTP & Handover Verified
-        API->>DB: Record in delivery_attempts (assignment_id, booking_id, SUCCESSFUL_HANDOVER or PARTIAL_HANDOVER)
+        API->>DB: Record in delivery_attempts (assignment_id, booking_id, runner_id, SUCCESSFUL_HANDOVER or PARTIAL_HANDOVER)
         API->>DB: Update booking_parcels item_delivery_status
         API->>DB: Update accepted parcels status = DELIVERED_TO_DOORSTEP
         API->>DB: Mark handover_otps (status = VERIFIED, active_booking_id = NULL)

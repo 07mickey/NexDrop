@@ -54,8 +54,9 @@ This document defines the testing approach, verification levels, and test covera
      - Verify database rejects inserting a `booking_parcels` row where the parcel belongs to a different apartment flat than the booking (`FOREIGN KEY (parcel_id, society_id, unit_id) REFERENCES parcels(id, society_id, unit_id)`).
      - Verify database rejects inserting a `parcel_photos` row where `intake_id` belongs to a different parcel (`FOREIGN KEY (intake_id, parcel_id, society_id) REFERENCES parcel_intakes(id, parcel_id, society_id)`).
      - Verify database rejects inserting an `otp_access_logs` row where `delegation_id` belongs to a different parcel (`FOREIGN KEY (delegation_id, parcel_id, society_id) REFERENCES courier_otp_delegations(id, parcel_id, society_id)`).
-     - Verify database rejects inserting a `delivery_attempt` referencing an `assignment_id` that belongs to a different booking (`FOREIGN KEY (assignment_id, booking_id, society_id) REFERENCES delivery_assignments(id, booking_id, society_id)`).
+     - Verify database rejects inserting a `delivery_attempt` referencing an `assignment_id` with a different runner or belonging to a different booking (`FOREIGN KEY (assignment_id, booking_id, runner_id, society_id) REFERENCES delivery_assignments(id, booking_id, runner_id, society_id)`).
   5. **CHECK Constraints & Active Reference Integrity**:
+     - Verify database rejects `booking_parcels` where `active_parcel_id != parcel_id` via `chk_booking_parcel_active`.
      - Verify database rejects `courier_otp_delegations` where `active_parcel_id != parcel_id` via `chk_delegation_active_parcel`.
      - Verify database rejects `handover_otps` where `active_booking_id != booking_id` via `chk_handover_active_booking`.
      - Verify releasing active status (`active_parcel_id = NULL`, `active_booking_id = NULL`) succeeds and frees the unique constraint.

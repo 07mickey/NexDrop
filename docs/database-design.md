@@ -6,7 +6,7 @@ This document specifies the finalized relational database architecture for **Nex
 > **Phase 2 Status: `[FINAL ARCHITECTURAL INTEGRITY AUDITED SPECIFICATION]`**  
 > Target Database: **MySQL 8.0+** using the **InnoDB** storage engine.  
 > **Database Migration Framework: Flyway (`ACCEPTED` in ADR-010).**  
-> This specification incorporates all final database integrity corrections: intake-to-parcel composite foreign keys for photos, CHECK constraints binding active parcels and active bookings to their parent records, delegation-parcel-society foreign keys for access logs, Spring transaction boundary separation for booking idempotency rollback recovery, and single-transaction conditional cancellation semantics.
+> This specification incorporates all final database integrity corrections: intake-to-parcel composite foreign keys for photos, CHECK constraints binding active parcels and active bookings to their parent records (including `chk_booking_parcel_active`), runner consistency composite foreign keys binding doorstep delivery attempts to assignments, delegation-parcel-society foreign keys for access logs, Spring transaction boundary separation for booking idempotency rollback recovery, and single-transaction conditional cancellation semantics.
 
 ---
 
@@ -27,10 +27,10 @@ The 17 normalized relational entities supporting the end-to-end apartment parcel
 | `parcel_photos` | **Finalized** | Image metadata (relative paths, checksums). **Composite FK `(intake_id, parcel_id, society_id)` guarantees the intake belongs to the referenced parcel.** Preserves nullable `intake_id`. |
 | `delivery_slots` | **Finalized** | Delivery windows. Capacity is strictly **apartment visits / bookings** (consumed only by doorstep runs). Candidate key `(id, society_id)`. |
 | `delivery_bookings` | **Finalized** | Supports both `booking_type = 'DOORSTEP_DELIVERY'` (requires slot) and `'SELF_PICKUP'` (`slot_id = NULL`, zero slot capacity consumed) via database `CHECK` constraint. Enforces **booking idempotency**. Candidate key `(id, society_id, unit_id)`. |
-| `booking_parcels` | **Finalized** | Association table linking parcels to bookings. **Enforces that booking and parcel belong to the exact same society and flat** via composite FK `(booking_id, society_id, unit_id)` and `(parcel_id, society_id, unit_id)`. |
-| `delivery_assignments`| **Finalized** | Discrete runner assignment history per booking. Enforces candidate key `(id, booking_id, society_id)`. |
+| `booking_parcels` | **Finalized** | Association table linking parcels to bookings. **Enforces that booking and parcel belong to the exact same society and flat** via composite FK `(booking_id, society_id, unit_id)` and `(parcel_id, society_id, unit_id)`. **CHECK constraint `chk_booking_parcel_active` ensures `active_parcel_id` matches `parcel_id`.** |
+| `delivery_assignments`| **Finalized** | Discrete runner assignment history per booking. Enforces candidate key `(id, booking_id, runner_id, society_id)`. |
 | `handover_otps` | **Finalized** | **CHECK constraint ensures `active_booking_id` can only equal `booking_id` or NULL.** Single active OTP enforced via `UNIQUE(active_booking_id)`. Unified for doorstep and self-pickup. Rate limited; locked OTPs require supervisor reset to prevent brute-force bypass. |
-| `delivery_attempts` | **Finalized** | Detailed visit audit log. **Enforces composite FK `(assignment_id, booking_id, society_id)`**, physically guaranteeing that an attempt references an assignment belonging to that exact booking. |
+| `delivery_attempts` | **Finalized** | Detailed visit audit log. **Enforces composite FK `(assignment_id, booking_id, runner_id, society_id)`**, physically guaranteeing that an attempt cannot be recorded by a runner different from the assigned runner. |
 | `notifications` | **Finalized** | In-app alerts bound to user and society via composite foreign keys. |
 | `parcel_history` | **Finalized** | Append-only audit trail recording every state change, reason, and actor within the society. |
 
@@ -344,10 +344,14 @@ Association table linking parcels to a delivery booking.
 | `created_at` | `DATETIME` | No | `CURRENT_TIMESTAMP` | Association timestamp. |
 | `updated_at` | `DATETIME` | No | `CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP` | Modification timestamp. |
 
-- **Unit-Matching Composite Foreign Keys**:
+- **Constraints & Invariants**:
   - `FOREIGN KEY (booking_id, society_id, unit_id) REFERENCES delivery_bookings(id, society_id, unit_id) ON DELETE CASCADE`
   - `FOREIGN KEY (parcel_id, society_id, unit_id) REFERENCES parcels(id, society_id, unit_id)`
   - `UNIQUE KEY uk_active_booking_parcel (active_parcel_id)`
+  - **CHECK Constraint (Active Parcel Consistency)**:
+    ```sql
+    CONSTRAINT chk_booking_parcel_active CHECK (active_parcel_id IS NULL OR active_parcel_id = parcel_id)
+    ```
 
 ### 3.13 `delivery_assignments`
 Tracks staff runner assignments and reassignment history for delivery bookings.
@@ -364,6 +368,7 @@ Tracks staff runner assignments and reassignment history for delivery bookings.
 | `completed_at` | `DATETIME` | Yes | `NULL` | Completion / reassignment time. |
 
 - **Constraints**:
+  - Candidate key for runner assignment reference: `UNIQUE KEY uk_assignment_booking_runner (id, booking_id, runner_id, society_id)`
   - Candidate key for assignment reference: `UNIQUE KEY uk_assignment_id_booking (id, booking_id, society_id)`
   - Candidate key for tenant reference: `UNIQUE KEY uk_assignment_society_id (id, society_id)`
   - Composite foreign key: `FOREIGN KEY (booking_id, society_id) REFERENCES delivery_bookings(id, society_id)`
@@ -400,7 +405,7 @@ Unified NexDrop verification credential used for **both doorstep delivery and re
 
 ### 3.15 `delivery_attempts`
 Detailed audit log of physical doorstep visits.
-**Constraint Invariant**: Explicitly links to `(assignment_id, booking_id, society_id)`, physically guaranteeing that the attempt references an assignment belonging to that exact booking.
+**Constraint Invariant**: Explicitly links to `(assignment_id, booking_id, runner_id, society_id)`, physically guaranteeing that the attempt references an assignment belonging to that exact booking and that the attempt cannot be recorded by a runner different from the assigned runner.
 
 | Column | Data Type | Nullable | Default | Description / Constraints |
 | :--- | :--- | :---: | :---: | :--- |
@@ -415,7 +420,7 @@ Detailed audit log of physical doorstep visits.
 | `attempt_timestamp`| `DATETIME` | No | `CURRENT_TIMESTAMP` | Doorstep visit time. |
 
 - **Composite Constraints**:
-  - `FOREIGN KEY (assignment_id, booking_id, society_id) REFERENCES delivery_assignments(id, booking_id, society_id)`
+  - `FOREIGN KEY (assignment_id, booking_id, runner_id, society_id) REFERENCES delivery_assignments(id, booking_id, runner_id, society_id)`
   - `FOREIGN KEY (runner_id, society_id) REFERENCES users(id, society_id)`
 
 ### 3.16 `notifications`

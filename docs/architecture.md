@@ -112,9 +112,10 @@ graph TD
 - **Photo Intake Invariant**: `parcel_photos` enforces `FOREIGN KEY (intake_id, parcel_id, society_id) REFERENCES parcel_intakes(id, parcel_id, society_id)`, physically guaranteeing that photos cannot link to an intake of a different parcel.
 - **OTP Access Log Invariant**: `otp_access_logs` enforces `FOREIGN KEY (delegation_id, parcel_id, society_id) REFERENCES courier_otp_delegations(id, parcel_id, society_id)`.
 - **Assignment & Attempt Matching Invariants**:
-  - `delivery_assignments` maintains candidate key `(id, booking_id, society_id)`.
-  - `delivery_attempts` references `(assignment_id, booking_id, society_id) REFERENCES delivery_assignments(id, booking_id, society_id)`.
+  - `delivery_assignments` maintains candidate key `UNIQUE KEY uk_assignment_booking_runner (id, booking_id, runner_id, society_id)`.
+  - `delivery_attempts` references `FOREIGN KEY (assignment_id, booking_id, runner_id, society_id) REFERENCES delivery_assignments(id, booking_id, runner_id, society_id)`, physically guaranteeing that doorstep delivery attempts cannot be logged by a runner different from the assigned runner.
 - **Active Parent Reference Invariants**:
+  - `booking_parcels` enforces `CONSTRAINT chk_booking_parcel_active CHECK (active_parcel_id IS NULL OR active_parcel_id = parcel_id)`.
   - `courier_otp_delegations` enforces `CONSTRAINT chk_delegation_active_parcel CHECK (active_parcel_id IS NULL OR active_parcel_id = parcel_id)`.
   - `handover_otps` enforces `CONSTRAINT chk_handover_active_booking CHECK (active_booking_id IS NULL OR active_booking_id = booking_id)`.
 
