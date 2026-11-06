@@ -1,0 +1,43 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: nexdrop
+
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://localhost:3306/nexdrop_db?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true}
+    username: ${SPRING_DATASOURCE_USERNAME:root}
+    password: ${SPRING_DATASOURCE_PASSWORD:password}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+    open-in-view: false
+
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 15MB
+
+# OpenAPI / Swagger Documentation
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operationsSorter: method
+
+# NexDrop Domain Configuration
+nexdrop:
+  security:
+    otp-master-key: ${NEXDROP_SECURITY_OTP_KEY:0123456789abcdef0123456789abcdef} # 256-bit AES master key
+    jwt-secret: ${JWT_SECRET:dGhpcy1pcy1hLXNlY3VyZS1zYW1wbGUtand0LXNlY3JldC1rZXktd2l0aC0yNTYtYml0cyE=}
+  storage:
+    photo-dir: ${NEXDROP_PHOTO_STORAGE_DIR:./uploads/parcel-photos}
+

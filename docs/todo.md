@@ -8,19 +8,14 @@ This document tracks immediate and upcoming engineering tasks for **NexDrop — 
 ---
 
 ## NOW
-- [ ] Review corrected technology stack documentation (Java 21, Spring Boot 4.1.2, Maven, MySQL) with stakeholders.
-- [ ] Confirm local Java 21 JDK installation requirements before project scaffolding.
 - [ ] Confirm MySQL schema baseline and migration strategy (Flyway).
-- [ ] Confirm local parcel photograph storage directory structure.
+- [ ] Implement JPA domain entities (`Parcel`, `ApartmentUnit`, `User`, `ParcelIntake`, `CourierOtpDelegation`, `DeliverySlot`, `ParcelDelivery`).
+- [ ] Implement AES-256-GCM Courier OTP encryption service and one-time access verification logic.
 
 ---
 
 ## NEXT
-- [ ] Initialize Maven project (`pom.xml`) with Maven Wrapper (`mvnw`), Java 21 compiler release, Spring Boot 4.1.2, Spring Web, Spring Data JPA, Spring Security, MySQL Connector (`mysql-connector-j`), and OpenAPI.
 - [ ] Configure `application.yml` for local development with MySQL connection profile.
-- [ ] Scaffold package layout according to [coding-standards.md](coding-standards.md).
-- [ ] Implement JPA entities (`Parcel`, `ApartmentUnit`, `User`, `ParcelIntake`, `CourierOtpDelegation`, `DeliverySlot`, `ParcelDelivery`).
-- [ ] Implement AES-256-GCM Courier OTP encryption service and one-time access verification logic.
 - [ ] Implement atomic delivery slot reservation service to prevent overbooking race conditions.
 - [ ] Implement REST controllers for parcel pre-registration, reception intake, and slot scheduling.
 - [ ] Develop Postman test collection verifying core parcel intake and doorstep delivery workflows.
@@ -28,7 +23,7 @@ This document tracks immediate and upcoming engineering tasks for **NexDrop — 
 ---
 
 ## BLOCKED
-*(No tasks currently blocked. Awaiting stakeholder review and approval before scaffolding.)*
+*(No tasks currently blocked.)*
 
 ---
 
@@ -36,3 +31,5 @@ This document tracks immediate and upcoming engineering tasks for **NexDrop — 
 - [x] Initial repository setup and Git configuration (Verified: Git initialized, .gitignore configured for Java/Maven/IDE).
 - [x] Documentation audit and domain correction (Verified: all 18 documents audited and rewritten to accurately reflect NexDrop apartment parcel management; all unrelated file-sharing references removed).
 - [x] Correct technology decisions baseline (Verified: Java 21, Spring Boot 4.1.2, Maven with mvnw, MySQL with mysql-connector-j, Spring Data JPA/Hibernate, Spring Security, JUnit 5/Mockito, Postman, OpenAPI recorded as ACCEPTED in decisions.md, architecture.md, setup.md, coding-standards.md).
+- [x] Install OpenJDK 21 LTS via Homebrew (Verified: openjdk@21 version 21.0.13.0.3 verified at /opt/homebrew/opt/openjdk@21).
+- [x] Scaffold Maven project skeleton (Verified: pom.xml with Spring Boot 4.1.2, mvnw, mvnw.cmd, .mvn/wrapper, application.yml, NexDropApplication.java, package layout, clean compile and passing context bootstrap test).
