@@ -10,9 +10,11 @@ This document details the security principles, risk mitigations, encryption stan
 | :--- | :--- | :--- |
 | **Unauthorized Courier OTP Reading** | Staff or intruder intercepts delivery OTP without resident knowledge | AES-256-GCM authenticated encryption at rest; strict one-time access operation bound to staff identity; instant notification dispatched to resident upon initial access; full audit logging. |
 | **Lost OTP from Network Disconnection** | Courier stuck at gate if staff device loses connection during view | Client-supplied `Idempotency-Key` (persisted as SHA-256 hash) allows a short recovery window (`[PROPOSED]`) strictly for the same authenticated staff member. |
-| **Duplicate Booking / Replay Attacks** | Network hiccups cause resident booking to execute multiple times, consuming slot capacity | Resident-scoped booking idempotency with SHA-256 `idempotency_key_hash` and `request_payload_hash`. Identical replays return the original booking without re-decrementing capacity; modified payloads return `HTTP 409 Conflict`. |
-| **Handover OTP Tampering or Replay** | Attacker attempts to reuse expired or regenerated handover OTPs | Handover OTP history maintains immutable past records while enforcing at most one active OTP per booking via `UNIQUE(active_booking_id)`. Regeneration marks old OTPs as `SUPERSEDED`. |
+| **Duplicate Booking / Replay Attacks** | Network hiccups cause resident booking to execute multiple times, consuming slot capacity | Resident-scoped booking idempotency with SHA-256 `idempotency_key_hash` and `request_payload_hash`. Isolated transaction boundary (`REQUIRES_NEW`) ensures failed duplicate-key attempts roll back completely, and a fresh boundary returns the original booking without re-decrementing capacity. |
+| **Handover OTP Tampering or Replay** | Attacker attempts to reuse expired or regenerated handover OTPs | Handover OTP history maintains immutable past records while enforcing at most one active OTP per booking via `UNIQUE(active_booking_id)`. Regeneration marks old OTPs as `SUPERSEDED`. CHECK constraint guarantees active booking ID matches parent. |
+| **Lockout Bypass via Regeneration** | Attacker triggers 3 failed attempts and attempts to reset the counter via self-service regeneration | **Anti-Bypass Rule**: If an active OTP is `LOCKED`, resident self-service regeneration is blocked; supervisor override is required to reset the lockout. |
 | **Cross-Flat Parcel Hijacking** | Malicious resident bundles neighbor's parcel into their own booking | Database-level composite foreign keys in `booking_parcels` physically enforce `FOREIGN KEY (booking_id, society_id, unit_id)` and `(parcel_id, society_id, unit_id)`. |
+| **Cross-Parcel Photo / Intake Tampering** | Malicious staff links damage photo to wrong parcel | `parcel_photos` enforces `FOREIGN KEY (intake_id, parcel_id, society_id) REFERENCES parcel_intakes(id, parcel_id, society_id)`. |
 | **Orphaned Delivery Attempts** | Runner logs attempt against wrong booking or runner | `delivery_attempts` enforces composite constraint `(assignment_id, booking_id, society_id) REFERENCES delivery_assignments(id, booking_id, society_id)`. |
 | **Doorstep / Self-Pickup Impersonation** | Package handed to wrong neighbor or unauthorized person | Unified NexDrop Handover OTP (independent of courier OTP) generated at booking, salted/hashed in `handover_otps`, and verified from resident at doorstep or reception desk. |
 | **Handover OTP Brute Force** | Attacker attempts to guess resident's handover OTP | Handover OTP verification locked after 3 consecutive failed attempts (`max_attempts = 3`), complemented by rate limiting on verification endpoints. |
@@ -36,7 +38,8 @@ This document details the security principles, risk mitigations, encryption stan
 ### 2.3 Single-Active Invariant & Active Parcel ID Resolution
 - Table `courier_otp_delegations` enforces:
   ```sql
-  UNIQUE KEY uk_active_otp_per_parcel (active_parcel_id)
+  UNIQUE KEY uk_active_otp_per_parcel (active_parcel_id),
+  CONSTRAINT chk_delegation_active_parcel CHECK (active_parcel_id IS NULL OR active_parcel_id = parcel_id)
   ```
 - **State Transitions & Invariant Boundaries**:
   - While a delegation is `PENDING`, `active_parcel_id = parcel_id`.
@@ -52,7 +55,7 @@ This document details the security principles, risk mitigations, encryption stan
   2. The server hashes the key before persistence: `idempotency_key_hash = SHA256(key)`.
 - **First Access**:
   - If delegation is `PENDING`, server sets `status = 'ACCESSED'`, records `first_accessed_by_staff_id`, `first_accessed_at`, and `recovery_expires_at`.
-  - Decrypts the OTP, logs `INITIAL_SUCCESS` in `otp_access_logs`, and **dispatches an instant push alert to the resident**.
+  - Decrypts the OTP, logs `INITIAL_SUCCESS` in `otp_access_logs` (storing `idempotency_key_hash`), and **dispatches an instant push alert to the resident**.
 - **Idempotent Recovery Retry**:
   - If a network drop occurs, the staff client retries with the same `Idempotency-Key` header and authenticated staff credentials.
   - Server verifies:
@@ -69,7 +72,7 @@ This document details the security principles, risk mitigations, encryption stan
 
 ---
 
-## 3. Booking Idempotency & Replay Protection
+## 3. Booking Idempotency & Transaction Boundary Protection
 
 To prevent concurrent double-booking and invalid slot consumption:
 1. Every booking request must provide an `Idempotency-Key: <UUID>` header.
@@ -80,32 +83,34 @@ To prevent concurrent double-booking and invalid slot consumption:
    ```sql
    UNIQUE KEY uk_booking_resident_idempotency (society_id, resident_id, idempotency_key_hash)
    ```
-4. **Replay Invariant**:
-   - Matching Key + Identical Payload: Returns existing booking (`HTTP 200 OK`); slot capacity is untouched.
-   - Matching Key + Modified Payload: Rejection with `HTTP 409 Conflict`.
-   - Brand New Key: Atomically reserves capacity (for `DOORSTEP_DELIVERY`) and creates booking records.
+4. **Spring Transaction Boundary Separation**:
+   - The booking insertion attempt executes within an isolated transaction boundary (`REQUIRES_NEW`).
+   - If a duplicate key race occurs, the failed transaction rolls back completely (including any speculative slot capacity decrement).
+   - An outer service catches the exception and executes a read-only query in a fresh transaction boundary to evaluate payload hashes.
+   - Matching payload hash returns the existing booking with `HTTP 200 OK`; mismatched payload hash returns `HTTP 409 Conflict`.
 
 ---
 
-## 4. Handover OTP Security & Lifecycle History
+## 4. Handover OTP Security, Lifecycle History & Anti-Bypass Rules
 
 - **Unified Credential**: The same NexDrop Handover OTP is used for both doorstep delivery and reception self-pickup.
 - **History & Single-Active Guarantee**:
   - `handover_otps` maintains full historical records of past OTPs, attempt counters, and verification logs.
-  - Enforces at most one active OTP per booking:
+  - Enforces at most one active OTP per booking and ensures active reference matches primary parent:
     ```sql
-    UNIQUE KEY uk_active_handover_otp (active_booking_id)
+    UNIQUE KEY uk_active_handover_otp (active_booking_id),
+    CONSTRAINT chk_handover_active_booking CHECK (active_booking_id IS NULL OR active_booking_id = booking_id)
     ```
-  - When an OTP is regenerated, the previous record's `active_booking_id` is atomically cleared to `NULL` and its status updated to `SUPERSEDED`.
+- **Anti-Bypass Lockout Rule**:
+  - If an active OTP is locked due to 3 failed attempts (`status = 'LOCKED'`), resident self-service regeneration is prohibited. Resetting a locked OTP requires supervisor authorization recorded in audit logs.
+- **Terminal States**:
+  - Once an OTP transitions to `VERIFIED`, `EXPIRED`, `LOCKED`, or `SUPERSEDED`, it permanently loses its active status (`active_booking_id = NULL`) and cannot revert to `ACTIVE`.
 - **Generation & Hashing**:
   - 6-digit numeric passcode generated via cryptographically secure `SecureRandom`.
   - Stored strictly as a salted cryptographic hash (BCrypt) in `handover_otps(otp_hash)`.
 - **Scope & Invariant**:
   - **The OTP verifies the recipient's identity for that handover stop; it does NOT automatically mark all parcels as delivered.**
   - Individual parcel outcomes are recorded in `booking_parcels` and `delivery_attempts`.
-- **Lockout & Rate Limiting**:
-  - Locked permanently (`status = 'LOCKED'`) upon reaching 3 failed attempts (`max_attempts = 3`).
-  - Verification endpoints enforce rate limiting to protect against automated timing and brute-force attacks.
 
 ---
 
@@ -123,6 +128,7 @@ To prevent concurrent double-booking and invalid slot consumption:
 | View Assigned Run Manifest | No | No | Yes (Assigned) | Yes |
 | Verify Handover OTP (Door / Desk) | No | Yes (Self-Pickup) | Yes (Doorstep) | Yes |
 | Log Delivery Attempt / Outcomes | No | No | Yes | Yes |
+| Reset Locked Handover OTP | No | Yes (Supervisor) | No | Yes |
 | Return Parcel to Reception Storage | No | Yes | Yes | Yes |
 | Manage Slots & Capacities | No | No | No | Yes |
 | View Security Audit Logs | No | No | No | Yes |
@@ -135,5 +141,5 @@ To prevent concurrent double-booking and invalid slot consumption:
 - **Privacy-Conscious Logging**: System avoids collecting terminal IP addresses unless strictly justified by a documented security requirement and retention policy. Audit logs rely on authenticated `staff_id`, `terminal_device_id`, timestamp, and `idempotency_key_hash`.
 - **Append-Only Audit Trails**:
   - `parcel_history`: Immutable log of every status transition, reason, and acting user.
-  - `otp_access_logs`: Immutable log of every OTP viewing attempt and idempotent retry.
+  - `otp_access_logs`: Immutable log of every OTP viewing attempt and idempotent retry, tied to exact parcel and delegation.
   - `delivery_attempts`: Immutable log of every doorstep delivery visit and partial delivery outcome, explicitly referencing `assignment_id`.

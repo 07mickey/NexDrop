@@ -3,10 +3,10 @@
 This document specifies the finalized relational database architecture for **NexDrop — Smart Apartment Parcel Management and Scheduled Doorstep Delivery System**.
 
 > [!IMPORTANT]
-> **Phase 2 Status: `[PRE-IMPLEMENTATION AUDITED ARCHITECTURAL DESIGN]`**  
+> **Phase 2 Status: `[FINAL ARCHITECTURAL INTEGRITY AUDITED SPECIFICATION]`**  
 > Target Database: **MySQL 8.0+** using the **InnoDB** storage engine.  
 > **Database Migration Framework: Flyway (`ACCEPTED` in ADR-010).**  
-> This specification reflects the pre-implementation audit findings: complete separation of parcel delivery restrictions from lifecycle status, verified candidate keys for all composite foreign keys, booking idempotency duplicate-key race rollback recovery, database-level CHECK constraints ensuring `SELF_PICKUP` never consumes delivery slot capacity, and handover OTP history with rate limiting.
+> This specification incorporates all final database integrity corrections: intake-to-parcel composite foreign keys for photos, CHECK constraints binding active parcels and active bookings to their parent records, delegation-parcel-society foreign keys for access logs, Spring transaction boundary separation for booking idempotency rollback recovery, and single-transaction conditional cancellation semantics.
 
 ---
 
@@ -19,18 +19,18 @@ The 17 normalized relational entities supporting the end-to-end apartment parcel
 | `societies` | **Retained** | Root tenant entity representing the residential apartment complex (`society_id`). |
 | `buildings` | **Retained** | Towers, blocks, or wings within a society (e.g. "Tower A"). Candidate key `(id, society_id)`. |
 | `apartment_units` | **Retained** | Specific flat/residence. Destination for doorstep runs. Candidate key `(id, society_id)`. |
-| `users` | **Finalized** | **MVP Identity**: One user account belongs to strictly one society. Multiple resident accounts may link to the same apartment flat. Phone number is unique within society: `UNIQUE(society_id, phone_number)`. Global multi-society accounts are deferred. |
-| `parcels` | **Finalized** | Master tracked package entity. Bound to apartment unit via candidate key `(id, society_id, unit_id)`. **Restrictions (`delivery_restriction`) are strictly separated from custody lifecycle (`status`).** |
-| `courier_otp_delegations` | **Finalized** | **Delegation history with single-active invariant**: Stores AES-256-GCM encrypted courier OTPs. Enforces at most one active delegation or open recovery window per parcel via `UNIQUE(active_parcel_id)`. Candidate key `(id, society_id)`. |
-| `otp_access_logs` | **Finalized** | Immutable audit log capturing staff ID, timestamp, and **SHA-256 hashed idempotency key** allowing bounded recovery. Resident notified strictly on initial access. |
-| `parcel_intakes` | **Finalized** | Reception physical custody check-in. Supports both `INITIAL_RECEIPT` and `RETURN_TO_STORAGE`. Candidate key `(id, society_id)`. |
-| `parcel_photos` | **Finalized** | Image metadata (relative storage paths, MIME types, SHA-256 checksums). References `(parcel_id, society_id)` and optional `(intake_id, society_id)`. |
-| `delivery_slots` | **Finalized** | Delivery windows. **Capacity metric is strictly apartment visits / bookings** (configurable limit). Consumed strictly by `DOORSTEP_DELIVERY`. Candidate key `(id, society_id)`. |
-| `delivery_bookings` | **Finalized** | Supports both `booking_type = 'DOORSTEP_DELIVERY'` (requires slot) and `'SELF_PICKUP'` (`slot_id = NULL`, zero slot capacity consumed) via database `CHECK` constraint. Enforces **booking idempotency** via resident-scoped payload hash. Candidate key `(id, society_id, unit_id)`. |
-| `booking_parcels` | **Finalized** | Association table linking parcels to bookings. **Enforces that booking and parcel belong to the exact same society and apartment flat** via composite FK `(booking_id, society_id, unit_id)` and `(parcel_id, society_id, unit_id)`. |
+| `users` | **Finalized** | **MVP Identity**: One user account belongs to strictly one society. Multiple resident accounts may link to the same flat. Phone is unique within society: `UNIQUE(society_id, phone_number)`. Global multi-society accounts are deferred. |
+| `parcels` | **Finalized** | Master tracked package entity. Bound to apartment flat via candidate key `(id, society_id, unit_id)`. **Restrictions (`delivery_restriction`) are strictly separated from custody lifecycle (`status`).** |
+| `courier_otp_delegations` | **Finalized** | Stores AES-256-GCM encrypted courier OTPs. **CHECK constraint ensures `active_parcel_id` can only equal `parcel_id` or NULL.** Candidate key `(id, parcel_id, society_id)`. |
+| `otp_access_logs` | **Finalized** | Immutable audit log capturing staff ID, timestamp, and SHA-256 hashed idempotency key. **Composite FK ensures delegation and parcel references match the exact same parcel.** |
+| `parcel_intakes` | **Finalized** | Reception custody check-in. **Candidate key `(id, parcel_id, society_id)` ensures photos strictly reference the intake of the same parcel.** |
+| `parcel_photos` | **Finalized** | Image metadata (relative paths, checksums). **Composite FK `(intake_id, parcel_id, society_id)` guarantees the intake belongs to the referenced parcel.** Preserves nullable `intake_id`. |
+| `delivery_slots` | **Finalized** | Delivery windows. Capacity is strictly **apartment visits / bookings** (consumed only by doorstep runs). Candidate key `(id, society_id)`. |
+| `delivery_bookings` | **Finalized** | Supports both `booking_type = 'DOORSTEP_DELIVERY'` (requires slot) and `'SELF_PICKUP'` (`slot_id = NULL`, zero slot capacity consumed) via database `CHECK` constraint. Enforces **booking idempotency**. Candidate key `(id, society_id, unit_id)`. |
+| `booking_parcels` | **Finalized** | Association table linking parcels to bookings. **Enforces that booking and parcel belong to the exact same society and flat** via composite FK `(booking_id, society_id, unit_id)` and `(parcel_id, society_id, unit_id)`. |
 | `delivery_assignments`| **Finalized** | Discrete runner assignment history per booking. Enforces candidate key `(id, booking_id, society_id)`. |
-| `handover_otps` | **Finalized** | **Handover OTP History**: Supports multiple OTP generations per booking over time (preserves expired/consumed records) while guaranteeing **at most one active OTP per booking** via `UNIQUE(active_booking_id)`. Rate limited and unified for doorstep and self-pickup. |
-| `delivery_attempts` | **Finalized** | Detailed doorstep visit audit log. **Enforces composite FK `(assignment_id, booking_id, society_id)`**, physically guaranteeing that an attempt references an assignment belonging to that exact booking. |
+| `handover_otps` | **Finalized** | **CHECK constraint ensures `active_booking_id` can only equal `booking_id` or NULL.** Single active OTP enforced via `UNIQUE(active_booking_id)`. Unified for doorstep and self-pickup. Rate limited; locked OTPs require supervisor reset to prevent brute-force bypass. |
+| `delivery_attempts` | **Finalized** | Detailed visit audit log. **Enforces composite FK `(assignment_id, booking_id, society_id)`**, physically guaranteeing that an attempt references an assignment belonging to that exact booking. |
 | `notifications` | **Finalized** | In-app alerts bound to user and society via composite foreign keys. |
 | `parcel_history` | **Finalized** | Append-only audit trail recording every state change, reason, and actor within the society. |
 
@@ -60,8 +60,8 @@ erDiagram
     PARCELS ||--o{ BOOKING_PARCELS : bundled_in
     PARCELS ||--o{ PARCEL_HISTORY : audits
 
-    PARCEL_INTAKES ||--o{ PARCEL_PHOTOS : documents
-    COURIER_OTP_DELEGATIONS ||--o{ OTP_ACCESS_LOGS : logs_view
+    PARCEL_INTAKES ||--o{ PARCEL_PHOTOS : documents_same_parcel
+    COURIER_OTP_DELEGATIONS ||--o{ OTP_ACCESS_LOGS : logs_view_same_parcel
 
     DELIVERY_SLOTS ||--o{ DELIVERY_BOOKINGS : allocates_doorstep
     DELIVERY_BOOKINGS ||--o{ BOOKING_PARCELS : contains_same_unit_parcels
@@ -186,7 +186,7 @@ Stores resident-delegated courier OTPs with full historical reauthorizations and
 | `id` | `BIGINT AUTO_INCREMENT` | No | - | Primary Key. |
 | `society_id` | `BIGINT` | No | - | Foreign Key $\rightarrow$ `societies(id)`. |
 | `parcel_id` | `BIGINT` | No | - | Foreign Key $\rightarrow$ `parcels(id)`. |
-| `active_parcel_id` | `BIGINT` | Yes | `NULL` | **Enforces single-active invariant**: Equal to `parcel_id` while delegation or recovery window is active; set to `NULL` upon intake, expiry, or revocation. |
+| `active_parcel_id` | `BIGINT` | Yes | `NULL` | **Enforces single-active invariant**: Equal to `parcel_id` while active; `NULL` upon intake, expiry, or revocation. |
 | `encrypted_otp` | `VARCHAR(255)` | No | - | Base64 AES-256-GCM ciphertext. |
 | `initialization_vector`| `VARCHAR(64)` | No | - | Base64 12-byte GCM Nonce/IV. |
 | `auth_tag` | `VARCHAR(64)` | No | - | Base64 16-byte GCM Authentication Tag. |
@@ -202,7 +202,12 @@ Stores resident-delegated courier OTPs with full historical reauthorizations and
   - `uk_active_otp_per_parcel`: `UNIQUE KEY uk_active_otp_per_parcel (active_parcel_id)`
   - Composite foreign key: `FOREIGN KEY (parcel_id, society_id) REFERENCES parcels(id, society_id)`
   - Composite foreign key: `FOREIGN KEY (first_accessed_by_staff_id, society_id) REFERENCES users(id, society_id)`
-  - Candidate key for audit reference: `UNIQUE KEY uk_delegation_society_id (id, society_id)`
+  - Candidate key for access log reference: `UNIQUE KEY uk_delegation_parcel_society (id, parcel_id, society_id)`
+  - Candidate key for tenant reference: `UNIQUE KEY uk_delegation_society_id (id, society_id)`
+  - **CHECK Constraint (Active Parcel Consistency)**:
+    ```sql
+    CONSTRAINT chk_delegation_active_parcel CHECK (active_parcel_id IS NULL OR active_parcel_id = parcel_id)
+    ```
 
 ### 3.7 `otp_access_logs`
 Immutable audit log recording initial access and every idempotent recovery attempt.
@@ -220,8 +225,7 @@ Immutable audit log recording initial access and every idempotent recovery attem
 | `accessed_at` | `DATETIME` | No | `CURRENT_TIMESTAMP` | Access timestamp. |
 
 - **Constraints & Indexes**:
-  - Composite foreign key: `FOREIGN KEY (delegation_id, society_id) REFERENCES courier_otp_delegations(id, society_id)`
-  - Composite foreign key: `FOREIGN KEY (parcel_id, society_id) REFERENCES parcels(id, society_id)`
+  - Composite foreign key: `FOREIGN KEY (delegation_id, parcel_id, society_id) REFERENCES courier_otp_delegations(id, parcel_id, society_id)`
   - Composite foreign key: `FOREIGN KEY (staff_id, society_id) REFERENCES users(id, society_id)`
   - `idx_otp_logs_delegation`: `INDEX(delegation_id)`
   - `idx_otp_logs_hash_staff`: `INDEX(idempotency_key_hash, staff_id)`
@@ -244,17 +248,19 @@ Physical package reception check-in events.
 - **Constraints**:
   - Composite foreign key: `FOREIGN KEY (parcel_id, society_id) REFERENCES parcels(id, society_id)`
   - Composite foreign key: `FOREIGN KEY (staff_id, society_id) REFERENCES users(id, society_id)`
-  - Candidate key for photo reference: `UNIQUE KEY uk_intake_society_id (id, society_id)`
+  - Candidate key for photo reference: `UNIQUE KEY uk_intake_parcel_society (id, parcel_id, society_id)`
+  - Candidate key for tenant reference: `UNIQUE KEY uk_intake_society_id (id, society_id)`
 
 ### 3.9 `parcel_photos`
 Metadata for photographs taken during intake, damage inspection, or delivery.
+**Consistency Invariant**: `intake_id` is nullable (e.g. for direct delivery photos). When non-null, composite foreign key physically guarantees that the intake belongs to the referenced parcel.
 
 | Column | Data Type | Nullable | Default | Description / Constraints |
 | :--- | :--- | :---: | :---: | :--- |
 | `id` | `BIGINT AUTO_INCREMENT` | No | - | Primary Key. |
 | `society_id` | `BIGINT` | No | - | Foreign Key $\rightarrow$ `societies(id)`. |
 | `parcel_id` | `BIGINT` | No | - | Foreign Key $\rightarrow$ `parcels(id)`. |
-| `intake_id` | `BIGINT` | Yes | `NULL` | Foreign Key $\rightarrow$ `parcel_intakes(id)`. |
+| `intake_id` | `BIGINT` | Yes | `NULL` | Foreign Key $\rightarrow$ `parcel_intakes(id)`. Nullable. |
 | `photo_type` | `VARCHAR(30)` | No | `'INTAKE_CONDITION'`| Enum: `INTAKE_CONDITION`, `SHIPPING_LABEL`, `DAMAGE_PROOF`, `HANDOVER_PROOF`. |
 | `storage_path` | `VARCHAR(255)` | No | - | Relative path (`uploads/parcel-photos/...`). |
 | `original_filename`| `VARCHAR(150)` | No | - | Sanitized original filename. |
@@ -265,7 +271,7 @@ Metadata for photographs taken during intake, damage inspection, or delivery.
 
 - **Constraints**:
   - Composite foreign key: `FOREIGN KEY (parcel_id, society_id) REFERENCES parcels(id, society_id)`
-  - Composite foreign key: `FOREIGN KEY (intake_id, society_id) REFERENCES parcel_intakes(id, society_id)`
+  - Composite foreign key: `FOREIGN KEY (intake_id, parcel_id, society_id) REFERENCES parcel_intakes(id, parcel_id, society_id)`
 
 ### 3.10 `delivery_slots`
 Configured delivery windows. Capacity is strictly measured in **apartment visits / bookings**.
@@ -387,6 +393,10 @@ Unified NexDrop verification credential used for **both doorstep delivery and re
   - `uk_active_handover_otp`: `UNIQUE KEY uk_active_handover_otp (active_booking_id)`
   - Composite foreign key: `FOREIGN KEY (booking_id, society_id) REFERENCES delivery_bookings(id, society_id)`
   - Composite foreign key: `FOREIGN KEY (verified_by_user_id, society_id) REFERENCES users(id, society_id)`
+  - **CHECK Constraint (Active Booking Consistency)**:
+    ```sql
+    CONSTRAINT chk_handover_active_booking CHECK (active_booking_id IS NULL OR active_booking_id = booking_id)
+    ```
 
 ### 3.15 `delivery_attempts`
 Detailed audit log of physical doorstep visits.
@@ -448,48 +458,44 @@ Append-only immutable audit trail recording every state change in parcel custody
 
 ---
 
-## 4. Booking Idempotency, Concurrency & Duplicate-Key Race Resolution
+## 4. Booking Idempotency & Transaction Boundary Architecture
 
-To prevent duplicate bookings and double-consumption of slot capacity under high concurrency (e.g. mobile retries or double-taps):
+### 4.1 Spring Transaction Boundary Separation
+In Spring Framework and JPA, when a database transaction encounters a `DuplicateKeyException`, the underlying transaction is immediately marked as **rollback-only**. Attempting to query the database within that same failed transaction will trigger an `UnexpectedRollbackException`.
 
-### 4.1 Idempotency Key & Payload Hash Verification
-1. The resident mobile client sends:
-   - Header: `Idempotency-Key: <UUID>`
-   - JSON Request Payload containing `bookingType`, `slotId` (if doorstep), and `parcelIds: [...]`.
-2. The server computes:
-   - `idempotency_key_hash = SHA256(header)`
-   - `request_payload_hash = SHA256(canonicalJson(payload))`
-3. The server queries `delivery_bookings` for an existing record with `(society_id, resident_id, idempotency_key_hash)`:
-   - **Case A: Matching Record with Identical Payload Hash**:
-     - Returns the existing booking record (`HTTP 200 OK`) and associated bundled parcel statuses.
-     - **Capacity is NOT touched.**
-   - **Case B: Matching Record with Different Payload Hash**:
-     - The client reused an idempotency key with altered parameters.
-     - Rejects with `HTTP 409 Conflict` (`MismatchedIdempotencyPayloadException`).
-   - **Case C: No Record Exists (New Booking)**:
-     - Proceeds to atomic transaction boundary.
-
-### 4.2 Concurrent Duplicate-Key Race Resolution
-If two identical requests arrive simultaneously on parallel threads (Thread 1 and Thread 2):
-1. Both threads find no existing booking and attempt to insert into `delivery_bookings`.
-2. If `DOORSTEP_DELIVERY`, both threads execute the speculative slot capacity reservation:
-   ```sql
-   UPDATE delivery_slots
-   SET booked_count = booked_count + 1
-   WHERE id = :slotId AND booked_count < capacity_limit AND is_active = TRUE;
-   ```
-3. Thread 1 commits the insert into `delivery_bookings`.
-4. Thread 2 attempts to insert and triggers a database `DuplicateKeyException` on `UNIQUE KEY uk_booking_resident_idempotency (society_id, resident_id, idempotency_key_hash)`.
-5. **Automatic Rollback**:
-   - The database exception immediately triggers a **full transaction rollback** for Thread 2.
-   - Thread 2's speculative slot capacity increment is **automatically rolled back** by MySQL InnoDB.
-   - Slot capacity is therefore incremented **exactly once**.
-6. **Graceful Replay Recovery**:
-   - Thread 2 catches the `DuplicateKeyException`, queries for the booking committed by Thread 1, verifies that the payload hashes match, and returns Thread 1's booking with `HTTP 200 OK`.
+To cleanly handle concurrent duplicate booking requests:
+```
++-------------------------------------------------------------------------------------------------------------------------+
+|                                    BOOKING IDEMPOTENCY TRANSACTION BOUNDARIES                                           |
+|                                                                                                                         |
+| Client Request (Idempotency-Key: <UUID>, Payload)                                                                       |
+|   │                                                                                                                     |
+|   ▼                                                                                                                     |
+| Outer Orchestrator Service (No Active Transaction)                                                                      |
+|   │                                                                                                                     |
+|   ├─► STEP 1: Attempt Execution in Isolated Transaction Boundary (REQUIRES_NEW)                                         |
+|   │     ├── Pre-check capacity                                                                                          |
+|   │     ├── UPDATE delivery_slots SET booked_count = booked_count + 1 (if DOORSTEP_DELIVERY)                            |
+|   │     ├── INSERT INTO delivery_bookings (storing idempotency_key_hash, request_payload_hash)                          |
+|   │     ├── Batch INSERT INTO booking_parcels                                                                           |
+|   │     └── INSERT INTO handover_otps                                                                                   |
+|   │                                                                                                                     |
+|   │     * IF SUCCESS: Commits transaction. Returns 201 Created.                                                         |
+|   │     * IF DuplicateKeyException (on uk_booking_resident_idempotency):                                                |
+|   │           Transaction 1 rolls back completely! Speculative slot capacity increment is automatically reverted!       |
+|   │                                                                                                                     |
+|   └─► STEP 2: On DuplicateKeyException, Outer Service initiates a Fresh Read-Only Transaction Boundary                   |
+|         ├── SELECT * FROM delivery_bookings WHERE society_id = :sId AND resident_id = :rId AND idempotency_key_hash = :h |
+|         ├── IF request_payload_hash == incomingPayloadHash:                                                             |
+|         │     Return existing booking with HTTP 200 OK (idempotent replay, zero capacity impact).                       |
+|         └── ELSE:                                                                                                       |
+|               Throw MismatchedIdempotencyPayloadException -> Return HTTP 409 Conflict.                                  |
++-------------------------------------------------------------------------------------------------------------------------+
+```
 
 ---
 
-## 5. Handover OTP Lifecycle, History & Rate Limiting
+## 5. Handover OTP Lifecycle, History & Lockout Rules
 
 To support regeneration while preserving full historical attempt counters and verification logs:
 
@@ -511,20 +517,51 @@ To support regeneration while preserving full historical attempt counters and ve
 |    - Successful entry:                                                                                                                  |
 |        UPDATE handover_otps SET status = 'VERIFIED', active_booking_id = NULL, verified_at = NOW(), verified_by_user_id = :userId;       |
 |                                                                                                                                         |
-| 3. Regeneration Protocol (Upon Resident Reset or Lockout Recovery):                                                                    |
-|    - Single ACID Transaction:                                                                                                           |
-|        a. If an existing active OTP exists:                                                                                             |
-|           UPDATE handover_otps SET status = 'SUPERSEDED', active_booking_id = NULL                                                      |
+| 3. Regeneration & Anti-Bypass Rules:                                                                                                    |
+|    - Terminal State Invariant: Once an OTP is `VERIFIED`, `EXPIRED`, `LOCKED`, or `SUPERSEDED`, it can never revert to `ACTIVE`.        |
+|    - Anti-Bypass Rule: If an active OTP is `LOCKED`, resident self-service regeneration is prohibited. Regeneration requires             |
+|      staff/supervisor override to prevent an attacker from bypassing the 3-attempt lockout.                                             |
+|    - Transaction Boundary:                                                                                                              |
+|        a. UPDATE handover_otps SET status = 'SUPERSEDED', active_booking_id = NULL                                                      |
 |           WHERE booking_id = :bookingId AND active_booking_id IS NOT NULL;                                                              |
 |        b. INSERT new handover_otps: `active_booking_id = booking_id`, `status = 'ACTIVE'`, `attempts_count = 0`.                         |
 |                                                                                                                                         |
-| * Invariant: `UNIQUE KEY uk_active_handover_otp (active_booking_id)` physically prevents more than 1 active OTP at any time.            |
+| * Invariant: `UNIQUE KEY uk_active_handover_otp (active_booking_id)` and `CHECK (active_booking_id IS NULL OR                            |
+|   active_booking_id = booking_id)` physically prevent multiple active OTPs and cross-booking linkage.                                   |
 +-----------------------------------------------------------------------------------------------------------------------------------------+
 ```
 
 ---
 
-## 6. Migration Strategy — Flyway (`ACCEPTED`)
+## 6. Atomic Cancellation & Slot Capacity Boundary
+
+```sql
+-- Inside a single Spring @Transactional service method:
+
+-- 1. Conditionally transition booking status to CANCELLED:
+UPDATE delivery_bookings 
+SET status = 'CANCELLED' 
+WHERE id = :bookingId AND status = 'CONFIRMED';
+-- If rows affected == 0: Throw IllegalBookingStateException (triggers rollback).
+-- This ensures a repeated cancellation request cannot succeed twice.
+
+-- 2. If booking_type == 'DOORSTEP_DELIVERY': Decrement slot capacity conditionally:
+UPDATE delivery_slots 
+SET booked_count = booked_count - 1 
+WHERE id = :slotId AND booked_count > 0;
+
+-- 3. If booking_type == 'SELF_PICKUP': Slot capacity query is completely skipped.
+
+-- 4. Invalidate active handover OTP and unbind bundled parcels:
+UPDATE handover_otps SET active_booking_id = NULL, status = 'SUPERSEDED' WHERE booking_id = :bookingId AND active_booking_id IS NOT NULL;
+UPDATE booking_parcels SET active_parcel_id = NULL WHERE booking_id = :bookingId;
+UPDATE parcels SET status = 'RECEIVED_AT_RECEPTION' WHERE id IN (:parcelIds);
+-- If any statement fails, the entire transaction rolls back cleanly.
+```
+
+---
+
+## 7. Migration Strategy — Flyway (`ACCEPTED`)
 
 - **Tool**: **Flyway** (`ACCEPTED` in ADR-010).
 - **Minimum Requirements & Compatibility**:
@@ -539,7 +576,7 @@ To support regeneration while preserving full historical attempt counters and ve
 
 ---
 
-## 7. Parcel Lifecycle State Machine & Restriction Separation
+## 8. Parcel Lifecycle State Machine & Restriction Separation
 
 ```
 +--------------------------------------------------------------------------------------------------+
@@ -593,17 +630,23 @@ To support regeneration while preserving full historical attempt counters and ve
 
 ---
 
-## 8. Approved versus Unresolved Decisions
+## 9. Approved versus Unresolved Decisions
 
-### 8.1 Approved Architectural Baselines
+### 9.1 Approved Architectural Baselines
 - **User Identity Model**: One user account belongs to strictly one society (MVP). Multiple resident accounts per apartment supported. Phone number unique per society `UNIQUE(society_id, phone_number)`.
 - **Booking Types**: `DOORSTEP_DELIVERY` (requires slot) and `SELF_PICKUP` (slot is `NULL`, does not consume slot capacity). Database `CHECK` constraint enforced.
-- **Composite Constraints**: Database physically guarantees booking and parcel share the same society and apartment unit, assignment belongs to booking, and attempt belongs to assignment.
-- **Booking Idempotency**: Scoped to resident and society; SHA-256 idempotency key hash and payload hash; duplicate-key race rollback recovery.
-- **Handover OTP History**: Multiple historical records per booking; single active OTP guaranteed via `UNIQUE(active_booking_id)`.
+- **Composite Constraints**: Database physically guarantees:
+  - Booking and parcel share the same society and apartment unit.
+  - Photo intake belongs to the referenced parcel and society.
+  - OTP access log delegation and parcel reference the same parcel.
+  - Delivery attempt references an assignment of that exact booking.
+  - Active parcel ID and active booking ID can never point to a different record than their primary parent.
+- **Booking Idempotency**: Handled across two distinct Spring transaction boundaries to prevent rollback-only failure on duplicate-key replays.
+- **Atomic Cancellation**: Conditional single-transaction status transition and slot release; self-pickup bookings skip slot decrements.
+- **Handover OTP History**: Multiple historical records per booking; single active OTP guaranteed via `UNIQUE(active_booking_id)`. Anti-bypass rule prevents resident regeneration of locked OTPs.
 - **Migration Framework**: Flyway accepted for versioned SQL migrations.
 
-### 8.2 Unresolved Decisions (Marked TBD)
+### 9.2 Unresolved Decisions (Marked TBD)
 1. **Self-Pickup Scheduling Requirements `[TBD]`**: Whether self-pickup requires scheduling a specific desk pickup window or operates as walk-in during reception desk hours.
 2. **One-Time Access Recovery Window Duration `[PROPOSED]`**: 60 seconds proposed for staff mobile network recovery.
 3. **Parcel Condition Photo Retention Window `[TBD]`**: Proposed 30-day retention prior to asset archiving.

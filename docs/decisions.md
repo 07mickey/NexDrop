@@ -63,7 +63,7 @@ This document records the architectural and engineering decisions for **NexDrop 
 ---
 
 ### ADR-006: AES-256-GCM Courier OTP Encryption, Active Invariant & Hashed Idempotent Recovery
-- **Decision**: Encrypt resident-delegated courier OTPs at rest using AES-256-GCM. Support multiple delegation records per parcel while enforcing at most one active delegation or open recovery window via `UNIQUE KEY uk_active_otp_per_parcel (active_parcel_id)`. Support controlled idempotent recovery within a short recovery window (`[PROPOSED]`, e.g. 60s) strictly for the same authenticated staff member using a client-supplied `Idempotency-Key` header whose SHA-256 hash is recorded in `otp_access_logs`. Resident notification is dispatched strictly on initial access. If the resident issues a new authorization, the transaction atomically revokes the older delegation, closes its recovery window, and inserts the new active record.
+- **Decision**: Encrypt resident-delegated courier OTPs at rest using AES-256-GCM. Support multiple delegation records per parcel while enforcing at most one active delegation or open recovery window via `UNIQUE KEY uk_active_otp_per_parcel (active_parcel_id)`. Enforce `CHECK (active_parcel_id IS NULL OR active_parcel_id = parcel_id)` to guarantee active references match the parent parcel. Support controlled idempotent recovery within a short recovery window (`[PROPOSED]`, e.g. 60s) strictly for the same authenticated staff member using a client-supplied `Idempotency-Key` header whose SHA-256 hash is recorded in `otp_access_logs`. Resident notification is dispatched strictly on initial access. If the resident issues a new authorization, the transaction atomically revokes the older delegation, closes its recovery window, and inserts the new active record.
 - **Reason**: Protects e-commerce credentials against unauthorized internal viewing or database leakage while providing complete audit accountability. Solves mobile connection drops at the gate without granting repeated decryption to unauthorized users.
 - **Alternatives considered**:
   - *Setting `active_parcel_id = NULL` immediately on initial access*: Violates uniqueness by allowing a second active delegation to be inserted while an older recovery window is still open.
@@ -120,15 +120,17 @@ This document records the architectural and engineering decisions for **NexDrop 
 
 ---
 
-### ADR-011: Society-Level Data Integrity via Composite Foreign Keys
-- **Decision**: Enforce society-level isolation using multi-column composite foreign keys across all parent-child relationships:
+### ADR-011: Society-Level Data Integrity via Composite Foreign Keys & CHECK Constraints
+- **Decision**: Enforce society-level isolation using multi-column composite foreign keys and CHECK constraints across all parent-child relationships:
   1. `apartment_units` references `buildings(id, society_id)`.
   2. `booking_parcels` references `delivery_bookings(id, society_id, unit_id)` and `parcels(id, society_id, unit_id)`, physically guaranteeing that a booking and its bundled parcels belong to the exact same society AND exact same apartment flat.
-  3. `delivery_assignments` references `delivery_bookings(id, society_id)` with unique key `(id, booking_id, society_id)`.
-  4. `delivery_attempts` references `delivery_assignments(id, booking_id, society_id)`, physically guaranteeing that an attempt references an assignment belonging to that exact booking.
-- **Reason**: Gated apartment communities require strict legal and operational privacy. Enforcing composite foreign keys at the physical database layer prevents records from referencing buildings, units, users, or assignments in another society, providing defense-in-depth even if service-layer tenant filters have bugs.
-- **Alternatives considered**:
-  - *Simple single-column FKs (`building_id`, `unit_id`)*: Allows cross-society or cross-unit corruption if application logic incorrectly pairs a Unit from Society A with a Building from Society B.
+  3. `parcel_photos` references `parcel_intakes(id, parcel_id, society_id)`, physically guaranteeing that photos cannot link to an intake of a different parcel.
+  4. `otp_access_logs` references `courier_otp_delegations(id, parcel_id, society_id)`, physically guaranteeing that logged views match the exact parcel.
+  5. `delivery_assignments` references `delivery_bookings(id, society_id)` with candidate key `(id, booking_id, society_id)`.
+  6. `delivery_attempts` references `delivery_assignments(id, booking_id, society_id)`, physically guaranteeing that an attempt references an assignment belonging to that exact booking.
+  7. `courier_otp_delegations` enforces `CHECK (active_parcel_id IS NULL OR active_parcel_id = parcel_id)`.
+  8. `handover_otps` enforces `CHECK (active_booking_id IS NULL OR active_booking_id = booking_id)`.
+- **Reason**: Gated apartment communities require strict legal and operational privacy. Enforcing composite foreign keys and check constraints at the physical database layer prevents records from referencing cross-parcel or cross-unit records, providing defense-in-depth even if service-layer tenant filters have bugs.
 - **Consequences**: Child tables must include composite keys and foreign keys.
 - **Date**: 2026-11-06
 - **Status**: PROPOSED
@@ -146,13 +148,10 @@ This document records the architectural and engineering decisions for **NexDrop 
 
 ---
 
-### ADR-013: Dedicated Delivery Assignment, Handover Verification History & Attempt Entities
-- **Decision**: Introduce discrete entities for `delivery_assignments`, `handover_otps`, and `delivery_attempts` instead of overloading the `delivery_bookings` table. Support multiple historical handover OTP records per booking while guaranteeing at most one active OTP via `UNIQUE KEY uk_active_handover_otp (active_booking_id)`. Ensure `delivery_attempts` explicitly identifies the responsible `assignment_id`.
-- **Reason**:
-  - `delivery_assignments` captures runner reassignment history and individual custody.
-  - `handover_otps` encapsulates salted BCrypt hashing, expiry, attempts tracking, and OTP regeneration history.
-  - `delivery_attempts` captures doorstep visit history, failure reasons (resident unavailable, damaged item), and partial delivery outcomes tied to the specific runner assignment.
-- **Consequences**: Clean separation between resident booking reservations, runner assignment dispatch, and doorstep execution audits.
+### ADR-013: Dedicated Delivery Assignment, Handover Verification History & Anti-Bypass Rules
+- **Decision**: Introduce discrete entities for `delivery_assignments`, `handover_otps`, and `delivery_attempts` instead of overloading the `delivery_bookings` table. Support multiple historical handover OTP records per booking while guaranteeing at most one active OTP via `UNIQUE KEY uk_active_handover_otp (active_booking_id)` and `CHECK (active_booking_id IS NULL OR active_booking_id = booking_id)`. If an OTP is locked after 3 failed attempts, resident self-service regeneration is blocked; supervisor override is required to reset the lockout. Ensure `delivery_attempts` explicitly identifies the responsible `assignment_id`.
+- **Reason**: Clean separation between resident booking reservations, runner assignment dispatch, and doorstep execution audits, while preventing attackers from bypassing brute-force lockouts via self-service regeneration.
+- **Consequences**: Regeneration of locked OTPs requires supervisor credentials.
 - **Date**: 2026-11-06
 - **Status**: PROPOSED
 
@@ -177,7 +176,7 @@ This document records the architectural and engineering decisions for **NexDrop 
 ---
 
 ### ADR-016: Distinct Booking Types (`DOORSTEP_DELIVERY` vs `SELF_PICKUP`)
-- **Decision**: Model `delivery_bookings` with an explicit `booking_type` enum (`DOORSTEP_DELIVERY`, `SELF_PICKUP`). `DOORSTEP_DELIVERY` requires a delivery slot and consumes slot capacity; `SELF_PICKUP` leaves `slot_id = NULL` and does **not** consume slot capacity. Both use the unified NexDrop Handover OTP.
+- **Decision**: Model `delivery_bookings` with an explicit `booking_type` enum (`DOORSTEP_DELIVERY`, `SELF_PICKUP`) enforced by database check constraint `CHECK ((booking_type = 'DOORSTEP_DELIVERY' AND slot_id IS NOT NULL) OR (booking_type = 'SELF_PICKUP' AND slot_id IS NULL))`. `DOORSTEP_DELIVERY` requires a delivery slot and consumes slot capacity; `SELF_PICKUP` leaves `slot_id = NULL` and does **not** consume slot capacity. Both use the unified NexDrop Handover OTP.
 - **Reason**: Provides clean database representation for resident self-collection without wasting delivery runner slot allocations.
 - **Consequences**: Service layer routes slot validation conditionally based on `booking_type`.
 - **Date**: 2026-11-06
@@ -185,9 +184,18 @@ This document records the architectural and engineering decisions for **NexDrop 
 
 ---
 
-### ADR-017: Resident-Scoped Booking-Creation Idempotency Protocol
-- **Decision**: Implement resident-scoped booking idempotency in `delivery_bookings` via `UNIQUE KEY uk_booking_resident_idempotency (society_id, resident_id, idempotency_key_hash)`. Store SHA-256 hashes of the client `Idempotency-Key` and the canonical JSON request payload.
-- **Reason**: Guarantees that mobile client connection retries return the original booking without re-decrementing slot capacity, while rejecting key reuse with modified payloads (`HTTP 409 Conflict`).
-- **Consequences**: Client must supply `Idempotency-Key` header on booking creation.
+### ADR-017: Resident-Scoped Booking-Creation Idempotency Protocol & Transaction Boundaries
+- **Decision**: Implement resident-scoped booking idempotency in `delivery_bookings` via `UNIQUE KEY uk_booking_resident_idempotency (society_id, resident_id, idempotency_key_hash)`. Execute booking attempt in an isolated transaction boundary (`REQUIRES_NEW`). Upon duplicate key exception, roll back the failed transaction (automatically undoing speculative slot updates), and retrieve the existing booking in a fresh read-only transaction boundary to compare `request_payload_hash`.
+- **Reason**: Guarantees that mobile client connection retries return the original booking without re-decrementing slot capacity or triggering `UnexpectedRollbackException` on Spring transaction managers.
+- **Consequences**: Outer service orchestrates execution across two distinct transaction boundaries.
+- **Date**: 2026-11-06
+- **Status**: PROPOSED
+
+---
+
+### ADR-018: Atomic Single-Transaction Booking Cancellation and Slot Capacity Release
+- **Decision**: Execute booking cancellation and slot capacity release inside a single `@Transactional` database boundary. Conditionally transition status (`UPDATE delivery_bookings SET status = 'CANCELLED' WHERE id = :bookingId AND status = 'CONFIRMED'`). Only if row affected == 1 and `booking_type == 'DOORSTEP_DELIVERY'`, decrement slot capacity (`UPDATE delivery_slots SET booked_count = booked_count - 1 WHERE id = :slotId AND booked_count > 0`). If `booking_type == 'SELF_PICKUP'`, slot decrement is skipped. If any step fails, the entire transaction rolls back.
+- **Reason**: Guarantees that repeated cancellation requests cannot decrement slot capacity multiple times, and self-pickup cancellations never affect delivery runner capacity.
+- **Consequences**: Cancellation endpoints must verify row-count transitions.
 - **Date**: 2026-11-06
 - **Status**: PROPOSED

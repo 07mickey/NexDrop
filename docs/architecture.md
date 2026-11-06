@@ -51,15 +51,15 @@ graph TD
   - `ROLE_RUNNER`: Views assigned delivery run manifests, marks packages out for delivery, submits resident handover OTPs, and logs delivery attempts with item-level outcomes.
   - `ROLE_ADMIN`: Manages housing societies, buildings, apartment units, user accounts, delivery slot capacities, and inspects immutable security audit logs.
 - Courier OTP Encryption: Utilizes **AES-256-GCM** authenticated encryption with unique 12-byte initialization vectors and 16-byte authentication tags. Keys are versioned (`key_version`) and supplied via environment variables.
-- Handover OTP Generation: Produces cryptographically random 6-digit verification passcodes (`SecureRandom`), hashed with salted BCrypt, restricted to 3 maximum verification attempts. Supports multiple historical records per booking with at most one active OTP.
+- Handover OTP Generation: Produces cryptographically random 6-digit verification passcodes (`SecureRandom`), hashed with salted BCrypt, restricted to 3 maximum verification attempts. Supports multiple historical records per booking with at most one active OTP. Anti-bypass rules prohibit resident regeneration of locked OTPs.
 
 ### 2.3 Domain Service Layer (`com.nexdrop.domain.*.service`)
 - Enforces core business invariants:
   - Delivery restrictions: routes `STANDARD` packages to reception holding while diverting `OPEN_BOX` and `CUSTOMER_ONLY` parcels to direct customer acceptance.
-  - Single-active courier OTP delegation per parcel with atomic invalidation of older recovery windows upon resident reauthorization.
+  - Single-active courier OTP delegation per parcel with atomic invalidation of older recovery windows upon resident reauthorization. CHECK constraint ensures active parcel references match primary parent.
   - One-time courier OTP retrieval with bounded idempotent recovery strictly for the authenticated staff member and hashed idempotency key.
   - Resident alerts dispatched strictly on initial OTP access (suppressed on idempotent retries).
-  - Booking idempotency verification: matching payload returns original booking; mismatched payload with same key rejected with HTTP 409 Conflict.
+  - Booking idempotency handled across discrete transaction boundaries: initial booking attempt in an isolated transaction (`REQUIRES_NEW`), rollback on duplicate-key race, and fresh read-only boundary for replay queries.
   - Atomic slot capacity verification for `DOORSTEP_DELIVERY` bookings (capacity is not consumed by `SELF_PICKUP`).
   - Multi-parcel bundling ensuring parcels belong to the booking flat.
   - Runner assignment tracking and doorstep handover verification via unified Handover OTP.
@@ -109,23 +109,30 @@ graph TD
 ### 4.3 Composite Relational Constraints & Defense-in-Depth
 - **Unit Matching Invariant**: The database enforces that a booking and its bundled parcels belong to the exact same society AND exact same apartment flat:
   - `booking_parcels` maintains composite foreign keys `(booking_id, society_id, unit_id) REFERENCES delivery_bookings(id, society_id, unit_id)` and `(parcel_id, society_id, unit_id) REFERENCES parcels(id, society_id, unit_id)`.
-- **Assignment Matching Invariant**: `delivery_assignments` maintains composite key `(id, booking_id, society_id)`.
-- **Attempt Matching Invariant**: `delivery_attempts` references `(assignment_id, booking_id, society_id) REFERENCES delivery_assignments(id, booking_id, society_id)`. Physically guarantees that an attempt cannot reference an assignment for a different booking.
+- **Photo Intake Invariant**: `parcel_photos` enforces `FOREIGN KEY (intake_id, parcel_id, society_id) REFERENCES parcel_intakes(id, parcel_id, society_id)`, physically guaranteeing that photos cannot link to an intake of a different parcel.
+- **OTP Access Log Invariant**: `otp_access_logs` enforces `FOREIGN KEY (delegation_id, parcel_id, society_id) REFERENCES courier_otp_delegations(id, parcel_id, society_id)`.
+- **Assignment & Attempt Matching Invariants**:
+  - `delivery_assignments` maintains candidate key `(id, booking_id, society_id)`.
+  - `delivery_attempts` references `(assignment_id, booking_id, society_id) REFERENCES delivery_assignments(id, booking_id, society_id)`.
+- **Active Parent Reference Invariants**:
+  - `courier_otp_delegations` enforces `CONSTRAINT chk_delegation_active_parcel CHECK (active_parcel_id IS NULL OR active_parcel_id = parcel_id)`.
+  - `handover_otps` enforces `CONSTRAINT chk_handover_active_booking CHECK (active_booking_id IS NULL OR active_booking_id = booking_id)`.
 
-### 4.4 Booking-Creation Idempotency Protocol
+### 4.4 Booking-Creation Idempotency Protocol & Transaction Boundaries
 - Resident client sends `Idempotency-Key: <UUID>` header along with the booking payload.
 - Server computes `idempotency_key_hash` and `request_payload_hash` (SHA-256 of canonical JSON).
 - `delivery_bookings` enforces `UNIQUE KEY uk_booking_resident_idempotency (society_id, resident_id, idempotency_key_hash)`.
-- **Repeated Request Handling**:
-  - Same key + identical payload: Returns original booking (`HTTP 200 OK`) without re-executing slot updates.
-  - Same key + different payload: Rejects with `HTTP 409 Conflict`.
-  - New key: Atomically reserves capacity (if doorstep), inserts booking, inserts `booking_parcels`, and issues initial handover OTP.
+- **Spring Transaction Boundary Separation**:
+  - The booking attempt executes within an isolated transaction boundary (`REQUIRES_NEW`).
+  - If a concurrent duplicate occurs, the database throws `DuplicateKeyException`, which marks that isolated transaction as rollback-only and rolls back its speculative slot capacity increment.
+  - The outer service catches the exception and opens a fresh read-only transaction to query the winning booking by `(society_id, resident_id, idempotency_key_hash)`.
+  - Compares payload hashes: matching payload returns `HTTP 200 OK` (original booking); differing payload returns `HTTP 409 Conflict`.
 
-### 4.5 Handover OTP Lifecycle & History Invariant
+### 4.5 Handover OTP Lifecycle & Anti-Bypass Lockout Rules
 - Table `handover_otps` supports multiple historical records per booking while guaranteeing **at most one active OTP** via `UNIQUE KEY uk_active_handover_otp (active_booking_id)`.
 - When an OTP is active, `active_booking_id = booking_id`.
-- When verified, expired, locked, or regenerated: `active_booking_id = NULL`, preserving full attempt counters and audit logs.
-- Regeneration marks existing active OTP `SUPERSEDED`, sets its `active_booking_id = NULL`, and issues a new active record.
+- Terminal states (`VERIFIED`, `EXPIRED`, `LOCKED`, `SUPERSEDED`) clear `active_booking_id = NULL` and can never revert to `ACTIVE`.
+- **Anti-Bypass Rule**: If an active OTP reaches 3 failed attempts (`status = 'LOCKED'`), resident self-service regeneration is blocked; supervisor override is required to reset the lockout.
 
 ### 4.6 Courier OTP Protection, Controlled Recovery & Active Delegation Invariant
 - Courier OTPs are encrypted with **AES-256-GCM** with 12-byte IV and 16-byte tag.
@@ -141,6 +148,14 @@ graph TD
   - NexDrop records direct receipt **only after explicit resident confirmation** in the app.
   - Status is labeled as **resident-reported**: `DELIVERED_DIRECT_RESIDENT_CONFIRMED`.
   - Removes unsupported assumption that customer-only parcels require government ID.
+
+### 4.8 Atomic Cancellation & Slot Capacity Boundary
+- Executed within a single database transaction:
+  1. Conditionally update booking: `UPDATE delivery_bookings SET status = 'CANCELLED' WHERE id = :bookingId AND status = 'CONFIRMED'`. If 0 rows updated, transaction aborts.
+  2. If `booking_type == 'DOORSTEP_DELIVERY'`, conditionally decrement slot capacity: `UPDATE delivery_slots SET booked_count = booked_count - 1 WHERE id = :slotId AND booked_count > 0`.
+  3. If `booking_type == 'SELF_PICKUP'`, slot capacity decrement is skipped.
+  4. Invalidate active handover OTP and unbind bundled parcels (`active_parcel_id = NULL`).
+  - If any step fails, the entire transaction rolls back cleanly.
 
 ---
 
