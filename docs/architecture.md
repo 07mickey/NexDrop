@@ -57,7 +57,9 @@ graph TD
 ### 2.4 Persistence Layer (`com.nexdrop.domain.*.repository`)
 - Spring Data JPA with Hibernate object-relational mapping.
 - MySQL 8.0+ relational database with InnoDB storage engine for ACID transaction guarantees.
-- Pessimistic / Optimistic locking for slot capacity reservation.
+- Schema versioning via Flyway migrations (`V1__initial_schema.sql` `[PROPOSED]`).
+- Row-level locking and atomic conditional queries for slot capacity reservation.
+- Society-level tenant boundary enforced via `society_id` foreign keys across domain models.
 
 ---
 
@@ -66,14 +68,15 @@ graph TD
 | Component | Approved Technology | Details & Justification |
 | :--- | :--- | :--- |
 | **Language** | Java 21 LTS | Modern LTS Java runtime (Records, Virtual Threads, Pattern Matching, compiler release 21). |
-| **Framework** | Spring Boot 4.1.2 | Approved enterprise framework (Spring Web, Spring Data JPA / Hibernate, Spring Security). |
-| **Database** | MySQL 8.0+ | Relational integrity, row-level locking for slot reservations, strong indexing. Planned driver: `com.mysql:mysql-connector-j`. |
+| **Framework** | Spring Boot 4.1.2 | Approved enterprise framework (Spring WebMVC, Spring Data JPA / Hibernate, Spring Security). |
+| **Database** | MySQL 8.0+ | Relational integrity, row-level locking for slot reservations, strong indexing. Driver: `com.mysql:mysql-connector-j`. |
 | **ORM** | Spring Data JPA / Hibernate | Object-relational mapping, transactional boundaries, and repository abstractions. |
+| **Database Migration** | Flyway `[PROPOSED]` | Plain SQL versioned migrations (`V1__initial_schema.sql`) for transparent, beginner-friendly DDL management. |
 | **Security** | Spring Security | Role-Based Access Control (RBAC), authentication, and authorization filters. |
 | **Build Tool** | Apache Maven | Standardized build lifecycle via `pom.xml`, Maven Wrapper (`mvnw`), and wrapper properties. |
 | **Testing** | JUnit 5 & Mockito | Comprehensive unit and integration test coverage. |
 | **API Testing** | Postman | End-to-end API verification collections. |
-| **API Documentation** | OpenAPI 3.0 / Swagger | Standardized interactive contract documentation (Springdoc OpenAPI). |
+| **API Documentation** | OpenAPI 3.0 / Swagger | Standardized interactive contract documentation (`springdoc-openapi-starter-webmvc-ui:3.2.0`). |
 | **Frontend Strategy** | Stitch (Planned / Separate Phase) | Frontend design will be created using Stitch in a dedicated subsequent phase. No frontend code is built now. |
 | **Containerization** | Docker (Optional / Non-Mandatory) | Docker is not mandatory for local execution. Standard Maven runs and native MySQL are fully supported. |
 
@@ -81,9 +84,11 @@ graph TD
 
 ## 4. Key Architectural Patterns
 
-### 4.1 Courier OTP Protection & One-Time Access Invariant
-- Courier OTPs are encrypted with AES-256 before writing to the database.
-- A boolean flag `accessed` and access audit record prevent multiple reads.
+### 4.1 Courier OTP Protection, Authenticated Encryption & One-Time Access Invariant
+- Courier OTPs are encrypted with **AES-256-GCM** with a unique 12-byte random IV/nonce and 16-byte authentication tag per encryption event.
+- Stored with `key_version` to support zero-downtime key rotation.
+- A 60-second recovery window hash (`recovery_token_hash`) prevents lost OTP views due to staff cellular network interruptions while guaranteeing single-use to third parties.
+- Access audit records (`otp_access_logs`) log staff identity, terminal IP, and timestamp.
 - **Rule**: Viewing a courier OTP does **not** transition a parcel to received status. Only a physical intake confirmation with condition assessment creates internal building custody.
 
 ### 4.2 Slot Reservation Concurrency Protection
@@ -92,10 +97,16 @@ graph TD
   ```sql
   UPDATE delivery_slots 
   SET booked_count = booked_count + 1 
-  WHERE id = :slotId AND booked_count < capacity_limit;
+  WHERE id = :slotId AND booked_count < capacity_limit AND is_active = TRUE;
   ```
 - If zero rows are affected, the service throws `SlotCapacityExceededException`, immediately prompting the resident to choose another window.
 
-### 4.3 Distinct Handover OTP
+### 4.3 Distinct Handover OTP & Multi-Parcel Bundling
 - To avoid reliance on external courier codes, NexDrop issues an internal **Handover OTP** when a parcel is out for doorstep delivery.
-- The resident shares this code with the apartment runner upon physical doorstep arrival, guaranteeing safe and verified handover.
+- A single delivery booking can bundle multiple parcels for the same apartment unit, generating **one** verified handover run and **one** NexDrop handover OTP for the resident.
+- Stored as a salted BCrypt hash with max 3 failed attempt verification limits.
+
+### 4.4 Local Filesystem Asset Storage with Relative Database Keys
+- Photographs captured during intake or handover are stored in a managed local directory (`uploads/parcel-photos/{society_code}/{year}/{month}/{uuid}.jpg`).
+- Database records only relative paths, file size, SHA-256 checksum, and MIME types.
+- Enables frictionless future migration to S3/MinIO cloud storage post-MVP without modifying database schema.

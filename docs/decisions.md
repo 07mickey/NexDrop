@@ -105,3 +105,37 @@ This document records the architectural and engineering decisions for **NexDrop 
 - **Consequences**: The architecture decision between **Bearer JWTs** vs **HttpOnly Secure Sessions** is explicitly reserved for Phase 3 evaluation. The distinction between HTTP 401 (unauthenticated) and HTTP 403 (authenticated but unauthorized) is preserved.
 - **Date**: 2026-11-06
 - **Status**: ACCEPTED
+
+---
+
+### ADR-010: Database Migration Strategy — Flyway
+- **Decision**: Adopt Flyway for version-controlled, reproducible SQL database migrations (`src/main/resources/db/migration/V1__initial_schema.sql`).
+- **Reason**: Flyway executes plain, native MySQL SQL scripts without requiring XML/YAML DSL abstractions, making it highly transparent and straightforward for beginner-level student developers while providing production-grade schema checksumming.
+- **Alternatives considered**:
+  - *Liquibase*: Powerful, but uses verbose XML/YAML format with higher complexity and unnecessary overhead for our schema scope.
+  - *Hibernate `ddl-auto=update`*: Unsafe for production; prone to data loss and lacks version audit history.
+- **Consequences**: Developers must author versioned `.sql` scripts and never modify historical migration files once merged.
+- **Date**: 2026-11-06
+- **Status**: PROPOSED
+
+---
+
+### ADR-011: Society-Level Multi-Tenancy Partitioning
+- **Decision**: Include `society_id` as a foreign key on all core domain tables (`buildings`, `apartment_units`, `users`, `parcels`, `delivery_slots`) from Day 1.
+- **Reason**: Gated apartment communities require strict legal and operational privacy. Enforcing `society_id` in the database prevents cross-society data leakage and avoids complex retrofitting when expanding beyond the first pilot society.
+- **Alternatives considered**:
+  - *Single-society hardcoded schema*: Simpler initially, but requires a complete database schema overhaul and massive data migrations to support a second complex later.
+- **Consequences**: Queries filtering units, slots, and parcels must include `society_id` in `WHERE` clauses (supported by composite indexes).
+- **Date**: 2026-11-06
+- **Status**: PROPOSED
+
+---
+
+### ADR-012: Multi-Parcel Bundling per Delivery Booking
+- **Decision**: Model `delivery_bookings` as an apartment unit reservation that bundles one or more received parcels, generating a single combined doorstep run and a single NexDrop Handover OTP.
+- **Reason**: When residents have multiple packages delivered on the same day, requiring separate slots and separate OTP verifications creates terrible user experience for residents and delivery runners.
+- **Alternatives considered**:
+  - *Strict 1:1 Parcel to Booking model*: Simpler table relationship, but runner must ring the bell 3 times and verify 3 separate OTPs for 3 packages for the same apartment.
+- **Consequences**: Parcel table links to `delivery_bookings` via nullable `booking_id`; Handover OTP is generated at the booking level.
+- **Date**: 2026-11-06
+- **Status**: PROPOSED

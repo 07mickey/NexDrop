@@ -63,3 +63,23 @@ This document defines core domain terms and concepts used across the NexDrop pro
 - **Definition**: The specific identifier of the physical shelf, rack, or bin inside the apartment reception parcel room where a package is stored.
 - **Example**: `RACK-A-BIN-12`.
 - **Why it matters**: Allows runners to quickly locate packages when preparing a scheduled delivery run without searching through hundreds of parcels.
+
+### Society-Level Multi-Tenancy
+- **Definition**: The architectural data-isolation model where all primary records (buildings, units, parcels, delivery slots, users) are partitioned by a foreign key to `societies(id)`.
+- **Example**: Users in "Greenfield Heights" can never view or access parcels or slots belonging to "Riverside Towers".
+- **Why it matters**: Protects resident privacy and ensures strict cross-society data isolation across the application.
+
+### Delivery Booking
+- **Definition**: A confirmed reservation made by a resident for an available delivery slot, which can bundle one or more parcels destined for the same apartment unit.
+- **Example**: Resident in Flat 402 reserves the 19:00–20:00 window for their Amazon box and Flipkart flyer together.
+- **Why it matters**: Groups multiple packages into a single doorstep runner trip and generates a unified NexDrop Handover OTP.
+
+### GCM Nonce / Initialization Vector (IV)
+- **Definition**: A 12-byte cryptographically random number generated once per AES-256-GCM encryption event to guarantee that encrypting the same OTP value produces completely different ciphertexts.
+- **Example**: `8Bf1xK4+2a9O`.
+- **Why it matters**: Nonce reuse in GCM mode is catastrophic to security; storing unique nonces per delegation guarantees cryptographic authenticity.
+
+### Disconnection Recovery Token
+- **Definition**: A temporary, cryptographically random token valid for 60 seconds issued upon the first decryption of a courier OTP to allow immediate retry if a staff terminal experiences cellular packet drop.
+- **Example**: `recov_98a72b0c4`.
+- **Why it matters**: Resolves the "single-use trap" where network connection loss during viewing renders the courier OTP permanently lost without sacrificing auditability.

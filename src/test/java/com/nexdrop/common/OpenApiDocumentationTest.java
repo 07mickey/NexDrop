@@ -55,3 +55,4 @@ class OpenApiDocumentationTest {
             .andExpect(jsonPath("$.otpMasterKey").doesNotExist());
     }
 }
+

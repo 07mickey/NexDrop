@@ -19,25 +19,36 @@ This document details the security principles, risk mitigations, encryption stan
 
 ## 2. Courier OTP Encryption & One-Time Access Protocol
 
-1. **Encryption at Rest**:
-   - When a resident delegates a courier OTP, the plain value is encrypted using **AES-256-GCM** (Galois/Counter Mode) with an authenticated Initialization Vector (IV).
-   - Encryption keys are managed via secure environment variables or vault configuration, never committed to source control.
-2. **Strict One-Time Retrieval**:
-   - The database maintains an `is_accessed` boolean flag and an `accessed_at` timestamp.
-   - Decryption is permitted exactly once. Subsequent attempts return an HTTP 409 Conflict.
-3. **Mandatory Access Audit & Notification**:
-   - When decrypted, the system synchronously records the staff user ID, terminal IP, and timestamp in `courier_otp_delegations` and `parcel_audit_events`.
-   - The notification service immediately pushes an alert to the resident: *"Your Amazon courier OTP was accessed by Reception Staff [Name] at [Time]"*.
-4. **Never Proof of Delivery**:
-   - Accessing or viewing a courier OTP does **not** mark a package as delivered. Physical receipt confirmation by reception staff is mandatory.
+1. **Authenticated Encryption at Rest (AES-256-GCM)**:
+   - When a resident delegates a courier OTP, the plain value is encrypted using **AES-256-GCM** (Galois/Counter Mode).
+   - **Nonce/IV**: A fresh, cryptographically secure 12-byte random IV (`SecureRandom`) is generated for every encryption event and stored in `initialization_vector`. Nonces are never reused.
+   - **Authentication Tag**: A 16-byte (128-bit) GCM authentication tag is generated and stored in `auth_tag` to verify ciphertext integrity and protect against bit-flipping attacks.
+   - **Key Versioning**: Stored with `key_version` to support zero-downtime key rotation. Master keys reside strictly in environment variables (`NEXDROP_SECURITY_OTP_KEY`), never in the database or Git repository.
+2. **Strict One-Time Retrieval & Atomic State Mutation**:
+   - The database maintains an `access_count` and `status` (`PENDING` $\rightarrow$ `ACCESSED`).
+   - Atomic conditional SQL (`UPDATE courier_otp_delegations SET status = 'ACCESSED', access_count = access_count + 1 WHERE id = :id AND status = 'PENDING' AND access_count = 0`) guarantees that concurrent requests cannot double-read the decrypted OTP.
+   - Subsequent view attempts are rejected with `HTTP 409 Conflict`.
+3. **Disconnection Recovery Window (60-Second Recovery Session)**:
+   - *Operational Scenario*: If a staff member's device loses cellular/Wi-Fi connection immediately after the server consumes the one-time read but before rendering the OTP, the courier would be stuck.
+   - *Mitigation*: Upon first successful decryption, the server issues a temporary **60-second recovery token**, storing its hash in `recovery_token_hash` with `recovery_expires_at = NOW() + INTERVAL 60 SECOND`.
+   - The staff app can retry within this 60-second window using the recovery token without consuming a second view.
+   - After 60 seconds, the recovery window permanently expires.
+4. **Resident Reauthorization**:
+   - If an OTP expires, is rejected by the courier, or fails to be delivered, the resident can submit a new **Reauthorization Courier OTP**. This revokes the previous delegation and creates a fresh `PENDING` record.
+5. **Mandatory Access Audit & Resident Notification**:
+   - When decrypted, the system synchronously logs staff user ID, terminal IP, user-agent, and timestamp in `otp_access_logs`.
+   - An instant push notification is triggered to the resident: *"Your Amazon courier OTP was viewed by Reception Staff [Name] at [Timestamp]"*.
+6. **Strict Invariant: Never Proof of Delivery**:
+   - Accessing or viewing a courier OTP does **not** transition parcel status to received or delivered. Physical receipt confirmation by reception staff is mandatory.
 
 ---
 
 ## 3. Doorstep Handover OTP Security
 
 - Completely separate and isolated from any third-party courier OTP.
-- Generated automatically when a parcel is dispatched on a runner delivery run.
-- Stored as a cryptographic hash (BCrypt) in `parcel_deliveries`.
+- Generated automatically when a parcel batch is dispatched on a runner delivery run.
+- Stored as a salted cryptographic hash (BCrypt) in `delivery_bookings(handover_otp_hash)`.
+- Enforces an attempt counter (`otp_attempts_count`): locked after 3 consecutive failed attempts to prevent brute-force attacks at the door.
 - Presented by the resident to the apartment runner at the door. The runner enters the code to complete delivery.
 
 ---

@@ -20,15 +20,20 @@ This document maintains a transparent record of known technical limitations, ext
 
 ---
 
-## 3. Unverified Assumptions
+## 3. Unverified Assumptions & Open Business Decisions
 
 > [!NOTE]
-> The following items are working assumptions and must not be treated as confirmed facts until validated through field testing with apartment residents and staff.
+> The following items are working assumptions and open business questions that must not be treated as confirmed facts until validated through field testing and stakeholder approval.
 
 - *Assumption 1*: Couriers from major e-commerce platforms (Amazon, Flipkart, etc.) will routinely accept reception-delegated OTPs and leave packages at apartment gates when company policy permits.
 - *Assumption 2*: Residents will register expected parcels at least 2–4 hours prior to physical delivery.
 - *Assumption 3*: A 1-hour evening delivery slot with a 20-parcel limit matches the physical delivery capacity of a single internal apartment runner.
 - *Assumption 4*: High-volume parcel arrival peaks occur primarily between 11:00 AM and 4:00 PM, allowing evening delivery runs to batch most daily parcels.
+- *Open Decision 1*: Whether one society or multiple societies will be piloted in the initial deployment (schema supports multi-society from Day 1).
+- *Open Decision 2*: Whether residents can register multiple occupants (family/flatmates) under one apartment unit with separate logins.
+- *Open Decision 3*: Whether self-pickup from reception requires a formal slot booking or operates as walk-in with a digital claim pass.
+- *Open Decision 4*: Parcel condition photo retention window (proposed: 30 days post-delivery before purging binary files).
+- *Open Decision 5*: Confirmation that one delivery booking can bundle multiple parcels destined for the same unit.
 
 ---
 

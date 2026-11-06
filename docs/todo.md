@@ -8,23 +8,22 @@ This document tracks immediate and upcoming engineering tasks for **NexDrop — 
 ---
 
 ## NOW
-- [ ] Phase 2: Database architecture — finalize entity relationships and constraints.
-- [ ] Phase 2: Create schema migrations baseline for MySQL 8.0+.
-- [ ] Phase 2: Configure JPA/Hibernate entities (`Parcel`, `ApartmentUnit`, `User`, `ParcelIntake`, `CourierOtpDelegation`, `DeliverySlot`, `ParcelDelivery`).
-- [ ] Phase 2: Test database connectivity against live MySQL and verify transactions.
+- [ ] Review Phase 2 Database Architecture & Data Dictionary with stakeholders.
+- [ ] Align on open business questions (multi-society MVP scope, multi-occupant unit policy, photo retention window).
+- [ ] Approve Flyway migration strategy decision (ADR-010).
 
 ---
 
 ## NEXT
+- [ ] Phase 2 Implementation: Add Flyway dependency and create `V1__initial_schema.sql` migration.
+- [ ] Phase 2 Implementation: Implement JPA domain entities (`Society`, `Building`, `ApartmentUnit`, `User`, `Parcel`, `CourierOtpDelegation`, `OtpAccessLog`, `ParcelIntake`, `ParcelPhoto`, `DeliverySlot`, `DeliveryBooking`, `Notification`, `ParcelHistory`).
+- [ ] Phase 2 Implementation: Connect to live MySQL 8.0+ instance, execute migrations, and verify foreign key constraints and atomic slot booking query.
 - [ ] Phase 3: Authentication and authorization (Resident, Reception, Runner, Admin roles, JWT/Session).
-- [ ] Phase 4: Resident and apartment unit management APIs.
-- [ ] Phase 5: Expected parcel registration workflows.
-- [ ] Phase 6: Courier OTP encryption service and atomic one-time access verification.
 
 ---
 
 ## BLOCKED
-*(No tasks currently blocked. Awaiting Phase 1 review before beginning Phase 2.)*
+*(No tasks currently blocked. Awaiting Phase 2 Database Architecture review and stakeholder approval.)*
 
 ---
 
@@ -35,3 +34,4 @@ This document tracks immediate and upcoming engineering tasks for **NexDrop — 
 - [x] Install OpenJDK 21 LTS via Homebrew (Verified: openjdk@21 version 21.0.13.0.3 verified at /opt/homebrew/opt/openjdk@21).
 - [x] Scaffold Maven project skeleton (Verified: pom.xml with Spring Boot 4.1.2, mvnw, mvnw.cmd, .mvn/wrapper, application.yml, NexDropApplication.java, package layout, clean compile).
 - [x] Phase 1: Backend Foundation (Verified: Centralized exception handling, SecurityConfig baseline, HealthController /api/v1/health, and 4 automated tests passing with BUILD SUCCESS).
+- [x] Phase 1 Final Quality Review (Verified: Upgraded springdoc to 3.2.0, switched to webmvc starter, removed unused Lombok, added explicit AuthenticationEntryPoint returning 401, added OpenAPI tests, all 6 tests pass with ./mvnw verify).

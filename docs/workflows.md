@@ -53,9 +53,10 @@ sequenceDiagram
 
 ### Critical Rules:
 1. **Delegation Pre-condition**: Residents delegate OTP only when the courier policy permits reception drop-off.
-2. **One-Time Access**: The decrypted OTP can only be retrieved **once** per authorization. Subsequent calls return an error.
-3. **Audit & Alert**: Access records the staff member's ID and timestamp, and immediately notifies the resident.
-4. **Never Proof of Delivery**: Accessing or viewing the courier OTP **never** counts as delivery confirmation. Delivery confirmation requires physical intake.
+2. **One-Time Access with 60-Second Recovery**: The decrypted OTP can only be retrieved **once** per authorization. To handle transient staff network drops, a 60-second recovery token allows immediate retry on the same terminal without a second read. After 60 seconds, access is permanently consumed.
+3. **Resident Reauthorization**: If an OTP expired or was not consumed by the courier, the resident can submit a new delegation replacing the old one.
+4. **Audit & Alert**: Access records the staff member's ID, terminal IP, and timestamp in `otp_access_logs`, and immediately notifies the resident.
+5. **Never Proof of Delivery**: Accessing or viewing the courier OTP **never** counts as delivery confirmation. Delivery confirmation requires physical intake.
 
 ---
 
@@ -114,7 +115,9 @@ sequenceDiagram
 ### Steps:
 1. **Slot Browsing**: Resident reviews available delivery windows (e.g., 6:30 PM - 7:30 PM, 8:00 PM - 9:00 PM).
 2. **Capacity Check**: Slots show real-time available capacity.
-3. **Atomic Booking**: Database transaction atomically increments the slot booked counter. If two residents book the final slot simultaneously, database concurrency control prevents overbooking.
+3. **Multi-Parcel Bundling**: Residents can select multiple received parcels for their apartment unit to be delivered together in a single booking.
+4. **Atomic Booking**: Database transaction atomically increments the slot booked counter. If two residents book the final slot simultaneously, database concurrency control prevents overbooking.
+5. **Confirmation**: A single `delivery_bookings` record is created, associating all chosen parcels and generating the resident's NexDrop Handover OTP.
 
 ---
 
