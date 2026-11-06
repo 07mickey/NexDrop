@@ -15,13 +15,13 @@ This document records the architectural and engineering decisions for **NexDrop 
 
 ---
 
-### ADR-002: Java 21 LTS, Spring Boot 3.3+, and Apache Maven
-- **Decision**: Standardize on Java 21 (LTS), Spring Boot 3.3+ (Web, Data JPA, Security), and Apache Maven (`pom.xml`) as the core development and build platform.
-- **Reason**: Java 21 provides long-term stability and modern language capabilities (Records, Pattern Matching, Virtual Threads). Spring Boot provides enterprise-ready support for REST APIs, transaction management, and role-based security. Maven is the agreed enterprise build tool for reliable dependency management.
+### ADR-002: Java 21 LTS, Spring Boot 4.1.2, and Apache Maven
+- **Decision**: Standardize on Java 21 (LTS), Spring Boot 4.1.2 (Spring Web, Spring Data JPA / Hibernate, Spring Security), and Apache Maven (`pom.xml`, Maven Wrapper `mvnw`, Java 21 compiler release) as the core backend development and build platform.
+- **Reason**: Java 21 provides enterprise stability, long-term support, and modern language features (Records, Pattern Matching, Virtual Threads). Spring Boot 4.1.2 provides next-generation capabilities for REST APIs, transaction management, and role-based security. Maven is the approved build tool with reproducible builds via `mvnw` and standardized XML dependency declarations.
 - **Alternatives considered**:
-  - *Gradle*: Strong incremental build tool, but Maven was selected as the project standard for explicit XML configuration and team familiarity.
-  - *Node.js / Express*: Lightweight, but lacks the robust transaction management and compile-time type safety needed for financial and custody-grade logging.
-- **Consequences**: Standard Maven directory layout (`src/main/java`, `src/test/java`) and lifecycle must be followed.
+  - *Gradle*: Discarded in favor of Maven as the confirmed team standard.
+  - *Node.js / Express*: Discarded due to lack of compile-time type safety and weaker transactional boundaries for custody-grade logging.
+- **Consequences**: Standard Maven layout (`pom.xml`, `src/main/java`, `src/test/java`, `.mvn/wrapper`) must be used. No Gradle build files (`build.gradle`, `build.gradle.kts`, `settings.gradle`, `settings.gradle.kts`) may be created.
 - **Date**: 2026-11-06
 - **Status**: ACCEPTED
 
@@ -82,3 +82,14 @@ This document records the architectural and engineering decisions for **NexDrop 
 - **Consequences**: Guarantees strict capacity limits without requiring distributed lock managers.
 - **Date**: 2026-11-06
 - **Status**: PROPOSED
+
+---
+
+### ADR-008: Testing & API Documentation Standards
+- **Decision**: Standardize on JUnit 5 and Mockito for automated unit and integration tests, Postman collections for manual and regression API testing, and OpenAPI 3.0 / Swagger for interactive API documentation.
+- **Reason**: Guarantees test reliability, clear contract definitions across teams, and reproducible API testing workflows without custom test harnesses.
+- **Alternatives considered**:
+  - *Manual ad-hoc testing*: Error-prone and unverifiable.
+- **Consequences**: All endpoints must maintain OpenAPI annotations and corresponding Postman requests.
+- **Date**: 2026-11-06
+- **Status**: ACCEPTED

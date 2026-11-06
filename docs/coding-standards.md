@@ -6,7 +6,7 @@ This document establishes the code layout, architectural conventions, and engine
 
 ## 1. Java Package Structure
 
-All Java source code resides within the root package `com.nexdrop`. The project follows a modular, domain-driven package organization built on Spring Boot:
+All Java source code resides within the root package `com.nexdrop`. The project follows a modular, domain-driven package organization built on Spring Boot 4.1.2:
 
 ```
 com.nexdrop
@@ -129,7 +129,7 @@ All methods follow standard `camelCase`. Method names must begin with an express
 
 ## 6. Code Organisation & Clean Code Rules
 
-- **Build Tool**: Apache Maven (`pom.xml`) is the standardized build and dependency tool.
+- **Build Tool & Lifecycle**: Apache Maven (`pom.xml`) is the standardized build and dependency tool, using the Maven Wrapper (`mvnw`, `mvnw.cmd`, `.mvn/wrapper/maven-wrapper.properties`) targeting the Java 21 compiler release. Gradle build scripts (`build.gradle`, `build.gradle.kts`, `settings.gradle`, `settings.gradle.kts`) are strictly prohibited.
 - **Constructor Injection**: Always use constructor injection for Spring components (`@RequiredArgsConstructor` or explicit constructors); avoid field-level `@Autowired`.
 - **Database Transactions**: Any multi-step mutation (e.g., reserving a slot and incrementing booked count, or recording intake and saving photo reference) must be enclosed in a `@Transactional` boundary.
 - **Fail Fast**: Check invariants (e.g., verifying `deliveryRestriction != OPEN_BOX` before allowing reception intake) early before executing database updates.

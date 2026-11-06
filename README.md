@@ -20,9 +20,9 @@ NexDrop eliminates package-related anxiety and daytime work interruptions for re
 ## 2. Approved Technology Stack
 
 - **Language Runtime**: Java 21 (LTS)
-- **Framework**: Spring Boot 3.3+ (Spring Web, Spring Data JPA / Hibernate, Spring Security)
+- **Framework**: Spring Boot 4.1.2 (Spring Web, Spring Data JPA / Hibernate, Spring Security)
 - **Database**: MySQL 8.0+
-- **Build & Dependency Tool**: Apache Maven (`pom.xml`)
+- **Build & Dependency Tool**: Apache Maven (`pom.xml`, Maven Wrapper `mvnw`)
 - **Testing**: JUnit 5, Mockito
 - **API Documentation & Testing**: OpenAPI 3.0 / Swagger (Springdoc), Postman collections
 - **Frontend**: Designed using Stitch (post-MVP / separate phase; no frontend files currently)

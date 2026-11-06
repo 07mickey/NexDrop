@@ -65,12 +65,15 @@ graph TD
 
 | Component | Approved Technology | Details & Justification |
 | :--- | :--- | :--- |
-| **Language** | Java 21 LTS | Modern LTS Java runtime (Records, Virtual Threads, Pattern Matching). |
-| **Framework** | Spring Boot 3.3+ | Industry standard enterprise framework (Spring Web, Spring Data JPA, Spring Security). |
-| **Database** | MySQL 8.0+ | Relational integrity, row-level locking for slot reservations, strong indexing. |
-| **Build Tool** | Apache Maven (`pom.xml`) | Standardized build lifecycle, dependency resolution, and plugin ecosystem. |
+| **Language** | Java 21 LTS | Modern LTS Java runtime (Records, Virtual Threads, Pattern Matching, compiler release 21). |
+| **Framework** | Spring Boot 4.1.2 | Approved enterprise framework (Spring Web, Spring Data JPA / Hibernate, Spring Security). |
+| **Database** | MySQL 8.0+ | Relational integrity, row-level locking for slot reservations, strong indexing. Planned driver: `com.mysql:mysql-connector-j`. |
+| **ORM** | Spring Data JPA / Hibernate | Object-relational mapping, transactional boundaries, and repository abstractions. |
+| **Security** | Spring Security | Role-Based Access Control (RBAC), authentication, and authorization filters. |
+| **Build Tool** | Apache Maven | Standardized build lifecycle via `pom.xml`, Maven Wrapper (`mvnw`), and wrapper properties. |
 | **Testing** | JUnit 5 & Mockito | Comprehensive unit and integration test coverage. |
-| **API Contract & Testing** | OpenAPI / Swagger & Postman | Standardized contract documentation and automated API testing. |
+| **API Testing** | Postman | End-to-end API verification collections. |
+| **API Documentation** | OpenAPI 3.0 / Swagger | Standardized interactive contract documentation (Springdoc OpenAPI). |
 | **Frontend Strategy** | Stitch (Planned / Separate Phase) | Frontend design will be created using Stitch in a dedicated subsequent phase. No frontend code is built now. |
 | **Containerization** | Docker (Optional / Non-Mandatory) | Docker is not mandatory for local execution. Standard Maven runs and native MySQL are fully supported. |
 

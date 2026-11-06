@@ -10,8 +10,9 @@ Ensure you have the following installed on your development machine:
 
 | Tool | Recommended Version | Purpose |
 | :--- | :--- | :--- |
-| **Java Development Kit (JDK)** | OpenJDK 21 LTS (or Temurin 21/25) | Core runtime and compilation platform |
-| **Build Tool** | Apache Maven 3.9+ (`mvn`) | Standard project build and dependency management |
+| **Java Development Kit (JDK)** | OpenJDK 21 LTS | Target runtime and compilation platform (release 21) |
+| **Build Tool** | Apache Maven 3.9+ (`mvn` / `mvnw`) | Standard project build and dependency management via `pom.xml` |
+| **Framework** | Spring Boot 4.1.2 | Core application framework |
 | **Database** | MySQL 8.0+ | Relational data persistence (local install or container) |
 | **API Testing** | Postman or curl | Manual API endpoint verification |
 | **Version Control** | Git 2.40+ | Source code version control |
@@ -34,20 +35,20 @@ Ensure you have the following installed on your development machine:
 
 ## 3. Planned Build & Run Commands
 
-Once the Maven project skeleton is scaffolded:
+Once the Maven project skeleton is scaffolded with the Maven Wrapper:
 
 ```bash
 # 1. Verify Maven and Java setup
-mvn -version
+./mvnw -version    # (or mvn -version)
 
-# 2. Compile source code
-mvn clean compile
+# 2. Compile source code with Java 21 release
+./mvnw clean compile
 
 # 3. Execute unit and integration tests
-mvn test
+./mvnw test
 
-# 4. Launch the Spring Boot application locally
-mvn spring-boot:run
+# 4. Launch the Spring Boot 4.1.2 application locally
+./mvnw spring-boot:run
 ```
 
 The application will start on `http://localhost:8080/api/v1` with Swagger UI available at `http://localhost:8080/swagger-ui.html`.

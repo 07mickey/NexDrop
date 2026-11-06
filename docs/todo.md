@@ -8,14 +8,15 @@ This document tracks immediate and upcoming engineering tasks for **NexDrop — 
 ---
 
 ## NOW
-- [ ] Complete documentation audit and review with stakeholders to approve corrected NexDrop specifications.
+- [ ] Review corrected technology stack documentation (Java 21, Spring Boot 4.1.2, Maven, MySQL) with stakeholders.
+- [ ] Confirm local Java 21 JDK installation requirements before project scaffolding.
 - [ ] Confirm MySQL schema baseline and migration strategy (Flyway).
 - [ ] Confirm local parcel photograph storage directory structure.
 
 ---
 
 ## NEXT
-- [ ] Initialize Maven project (`pom.xml`) with Spring Boot 3.3+, Spring Web, Spring Data JPA, Spring Security, MySQL Connector, and OpenAPI.
+- [ ] Initialize Maven project (`pom.xml`) with Maven Wrapper (`mvnw`), Java 21 compiler release, Spring Boot 4.1.2, Spring Web, Spring Data JPA, Spring Security, MySQL Connector (`mysql-connector-j`), and OpenAPI.
 - [ ] Configure `application.yml` for local development with MySQL connection profile.
 - [ ] Scaffold package layout according to [coding-standards.md](coding-standards.md).
 - [ ] Implement JPA entities (`Parcel`, `ApartmentUnit`, `User`, `ParcelIntake`, `CourierOtpDelegation`, `DeliverySlot`, `ParcelDelivery`).
@@ -27,10 +28,11 @@ This document tracks immediate and upcoming engineering tasks for **NexDrop — 
 ---
 
 ## BLOCKED
-*(No tasks currently blocked. Awaiting stakeholder review and approval of corrected documentation.)*
+*(No tasks currently blocked. Awaiting stakeholder review and approval before scaffolding.)*
 
 ---
 
 ## COMPLETED
 - [x] Initial repository setup and Git configuration (Verified: Git initialized, .gitignore configured for Java/Maven/IDE).
 - [x] Documentation audit and domain correction (Verified: all 18 documents audited and rewritten to accurately reflect NexDrop apartment parcel management; all unrelated file-sharing references removed).
+- [x] Correct technology decisions baseline (Verified: Java 21, Spring Boot 4.1.2, Maven with mvnw, MySQL with mysql-connector-j, Spring Data JPA/Hibernate, Spring Security, JUnit 5/Mockito, Postman, OpenAPI recorded as ACCEPTED in decisions.md, architecture.md, setup.md, coding-standards.md).

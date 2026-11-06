@@ -3,8 +3,9 @@
 This document details the proposed relational database schema for **NexDrop — Smart Apartment Parcel Management and Scheduled Doorstep Delivery System**.
 
 > [!IMPORTANT]
-> **Status: `[PROPOSED]`**  
-> The schema defined below represents the structural baseline for MySQL 8.0+. All tables and constraints are proposed and will be implemented via schema migration scripts.
+> **Status: `[PROPOSED SCHEMA DESIGN]`**  
+> The schema defined below represents the structural design for **MySQL 8.0+** (using `com.mysql:mysql-connector-j` with the InnoDB storage engine).  
+> **Note:** The database has NOT been created or migrated yet. PostgreSQL is strictly excluded. All tables and constraints will be applied via versioned schema migration scripts during the database setup phase.
 
 ---
 
