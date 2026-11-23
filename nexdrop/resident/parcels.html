@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEXDROP — Resident Parcels Ledger</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/app-shell.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <style>
+    .nd-auth-card {
+      background: #FDFBF7;
+      border: 1.5px solid var(--nd-color-olive-green);
+      border-radius: var(--nd-radius-md);
+      padding: 18px 24px;
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      box-shadow: 0 4px 16px rgba(11,36,24,0.06);
+    }
+    .nd-auth-card.pending {
+      border-color: #D97706;
+      background: #FFFBEB;
+    }
+    .nd-auth-card.consumed {
+      border-color: var(--nd-color-soft-sand);
+      background: #F9FAFB;
+    }
+    .nd-badge-danger {
+      background: #FEE2E2;
+      color: #991B1B;
+      border: 1px solid #F87171;
+    }
+  </style>
+</head>
+<body class="nd-app-layout">
+
+  <header class="nd-topbar">
+    <div class="nd-topbar-left">
+      <a href="../index.html" class="nd-brand-link">
+        <span class="nd-brand-dot"></span>
+        NexDrop
+      </a>
+      <div class="nd-topbar-divider"></div>
+      <div class="nd-community-badge">
+        <span class="nd-community-name">The Grove Residences</span>
+        <span class="nd-community-subtext">The Living Lobby / Prototype community</span>
+      </div>
+    </div>
+    <div class="nd-topbar-right">
+      <span class="nd-date-display" id="currentDateDisplay">TODAY</span>
+      <span class="nd-role-pill-badge" id="residentUnitBadge">RESIDENT</span>
+    </div>
+  </header>
+
+  <aside class="nd-sidebar">
+    <div class="nd-sidebar-header">
+      <div class="nd-sidebar-property">THE GROVE</div>
+      <div class="nd-sidebar-property-sub">Residences ⌄</div>
+    </div>
+
+    <div class="nd-nav-group-label">WORKSPACE</div>
+    <nav class="nd-sidebar-nav">
+      <a href="dashboard.html" class="nd-nav-item">
+        <span>Overview</span>
+      </a>
+      <a href="parcels.html" class="nd-nav-item active">
+        <span>Parcels</span>
+      </a>
+      <a href="requests.html" class="nd-nav-item">
+        <span>Deliveries</span>
+      </a>
+      <a href="notifications.html" class="nd-nav-item">
+        <span>Activity</span>
+      </a>
+      <a href="pre-register.html" class="nd-nav-item">
+        <span>Pre-Register</span>
+      </a>
+      <a href="profile.html" class="nd-nav-item">
+        <span>My Flat</span>
+      </a>
+    </nav>
+
+    <div class="nd-sidebar-footer">
+      <a href="dashboard.html" class="nd-switch-role-btn">
+        <span>← Back to overview</span>
+      </a>
+    </div>
+  </aside>
+
+  <main class="nd-main-wrapper">
+    <div class="nd-workspace-header" style="display: flex; justify-content: space-between; align-items: flex-end;">
+      <div>
+        <div class="nd-workspace-category">02 / RESIDENT PORTAL</div>
+        <h1 class="nd-workspace-title">Parcels Ledger.</h1>
+        <p class="nd-workspace-subtitle">Every delivery registered, stored, and accounted for.</p>
+      </div>
+      <div>
+        <a href="pre-register.html" class="nd-btn nd-btn-primary nd-btn-sm">
+          + Pre-Register Parcel <span class="nd-arrow">↗</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Active OTP Authorization Requests Banner Container -->
+    <div id="otpAuthAlertsContainer"></div>
+
+    <div class="nd-table-card">
+      <div class="nd-table-header-bar">
+        <div class="nd-tabs-nav" id="statusTabs">
+          <button class="nd-tab-btn active" data-filter="ALL">All Parcels</button>
+          <button class="nd-tab-btn" data-filter="EXPECTED">Expected</button>
+          <button class="nd-tab-btn" data-filter="RECEIVED_AT_RECEPTION">At Reception</button>
+          <button class="nd-tab-btn" data-filter="DELIVERED_TO_DOORSTEP">Delivered</button>
+        </div>
+
+        <input type="text" id="searchInput" class="nd-search-input" placeholder="⌕ Search by tracking or courier..." />
+      </div>
+
+      <div class="nd-table-responsive">
+        <table class="nd-table">
+          <thead>
+            <tr>
+              <th>TRACKING / ID</th>
+              <th>COURIER & CONTENTS</th>
+              <th>DELIVERY OTP STATUS</th>
+              <th>DATE</th>
+              <th>PARCEL STATUS</th>
+              <th>ACTIONS</th>
+            </tr>
+          </thead>
+          <tbody id="parcelsTableBody">
+            <tr>
+              <td colspan="6" style="text-align: center; padding: 32px; color: var(--nd-color-deep-olive);">Loading resident parcels...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script type="module">
+    import { enforceRoleAccess } from '../js/core/auth.js';
+    import { NexDropAPI } from '../js/core/api.js';
+
+    enforceRoleAccess(['RESIDENT', 'ADMIN']);
+
+    const user = NexDropAPI.auth.getCurrentUser();
+    if (user && user.unitNumber) {
+      const badge = document.getElementById('residentUnitBadge');
+      if (badge) badge.innerText = `UNIT ${user.unitNumber}`;
+    }
+
+    const dateDisplay = document.getElementById('currentDateDisplay');
+    if (dateDisplay) {
+      dateDisplay.innerText = new Date().toLocaleDateString('en-IN', {
+        weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'
+      }).toUpperCase();
+    }
+
+    let allParcels = [];
+    let myAuthorizations = [];
+    let activeFilter = 'ALL';
+
+    async function loadData() {
+      try {
+        const [parcels, auths] = await Promise.all([
+          NexDropAPI.parcels.getAll(),
+          NexDropAPI.otpAuthorization.listMyAuthorizations().catch(() => [])
+        ]);
+
+        allParcels = Array.isArray(parcels) ? parcels : [];
+        myAuthorizations = Array.isArray(auths) ? auths : [];
+
+        renderAuthAlerts();
+        renderTable();
+      } catch (err) {
+        console.warn('Error loading resident parcels:', err.message);
+      }
+    }
+
+    function renderAuthAlerts() {
+      const container = document.getElementById('otpAuthAlertsContainer');
+      const pending = myAuthorizations.filter(a => a.status === 'REQUESTED');
+      const approved = myAuthorizations.filter(a => a.status === 'APPROVED' && !a.isExpired);
+
+      if (pending.length === 0 && approved.length === 0) {
+        container.innerHTML = '';
+        return;
+      }
+
+      let html = '';
+
+      pending.forEach(a => {
+        html += `
+          <div class="nd-auth-card pending" id="auth-alert-${a.id}">
+            <div>
+              <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+                <span class="nd-badge nd-badge-warning">⏳ Access Requested</span>
+                <strong style="color: #92400E; font-size: 0.95rem;">Front Desk OTP Reveal Request</strong>
+              </div>
+              <p style="margin: 0; font-size: 0.88rem; color: var(--nd-color-charcoal); line-height: 1.5;">
+                Reception staff <strong>${a.staffName || 'Reception'}</strong> is requesting access to reveal the delivery OTP for parcel 
+                <code>${a.trackingNumber || `NX-${a.parcelId}`}</code> (${a.courierPartner || 'Courier'}).
+                ${a.staffNotes ? `<br><em style="color: var(--nd-color-deep-olive);">Staff Note: "${a.staffNotes}"</em>` : ''}
+              </p>
+            </div>
+            <div style="display: flex; gap: 8px; flex-shrink: 0;">
+              <button class="nd-btn nd-btn-primary nd-btn-sm" onclick="approveAuth(${a.parcelId}, ${a.id})">
+                Approve (Single Reveal) ✓
+              </button>
+              <button class="nd-btn nd-btn-outline nd-btn-sm" style="color: #991B1B; border-color: #FCA5A5;" onclick="denyAuth(${a.parcelId}, ${a.id})">
+                Deny ✕
+              </button>
+            </div>
+          </div>
+        `;
+      });
+
+      approved.forEach(a => {
+        html += `
+          <div class="nd-auth-card" id="auth-alert-${a.id}">
+            <div>
+              <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+                <span class="nd-badge nd-badge-success">✓ Access Granted</span>
+                <strong style="color: var(--nd-color-deep-forest); font-size: 0.95rem;">Authorized for Single Reveal</strong>
+              </div>
+              <p style="margin: 0; font-size: 0.88rem; color: var(--nd-color-charcoal); line-height: 1.5;">
+                Granted to <strong>${a.staffName || 'Reception'}</strong> for parcel <code>${a.trackingNumber || `NX-${a.parcelId}`}</code>.
+                Single reveal window expires at ${a.expiresAt ? new Date(a.expiresAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '15 mins'}.
+              </p>
+            </div>
+            <div style="display: flex; gap: 8px; flex-shrink: 0;">
+              <button class="nd-btn nd-btn-outline nd-btn-sm" style="color: #991B1B; border-color: #FCA5A5;" onclick="revokeAuth(${a.parcelId}, ${a.id})">
+                Revoke Access ⊘
+              </button>
+            </div>
+          </div>
+        `;
+      });
+
+      container.innerHTML = html;
+    }
+
+    function renderTable() {
+      const search = document.getElementById('searchInput').value.toLowerCase().trim();
+      const filtered = allParcels.filter(p => {
+        const matchesFilter = activeFilter === 'ALL' || p.status === activeFilter;
+        const matchesSearch = !search ||
+          (p.trackingNumber && p.trackingNumber.toLowerCase().includes(search)) ||
+          (p.courierPartner && p.courierPartner.toLowerCase().includes(search)) ||
+          (p.itemDescription && p.itemDescription.toLowerCase().includes(search));
+        return matchesFilter && matchesSearch;
+      });
+
+      const tbody = document.getElementById('parcelsTableBody');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; padding: 32px; color: var(--nd-color-deep-olive);">No parcels matching this filter.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(p => {
+        let otpBadge = '<span class="nd-badge nd-badge-neutral">No OTP</span>';
+        if (p.isOtpRequired) {
+          const authStatus = p.otpAuthorizationStatus || 'NONE';
+          if (authStatus === 'INITIAL_AVAILABLE') {
+            otpBadge = `<span class="nd-badge nd-badge-info" title="Initial one-time reveal available to reception staff">Initial Reveal Available</span>`;
+          } else if (authStatus === 'INITIAL_CONSUMED') {
+            const staff = p.initialRevealedByStaffName ? ` by ${p.initialRevealedByStaffName}` : '';
+            otpBadge = `<span class="nd-badge nd-badge-neutral" title="Viewed${staff}">✓ Initial OTP Viewed</span>`;
+          } else if (authStatus === 'REQUESTED') {
+            otpBadge = `<span class="nd-badge nd-badge-warning" style="cursor: pointer;">⏳ Access Requested</span>`;
+          } else if (authStatus === 'APPROVED') {
+            otpBadge = `<span class="nd-badge nd-badge-success">✓ Access Approved</span>`;
+          } else if (authStatus === 'CONSUMED') {
+            otpBadge = `<span class="nd-badge nd-badge-neutral">✓ OTP Consumed</span>`;
+          } else if (authStatus === 'DENIED') {
+            otpBadge = `<span class="nd-badge nd-badge-danger">Denied</span>`;
+          } else if (authStatus === 'REVOKED') {
+            otpBadge = `<span class="nd-badge nd-badge-neutral">Revoked</span>`;
+          } else {
+            otpBadge = `<span class="nd-badge nd-badge-info">OTP Protected</span>`;
+          }
+        }
+
+        const dateStr = p.createdAt ? new Date(p.createdAt).toLocaleDateString('en-IN') : 'Today';
+
+        return `
+          <tr>
+            <td class="nd-mono" style="font-weight: 700;">${p.trackingNumber || `NX-${p.id}`}</td>
+            <td>
+              <strong>${p.courierPartner || 'Courier'}</strong>
+              <div style="font-size: 0.82rem; color: var(--nd-color-deep-olive);">${p.itemDescription || 'Delivery Package'}</div>
+              ${p.deliveryInstructions ? `<div style="font-size: 0.78rem; color: #6B7280; font-style: italic;">Note: ${p.deliveryInstructions}</div>` : ''}
+            </td>
+            <td>${otpBadge}</td>
+            <td class="nd-mono">${dateStr}</td>
+            <td>
+              <span class="nd-badge ${p.status === 'DELIVERED_TO_DOORSTEP' ? 'nd-badge-success' : (p.status === 'RECEIVED_AT_RECEPTION' ? 'nd-badge-info' : 'nd-badge-warning')}">
+                ${p.status ? p.status.replace(/_/g, ' ') : 'EXPECTED'}
+              </span>
+            </td>
+            <td>
+              <a href="parcel-details.html?id=${p.id}" class="nd-btn nd-btn-outline nd-btn-sm">
+                Details <span class="nd-arrow">↗</span>
+              </a>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // Expose actions to window for button onclick
+    window.approveAuth = async function(parcelId, authId) {
+      try {
+        await NexDropAPI.otpAuthorization.approve(parcelId, authId);
+        await loadData();
+      } catch (err) {
+        alert('Could not approve request: ' + err.message);
+      }
+    };
+
+    window.denyAuth = async function(parcelId, authId) {
+      try {
+        await NexDropAPI.otpAuthorization.deny(parcelId, authId);
+        await loadData();
+      } catch (err) {
+        alert('Could not deny request: ' + err.message);
+      }
+    };
+
+    window.revokeAuth = async function(parcelId, authId) {
+      if (!confirm('Are you sure you want to revoke front desk OTP access for this parcel?')) return;
+      try {
+        await NexDropAPI.otpAuthorization.revoke(parcelId, authId);
+        await loadData();
+      } catch (err) {
+        alert('Could not revoke access: ' + err.message);
+      }
+    };
+
+    document.getElementById('searchInput').addEventListener('input', renderTable);
+    document.querySelectorAll('.nd-tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.nd-tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeFilter = btn.dataset.filter;
+        renderTable();
+      });
+    });
+
+    loadData();
+    // Auto-refresh every 8 seconds for responsive approval flow
+    setInterval(loadData, 8000);
+  </script>
+</body>
+</html>

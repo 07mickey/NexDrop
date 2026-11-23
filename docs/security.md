@@ -103,8 +103,14 @@ To prevent concurrent double-booking and invalid slot consumption:
     ```
 - **Anti-Bypass Lockout Rule**:
   - If an active OTP is locked due to 3 failed attempts (`status = 'LOCKED'`), resident self-service regeneration is prohibited. Resetting a locked OTP requires supervisor authorization recorded in audit logs.
-- **Terminal States**:
+- **Terminal States & Expiration Policy**:
   - Once an OTP transitions to `VERIFIED`, `EXPIRED`, `LOCKED`, or `SUPERSEDED`, it permanently loses its active status (`active_booking_id = NULL`) and cannot revert to `ACTIVE`.
+  - **Expiration Resolution Policy**:
+    - **Rule A (Future Slot)**: `expires_at = slot.slotDate + slot.endTime` when the slot window is in the future.
+    - **Rule B (Past Slot / Grace Period)**: `expires_at = NOW() + 2 hours` when the slot has elapsed (approved grace period for delayed runs).
+    - **Rule C (Slotless Booking)**: `expires_at = NOW() + 24 hours` for self-pickup bookings with no slot.
+    - **Rule D (Explicit Expiry)**: Preserves explicitly requested expiry if passed by authorized internal callers.
+  - Rejection with HTTP 410 Gone occurs if `expires_at < NOW()`. Terminal bookings (`CANCELLED`, `COMPLETED`, `FAILED`) reject OTP generation.
 - **Generation & Hashing**:
   - 6-digit numeric passcode generated via cryptographically secure `SecureRandom`.
   - Stored strictly as a salted cryptographic hash (BCrypt) in `handover_otps(otp_hash)`.

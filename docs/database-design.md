@@ -511,6 +511,11 @@ To support regeneration while preserving full historical attempt counters and ve
 | 1. Initial Issuance (Upon Booking Confirmation):                                                                                        |
 |    - Server generates 6-digit code via SecureRandom.                                                                                    |
 |    - Computes BCrypt hash.                                                                                                              |
+|    - Computes `expires_at` via 4-part rule:                                                                                             |
+|        * Future slot: `expires_at = slot.date + slot.endTime`                                                                           |
+|        * Past/elapsed slot: `expires_at = NOW() + 2 hours` (approved grace period for delayed runs)                                     |
+|        * Slotless booking: `expires_at = NOW() + 24 hours`                                                                              |
+|        * Explicit expiry: honors caller-requested timestamp                                                                             |
 |    - INSERT INTO handover_otps: `active_booking_id = booking_id`, `status = 'ACTIVE'`, `attempts_count = 0`.                         |
 |                                                                                                                                         |
 | 2. Verification Attempt (At Doorstep or Reception Desk):                                                                                |

@@ -9,10 +9,16 @@ spring:
     hibernate:
       ddl-auto: create-drop
     show-sql: false
+  # Flyway is explicitly disabled in the H2 test profile.
+  # H2 in-memory DB uses Hibernate ddl-auto (create-drop) for fast isolated unit/slice tests.
+  # Production Flyway migrations contain MySQL 8.4-specific SQL (InnoDB engine, utf8mb4 collation, constraints)
+  # which H2 cannot reliably validate. True migration validation is conducted against real MySQL in dedicated tests.
+  flyway:
+    enabled: false
 
 nexdrop:
   security:
-    otp-master-key: 0123456789abcdef0123456789abcdef
+    otp-master-key: hex:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
     jwt-secret: dGhpcy1pcy1hLXNlY3VyZS1zYW1wbGUtand0LXNlY3JldC1rZXktd2l0aC0yNTYtYml0cyE=
   storage:
     photo-dir: /tmp/nexdrop-test-photos

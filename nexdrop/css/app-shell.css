@@ -1,0 +1,359 @@
+/* ============================================================================
+   NEXDROP APP SHELL — PDF BLUEPRINT ALIGNED (Pages 3, 4, 5, 6)
+   Implements the exact top bar, sidebar, and workspace layout from Untitled.pdf
+   ============================================================================ */
+
+.nd-app-layout {
+  display: flex;
+  min-height: 100vh;
+  background-color: var(--nd-bg-canvas);
+  color: var(--nd-text-primary);
+  font-family: var(--nd-font-sans);
+}
+
+/* ==========================================
+   TOP BAR (PDF Header Bar)
+   ========================================== */
+.nd-topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 64px;
+  background: var(--nd-color-deep-olive);
+  color: var(--nd-color-cream);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--nd-space-6);
+  z-index: 1000;
+  border-bottom: 1px solid rgba(229, 221, 201, 0.15);
+}
+
+.nd-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: var(--nd-space-4);
+}
+
+.nd-brand-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--nd-color-cream);
+  text-decoration: none;
+  font-family: var(--nd-font-display);
+  font-weight: 800;
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
+}
+
+.nd-brand-link::before {
+  content: '';
+  display: inline-block;
+  width: 30px;
+  height: 32px;
+  background: url('../assets/images/nexdrop-logo-icon-light.png') no-repeat center center / contain;
+  flex-shrink: 0;
+}
+
+.nd-brand-dot {
+  display: none;
+}
+
+.nd-topbar-divider {
+  width: 1px;
+  height: 20px;
+  background: rgba(229, 221, 201, 0.25);
+}
+
+.nd-community-badge {
+  display: flex;
+  flex-direction: column;
+}
+
+.nd-community-name {
+  font-weight: 600;
+  font-size: 0.875rem;
+  color: var(--nd-color-cream);
+}
+
+.nd-community-subtext {
+  font-size: 0.72rem;
+  color: var(--nd-color-sage-olive);
+  letter-spacing: 0.02em;
+}
+
+.nd-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: var(--nd-space-4);
+}
+
+.nd-date-display {
+  font-family: var(--nd-font-mono);
+  font-size: 0.75rem;
+  color: var(--nd-color-soft-sand);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.nd-role-pill-badge {
+  background: rgba(245, 240, 229, 0.15);
+  color: var(--nd-color-cream);
+  border: 1px solid rgba(229, 221, 201, 0.3);
+  font-family: var(--nd-font-mono);
+  font-weight: 600;
+  font-size: 0.8rem;
+  padding: 4px 12px;
+  border-radius: var(--nd-radius-full);
+  letter-spacing: 0.05em;
+}
+
+/* ==========================================
+   SIDEBAR (PDF Architectural Sidebar)
+   ========================================== */
+.nd-sidebar {
+  width: 260px;
+  background: var(--nd-color-deep-olive);
+  color: var(--nd-color-cream);
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  top: 64px;
+  bottom: 0;
+  left: 0;
+  padding: var(--nd-space-6) var(--nd-space-4);
+  z-index: 900;
+  overflow-y: auto;
+  border-right: 1px solid rgba(229, 221, 201, 0.12);
+}
+
+.nd-sidebar-header {
+  margin-bottom: var(--nd-space-6);
+  padding: 0 var(--nd-space-2);
+}
+
+.nd-sidebar-property {
+  font-family: var(--nd-font-display);
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--nd-color-cream);
+  letter-spacing: -0.01em;
+}
+
+.nd-sidebar-property-sub {
+  font-size: 0.8rem;
+  color: var(--nd-color-sage-olive);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.nd-nav-group-label {
+  font-family: var(--nd-font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--nd-color-sage-olive);
+  padding: 0 var(--nd-space-2);
+  margin-bottom: var(--nd-space-3);
+}
+
+.nd-sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nd-space-1);
+  flex: 1;
+}
+
+.nd-nav-item {
+  display: flex;
+  align-items: center;
+  gap: var(--nd-space-3);
+  padding: 10px 14px;
+  border-radius: var(--nd-radius-md);
+  color: var(--nd-color-soft-sand);
+  text-decoration: none;
+  font-size: 0.9rem;
+  font-weight: 500;
+  transition: var(--nd-transition);
+}
+
+.nd-nav-item:hover {
+  background: rgba(245, 240, 229, 0.08);
+  color: var(--nd-color-cream);
+  transform: translateX(2px);
+}
+
+.nd-nav-item.active {
+  background: var(--nd-color-olive-green);
+  color: #FFFFFF;
+  font-weight: 600;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+}
+
+.nd-nav-badge {
+  margin-left: auto;
+  background: rgba(0, 0, 0, 0.25);
+  padding: 2px 8px;
+  border-radius: var(--nd-radius-full);
+  font-family: var(--nd-font-mono);
+  font-size: 0.72rem;
+}
+
+/* Sidebar Footer / Role Switcher & User Profile */
+.nd-sidebar-footer {
+  margin-top: auto;
+  padding-top: var(--nd-space-4);
+  border-top: 1px solid rgba(229, 221, 201, 0.15);
+  display: flex;
+  flex-direction: column;
+  gap: var(--nd-space-3);
+}
+
+.nd-switch-role-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  background: rgba(163, 167, 122, 0.18);
+  border: 1px solid rgba(163, 167, 122, 0.35);
+  color: var(--nd-color-cream);
+  padding: 8px 14px;
+  border-radius: var(--nd-radius-md);
+  font-size: 0.82rem;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition: var(--nd-transition);
+}
+
+.nd-switch-role-btn:hover {
+  background: var(--nd-color-olive-green);
+  color: #FFFFFF;
+}
+
+.nd-user-card {
+  display: flex;
+  align-items: center;
+  gap: var(--nd-space-3);
+  padding: var(--nd-space-2);
+}
+
+.nd-user-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--nd-radius-full);
+  background: var(--nd-color-olive-green);
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--nd-font-mono);
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.nd-user-info {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  flex: 1;
+}
+
+.nd-user-name {
+  font-weight: 600;
+  font-size: 0.82rem;
+  color: var(--nd-color-cream);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nd-user-role-label {
+  font-size: 0.72rem;
+  color: var(--nd-color-sage-olive);
+}
+
+.nd-logout-btn {
+  background: transparent;
+  border: none;
+  color: var(--nd-color-sage-olive);
+  cursor: pointer;
+  padding: 6px;
+  border-radius: var(--nd-radius-sm);
+  transition: var(--nd-transition);
+}
+
+.nd-logout-btn:hover {
+  color: #FFFFFF;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* ==========================================
+   MAIN WORKSPACE CANVAS
+   ========================================== */
+.nd-main-wrapper {
+  margin-left: 260px;
+  margin-top: 64px;
+  flex: 1;
+  padding: var(--nd-space-8) var(--nd-space-10);
+  background-color: var(--nd-bg-canvas);
+  max-width: 1440px;
+}
+
+.nd-workspace-header {
+  margin-bottom: var(--nd-space-8);
+}
+
+.nd-workspace-category {
+  font-family: var(--nd-font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--nd-color-deep-olive);
+  font-weight: 600;
+  margin-bottom: var(--nd-space-2);
+  display: flex;
+  align-items: center;
+  gap: var(--nd-space-2);
+}
+
+.nd-workspace-title {
+  font-family: var(--nd-font-display);
+  font-size: 2.25rem;
+  font-weight: 700;
+  color: var(--nd-color-charcoal);
+  letter-spacing: -0.02em;
+  margin-bottom: var(--nd-space-1);
+}
+
+.nd-workspace-subtitle {
+  font-size: 0.95rem;
+  color: var(--nd-color-deep-olive);
+  font-weight: 500;
+}
+
+/* 2-Column PDF Workspace Grid (Left main + Right supporting) */
+.nd-workspace-grid {
+  display: grid;
+  grid-template-columns: 1fr 380px;
+  gap: var(--nd-space-8);
+  align-items: start;
+}
+
+@media (max-width: 1100px) {
+  .nd-workspace-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .nd-sidebar {
+    display: none;
+  }
+  .nd-main-wrapper {
+    margin-left: 0;
+    padding: var(--nd-space-4);
+  }
+}

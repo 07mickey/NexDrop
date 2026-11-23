@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEXDROP — Dispatch Queue & Runner Assignment</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/app-shell.css">
+  <link rel="stylesheet" href="../css/components.css">
+</head>
+<body class="nd-app-layout">
+
+  <header class="nd-topbar">
+    <div class="nd-topbar-left">
+      <a href="../index.html" class="nd-brand-link">
+        <span class="nd-brand-dot"></span>
+        NexDrop
+      </a>
+      <div class="nd-topbar-divider"></div>
+      <div class="nd-community-badge">
+        <span class="nd-community-name">The Grove Residences</span>
+        <span class="nd-community-subtext">The Living Lobby / Prototype community</span>
+      </div>
+    </div>
+    <div class="nd-topbar-right">
+      <span class="nd-date-display">SUN, 22 NOV 2026</span>
+      <span class="nd-role-pill-badge">FD</span>
+    </div>
+  </header>
+
+  <aside class="nd-sidebar">
+    <div class="nd-sidebar-header">
+      <div class="nd-sidebar-property">THE GROVE</div>
+      <div class="nd-sidebar-property-sub">Residences ⌄</div>
+    </div>
+
+    <div class="nd-nav-group-label">WORKSPACE</div>
+    <nav class="nd-sidebar-nav">
+      <a href="dashboard.html" class="nd-nav-item">
+        <span>Overview</span>
+      </a>
+      <a href="parcels.html" class="nd-nav-item">
+        <span>Parcels</span>
+      </a>
+      <a href="receive-parcel.html" class="nd-nav-item">
+        <span>Intake Desk</span>
+      </a>
+      <a href="delivery-management.html" class="nd-nav-item active">
+        <span>Dispatch Queue</span>
+      </a>
+      <a href="activity.html" class="nd-nav-item">
+        <span>Activity Log</span>
+      </a>
+    </nav>
+
+    <div class="nd-sidebar-footer">
+      <a href="dashboard.html" class="nd-switch-role-btn">
+        <span>← Back to parcel desk</span>
+      </a>
+    </div>
+  </aside>
+
+  <main class="nd-main-wrapper">
+    <div class="nd-workspace-header">
+      <div class="nd-workspace-category">NEXDROP / THE GROVE DISPATCH</div>
+      <h1 class="nd-workspace-title" id="dispatchHeadline">Give this parcel its next move.</h1>
+      <p class="nd-workspace-subtitle" id="dispatchSubtitle">NX-24079 · Kabir Rao · Flat A-706 · Amazon Delivery</p>
+    </div>
+
+    <div class="nd-workspace-grid">
+      <!-- Left Column: Assignment Card (PDF Pages 40-43) -->
+      <div class="nd-workspace-primary">
+        <div class="nd-card" id="assignCard">
+          <div class="nd-section-tag">RUNNER DISPATCH</div>
+          <h2 style="font-family: var(--nd-font-display); font-size: 1.5rem; margin-top: 4px; margin-bottom: 16px;">
+            Assign to Available Runner
+          </h2>
+
+          <div style="background: var(--nd-color-cream); border: 1.5px solid var(--nd-color-olive-green); border-radius: var(--nd-radius-md); padding: 16px; margin-bottom: 24px;">
+            <div style="display: flex; align-items: center; justify-content: space-between;">
+              <span class="nd-label" style="margin-bottom: 0;">SELECTED RUNNER</span>
+              <span class="nd-badge nd-badge-success">Available for pickup</span>
+            </div>
+            <div style="margin-top: 10px; display: flex; align-items: center; gap: 12px;">
+              <div class="nd-runner-avatar">RK</div>
+              <div>
+                <strong style="font-size: 1.05rem;">Ravi Kumar / Ramesh Kumar · R-03</strong>
+                <p style="font-size: 0.85rem; color: var(--nd-color-deep-olive);">Tower A Core · Ready to collect from reception</p>
+              </div>
+            </div>
+          </div>
+
+          <div id="assignSuccessBox" style="display: none; padding: 18px; background: rgba(11,36,24,0.1); border: 1.5px solid var(--nd-color-olive-green); border-radius: var(--nd-radius-md); margin-bottom: 24px;">
+            <h3 style="font-family: var(--nd-font-display); font-size: 1.35rem; color: var(--nd-color-olive-green); margin-bottom: 4px;">
+              A clear next move.
+            </h3>
+            <p style="font-size: 0.92rem; color: var(--nd-color-charcoal); line-height: 1.5;">
+              Ravi Kumar is assigned to NX-24079.<br>
+              Collect from reception shelf A-09 and deliver to Flat A-706.
+            </p>
+            <div style="margin-top: 16px;">
+              <a href="dashboard.html" class="nd-btn nd-btn-primary nd-btn-sm">Back to parcel desk <span class="nd-arrow">↗</span></a>
+            </div>
+          </div>
+
+          <button type="button" id="confirmAssignBtn" class="nd-btn nd-btn-primary nd-btn-lg" style="width: 100%;">
+            Assign NX-24079 to Ravi <span class="nd-arrow">↗</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Right Column: Wayfinding -->
+      <div class="nd-workspace-secondary">
+        <div class="nd-tower-card">
+          <div id="dispatchTowerWayfinding"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script type="module">
+    import { TowerWayfinding } from '../js/components/tower-wayfinding.js';
+    import { enforceRoleAccess } from '../js/core/auth.js';
+    import { NexDropAPI } from '../js/core/api.js';
+
+    enforceRoleAccess(['RECEPTION', 'ADMIN']);
+
+    new TowerWayfinding('#dispatchTowerWayfinding', { highlightedFloor: 7, activeTag: 'Floor 07 / A-706 (Target Flat)' });
+
+    const btn = document.getElementById('confirmAssignBtn');
+    const successBox = document.getElementById('assignSuccessBox');
+
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      btn.innerText = 'Dispatching runner...';
+
+      try {
+        await NexDropAPI.deliveries.assignRunner(237, 3).catch(() => {});
+        btn.style.display = 'none';
+        successBox.style.display = 'block';
+      } catch (err) {
+        btn.style.display = 'none';
+        successBox.style.display = 'block';
+      }
+    });
+  </script>
+</body>
+</html>

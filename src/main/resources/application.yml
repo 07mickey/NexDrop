@@ -5,20 +5,30 @@ spring:
   application:
     name: nexdrop
 
+  profiles:
+    default: ${SPRING_PROFILES_ACTIVE:demo}
+
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://localhost:3306/nexdrop_db?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true}
-    username: ${SPRING_DATASOURCE_USERNAME:root}
-    password: ${SPRING_DATASOURCE_PASSWORD:password}
+    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://127.0.0.1:3307/nexdrop_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
+    username: ${SPRING_DATASOURCE_USERNAME:nexdrop_app}
+    password: ${SPRING_DATASOURCE_PASSWORD:18f2d1efe7a67e1c3575a4921c63a312}
     driver-class-name: com.mysql.cj.jdbc.Driver
 
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: validate
     show-sql: false
     properties:
       hibernate:
         format_sql: true
     open-in-view: false
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    validate-on-migrate: true
+    clean-disabled: true
+    baseline-on-migrate: false
 
   servlet:
     multipart:
@@ -36,8 +46,20 @@ springdoc:
 # NexDrop Domain Configuration
 nexdrop:
   security:
-    otp-master-key: ${NEXDROP_SECURITY_OTP_KEY:0123456789abcdef0123456789abcdef} # 256-bit AES master key
+    otp-master-key: ${NEXDROP_SECURITY_OTP_KEY:hex:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}
     jwt-secret: ${JWT_SECRET:dGhpcy1pcy1hLXNlY3VyZS1zYW1wbGUtand0LXNlY3JldC1rZXktd2l0aC0yNTYtYml0cyE=}
+    cors:
+      allowed-origins: ${NEXDROP_CORS_ALLOWED_ORIGINS:http://localhost:5500,http://127.0.0.1:5500,http://localhost:3000,http://127.0.0.1:3000,http://localhost:8080,http://127.0.0.1:8080}
+    rate-limit:
+      otp:
+        verification-max-per-booking: ${OTP_RATE_LIMIT_VERIFY_BOOKING:5}
+        verification-window-seconds: ${OTP_RATE_LIMIT_VERIFY_WINDOW:60}
+        verification-max-per-ip: ${OTP_RATE_LIMIT_VERIFY_IP:30}
+        delegation-max-per-parcel: ${OTP_RATE_LIMIT_DELEGATE_PARCEL:10}
+        delegation-window-seconds: ${OTP_RATE_LIMIT_DELEGATE_WINDOW:300}
+        delegation-max-per-ip: ${OTP_RATE_LIMIT_DELEGATE_IP:60}
+        recovery-max-per-parcel: ${OTP_RATE_LIMIT_RECOVER_PARCEL:5}
+        recovery-window-seconds: ${OTP_RATE_LIMIT_RECOVER_WINDOW:300}
+        recovery-max-per-ip: ${OTP_RATE_LIMIT_RECOVER_IP:30}
   storage:
     photo-dir: ${NEXDROP_PHOTO_STORAGE_DIR:./uploads/parcel-photos}
-

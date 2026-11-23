@@ -1,0 +1,41 @@
+<svg viewBox="0 0 340 70" width="340" height="70" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Isometric 4-box mark -->
+  <g transform="translate(5, -15) scale(0.38)">
+    <path d="M120 40 L155 58 L120 76 L85 58 Z" fill="#ffffff" stroke="#334155" stroke-width="3.5" />
+    <path d="M102.5 49 L114 55 L137.5 43 L126 37 Z" fill="#2563EB" />
+    <path d="M85 58 L120 76 L120 108 L85 90 Z" fill="#f1f5f9" stroke="#334155" stroke-width="3.5" />
+    <path d="M120 76 L155 58 L155 90 L120 108 Z" fill="#e2e8f0" stroke="#334155" stroke-width="3.5" />
+
+    <path d="M80 78 L115 96 L80 114 L45 96 Z" fill="#ffffff" stroke="#334155" stroke-width="3.5" />
+    <path d="M62.5 87 L74 93 L97.5 81 L86 75 Z" fill="#2563EB" />
+    <path d="M45 96 L80 114 L80 142 L45 124 Z" fill="#f1f5f9" stroke="#334155" stroke-width="3.5" />
+    <path d="M80 114 L115 96 L115 124 L80 142 Z" fill="#e2e8f0" stroke="#334155" stroke-width="3.5" />
+
+    <path d="M160 82 L192 98 L160 114 L128 98 Z" fill="#ffffff" stroke="#334155" stroke-width="3.5" />
+    <path d="M144 90 L154 95 L176 84 L166 79 Z" fill="#2563EB" />
+    <path d="M128 98 L160 114 L160 138 L128 122 Z" fill="#f1f5f9" stroke="#334155" stroke-width="3.5" />
+    <path d="M160 114 L192 98 L192 122 L160 138 Z" fill="#e2e8f0" stroke="#334155" stroke-width="3.5" />
+
+    <path d="M120 102 L145 115 L120 128 L95 115 Z" fill="#ffffff" stroke="#334155" stroke-width="3.5" />
+    <path d="M107.5 108.5 L116 113 L132.5 104.5 L124 100 Z" fill="#2563EB" />
+    <path d="M95 115 L120 128 L120 150 L95 137 Z" fill="#f1f5f9" stroke="#334155" stroke-width="3.5" />
+    <path d="M120 128 L145 115 L145 137 L120 150 Z" fill="#e2e8f0" stroke="#334155" stroke-width="3.5" />
+
+    <g stroke="#475569" stroke-width="3" stroke-linecap="round">
+      <path d="M48 126 L68 136 L68 178" /><polyline points="62,170 68,180 74,170" fill="none" />
+      <path d="M102 141 L95 145 L95 204" /><polyline points="89,196 95,206 101,196" fill="none" />
+      <path d="M138 141 L145 145 L145 204" /><polyline points="139,196 145,206 151,196" fill="none" />
+      <path d="M188 124 L175 131 L175 174" /><polyline points="169,166 175,176 181,166" fill="none" />
+    </g>
+  </g>
+
+  <!-- Typography -->
+  <text x="96" y="38" font-family="'Space Grotesk', system-ui, sans-serif" font-weight="700" font-size="28" fill="#0F172A">
+    Nex<tspan fill="#0D9488">Drop</tspan>
+  </text>
+  <circle cx="218" cy="30" r="3.5" fill="#0D9488" />
+  <text x="97" y="55" font-family="'Inter', system-ui, sans-serif" font-weight="600" font-size="10" fill="#64748B" letter-spacing="1.5">
+    SMART APARTMENT DELIVERY
+  </text>
+</svg>
+

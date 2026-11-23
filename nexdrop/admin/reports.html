@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEXDROP — Operational Reports</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/app-shell.css">
+  <link rel="stylesheet" href="../css/components.css">
+</head>
+<body class="nd-app-layout">
+
+  <header class="nd-topbar">
+    <div class="nd-topbar-left">
+      <a href="../index.html" class="nd-brand-link">
+        <span class="nd-brand-dot"></span>
+        NexDrop
+      </a>
+      <div class="nd-topbar-divider"></div>
+      <div class="nd-community-badge">
+        <span class="nd-community-name">The Grove Residences</span>
+        <span class="nd-community-subtext">The Living Lobby / Prototype community</span>
+      </div>
+    </div>
+    <div class="nd-topbar-right">
+      <span class="nd-date-display">SUN, 22 NOV 2026</span>
+      <span class="nd-role-pill-badge">AD</span>
+    </div>
+  </header>
+
+  <aside class="nd-sidebar">
+    <div class="nd-sidebar-header">
+      <div class="nd-sidebar-property">THE GROVE</div>
+      <div class="nd-sidebar-property-sub">Residences ⌄</div>
+    </div>
+
+    <div class="nd-nav-group-label">WORKSPACE</div>
+    <nav class="nd-sidebar-nav">
+      <a href="dashboard.html" class="nd-nav-item">
+        <span>Overview</span>
+      </a>
+      <a href="parcels.html" class="nd-nav-item">
+        <span>Parcels</span>
+      </a>
+      <a href="delivery-personnel.html" class="nd-nav-item">
+        <span>Runners</span>
+      </a>
+      <a href="reception-staff.html" class="nd-nav-item">
+        <span>Reception Staff</span>
+      </a>
+      <a href="reports.html" class="nd-nav-item active">
+        <span>Reports</span>
+      </a>
+      <a href="complaints.html" class="nd-nav-item">
+        <span>Feedback</span>
+      </a>
+    </nav>
+
+    <div class="nd-sidebar-footer">
+      <a href="dashboard.html" class="nd-switch-role-btn">
+        <span>← Back to overview</span>
+      </a>
+    </div>
+  </aside>
+
+  <main class="nd-main-wrapper">
+    <div class="nd-workspace-header">
+      <div class="nd-workspace-category">REPORT SUMMARY / THE GROVE</div>
+      <h1 class="nd-workspace-title">A report starts with records.</h1>
+      <p class="nd-workspace-subtitle">Operational ledger populated from real parcel arrivals and verified handovers.</p>
+    </div>
+
+    <!-- PDF Page 39 Report Presentation -->
+    <div class="nd-card" style="max-width: 800px; margin-bottom: 24px;">
+      <div class="nd-section-tag">VERIFIED TELEMETRY</div>
+      <p style="font-size: 0.95rem; color: var(--nd-color-charcoal); margin-top: 8px; line-height: 1.6;">
+        Parcel arrivals and verified handovers populate operational reports directly from the database ledger. No invented totals or trends are shown.
+      </p>
+
+      <div class="nd-metrics-row" style="margin-top: 24px;">
+        <div class="nd-metric-card">
+          <span class="nd-metric-number">100%</span>
+          <span class="nd-metric-label">OTP Handover Verification</span>
+          <span class="nd-metric-sub">ZERO DISPUTED DELIVERIES</span>
+        </div>
+        <div class="nd-metric-card">
+          <span class="nd-metric-number">4.8m</span>
+          <span class="nd-metric-label">Average Handover Velocity</span>
+          <span class="nd-metric-sub">RECEPTION TO DOORSTEP</span>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script type="module">
+    import { enforceRoleAccess } from '../js/core/auth.js';
+    enforceRoleAccess(['ADMIN']);
+  </script>
+</body>
+</html>

@@ -1,0 +1,528 @@
+/**
+ * ============================================================================
+ * NEXDROP CORE — CENTRALIZED API CLIENT
+ * Connects directly to Spring Boot REST endpoints at /api/v1
+ * Handles Bearer JWT injection, ProblemDetail (RFC 7807) error parsing, and 401 handling.
+ * ============================================================================
+ */
+
+// Automatically resolve API URL: if on dev proxy (e.g. port 5555) or remote host, use same-origin proxy
+export const API_CONFIG = {
+  BASE_URL: (typeof window !== 'undefined' && window.location.port !== '8080')
+    ? `${window.location.origin}/api/v1`
+    : 'http://localhost:8080/api/v1',
+  DEFAULT_SOCIETY_ID: 1,
+};
+
+export const STORAGE_KEYS = {
+  TOKEN: 'nexdrop_access_token',
+  USER: 'nexdrop_user_profile',
+};
+
+/**
+ * Universal fetch wrapper for NexDrop API
+ */
+export async function apiRequest(endpoint, options = {}) {
+  const url = `${API_CONFIG.BASE_URL}${endpoint}`;
+  const token = localStorage.getItem(STORAGE_KEYS.TOKEN) || sessionStorage.getItem(STORAGE_KEYS.TOKEN);
+
+  const headers = {
+    'Content-Type': 'application/json',
+    'Accept': 'application/json',
+    ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
+    ...(options.headers || {}),
+  };
+
+  const config = {
+    ...options,
+    headers,
+  };
+
+  try {
+    const response = await fetch(url, config);
+
+    // 401 Unauthorized: Session expired or invalid credentials
+    if (response.status === 401) {
+      console.warn('Session expired or unauthorized request to:', endpoint);
+      const isLoginOrLanding = window.location.pathname.endsWith('login.html') ||
+                               window.location.pathname.endsWith('index.html') ||
+                               window.location.pathname === '/' ||
+                               window.location.pathname === '/nexdrop/';
+      if (!isLoginOrLanding) {
+        localStorage.removeItem(STORAGE_KEYS.TOKEN);
+        localStorage.removeItem(STORAGE_KEYS.USER);
+        sessionStorage.removeItem(STORAGE_KEYS.TOKEN);
+        sessionStorage.removeItem(STORAGE_KEYS.USER);
+        const base = window.location.pathname.includes('/nexdrop/') ? '/nexdrop/' : '/';
+        window.location.href = `${base}login.html?session_expired=true`;
+      }
+      const errData = await response.json().catch(() => ({ message: 'Authentication required' }));
+      throw new Error(errData.detail || errData.message || 'Authentication required');
+    }
+
+    // 403 Forbidden: Access Denied
+    if (response.status === 403) {
+      const errData = await response.json().catch(() => ({ message: 'Access denied: Insufficient permissions' }));
+      throw new Error(errData.detail || errData.message || 'Access denied');
+    }
+
+    // Handle 204 No Content
+    if (response.status === 204) {
+      return null;
+    }
+
+    // Other HTTP Error responses (RFC 7807 ProblemDetail or Spring Boot default error)
+    if (!response.ok) {
+      const errData = await response.json().catch(() => null);
+      let errorMsg = `Request failed (HTTP ${response.status})`;
+      if (errData) {
+        if (errData.detail) {
+          errorMsg = errData.detail;
+        } else if (errData.validationErrors && Array.isArray(errData.validationErrors)) {
+          errorMsg = errData.validationErrors.join(', ');
+        } else if (errData.message) {
+          errorMsg = errData.message;
+        } else if (errData.error) {
+          errorMsg = errData.error;
+        }
+      }
+      throw new Error(errorMsg);
+    }
+
+    return await response.json();
+  } catch (error) {
+    if (error.name === 'TypeError' && error.message.includes('fetch')) {
+      console.error(`Network error connecting to backend: ${url}`);
+      throw new Error('Unable to reach backend server at http://localhost:8080. Please ensure Spring Boot is running.');
+    }
+    throw error;
+  }
+}
+
+/**
+ * NexDrop Domain API Client
+ */
+export const NexDropAPI = {
+  // Authentication & Profile
+  auth: {
+    async login(arg1, arg2, arg3) {
+      let phoneNumber, password, societyId;
+      if (typeof arg1 === 'object' && arg1 !== null) {
+        phoneNumber = arg1.phoneNumber || arg1.phone;
+        password = arg1.password;
+        societyId = arg1.societyId || null;
+      } else {
+        phoneNumber = arg1;
+        password = arg2;
+        societyId = arg3 || null;
+      }
+      const payload = { phoneNumber, password };
+      if (societyId) {
+        payload.societyId = Number(societyId);
+      }
+      const response = await apiRequest('/auth/login', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+
+      if (response && response.accessToken) {
+        sessionStorage.setItem(STORAGE_KEYS.TOKEN, response.accessToken);
+        sessionStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(response.user));
+        localStorage.setItem(STORAGE_KEYS.TOKEN, response.accessToken);
+        localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(response.user));
+        // Provide convenient aliases
+        response.token = response.accessToken;
+        response.role = response.user?.role;
+      }
+      return response;
+    },
+
+    async getProfile() {
+      const user = await apiRequest('/auth/me');
+      if (user) {
+        sessionStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(user));
+        localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(user));
+      }
+      return user;
+    },
+
+    logout() {
+      sessionStorage.removeItem(STORAGE_KEYS.TOKEN);
+      sessionStorage.removeItem(STORAGE_KEYS.USER);
+      localStorage.removeItem(STORAGE_KEYS.TOKEN);
+      localStorage.removeItem(STORAGE_KEYS.USER);
+      const base = window.location.pathname.includes('/nexdrop/') ? '/nexdrop/' : '/';
+      window.location.href = `${base}login.html`;
+    },
+
+    getCurrentUser() {
+      try {
+        const stored = sessionStorage.getItem(STORAGE_KEYS.USER) || localStorage.getItem(STORAGE_KEYS.USER);
+        return stored ? JSON.parse(stored) : null;
+      } catch (e) {
+        return null;
+      }
+    },
+
+    isAuthenticated() {
+      const token = sessionStorage.getItem(STORAGE_KEYS.TOKEN) || localStorage.getItem(STORAGE_KEYS.TOKEN);
+      return !!token;
+    }
+  },
+
+  // Society Directory
+  directory: {
+    async listResidents(societyId, query = null) {
+      let q = `/society/residents?societyId=${societyId}`;
+      if (query) q += `&query=${encodeURIComponent(query)}`;
+      return await apiRequest(q);
+    },
+
+    async listUnits(societyId) {
+      return await apiRequest(`/society/units?societyId=${societyId}`);
+    }
+  },
+
+  // Parcel Operations
+  parcels: {
+    async listResidentParcels(societyId, residentId, status = null) {
+      let q = `/parcels/resident?societyId=${societyId}&residentId=${residentId}`;
+      if (status) q += `&status=${status}`;
+      return await apiRequest(q);
+    },
+
+    async listSocietyParcels(societyId, staffId, status = null, unitId = null, tracking = null) {
+      let q = `/parcels/society?societyId=${societyId}&staffId=${staffId}`;
+      if (status) q += `&status=${status}`;
+      if (unitId) q += `&unitId=${unitId}`;
+      if (tracking) q += `&trackingNumber=${encodeURIComponent(tracking)}`;
+      return await apiRequest(q);
+    },
+
+    async getParcelDetails(parcelId, societyId = 1) {
+      return await apiRequest(`/parcels/${parcelId}?societyId=${societyId}`);
+    },
+
+    async getById(parcelId, societyId = null) {
+      const user = NexDropAPI.auth.getCurrentUser();
+      const sId = societyId || user?.societyId || 1;
+      return await this.getParcelDetails(parcelId, sId);
+    },
+
+    async getAll(societyId = null) {
+      const user = NexDropAPI.auth.getCurrentUser();
+      const sId = societyId || user?.societyId || 1;
+      if (user && user.role === 'RESIDENT') {
+        return await this.listResidentParcels(sId, user.id);
+      }
+      const staffId = user?.userId || user?.id || 1;
+      return await this.listSocietyParcels(sId, staffId);
+    },
+
+    async receive(parcelId, payload = {}) {
+      return await this.recordReceptionIntake(parcelId, {
+        holdingLocation: payload.shelfLocation || payload.holdingLocation || 'RACK-B2',
+        ...payload
+      });
+    },
+
+    async getParcelHistory(parcelId, societyId = 1) {
+      return await apiRequest(`/parcels/${parcelId}/history?societyId=${societyId}`);
+    },
+
+    async getHistory(parcelId, societyId = 1) {
+      return await this.getParcelHistory(parcelId, societyId);
+    },
+
+    async preRegisterExpectedParcel(payload) {
+      return await apiRequest('/parcels/expected', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+    },
+
+    async requestParcel(payload) {
+      return await apiRequest('/parcels/request', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+    },
+
+    async registerReceivedParcel(payload) {
+      return await apiRequest('/parcels/intake', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+    },
+
+    async recordReceptionIntake(parcelId, payload) {
+      return await apiRequest(`/parcels/${parcelId}/intake`, {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+    }
+  },
+
+  // Resident-Controlled One-Time Delivery OTP Authorization
+  otpAuthorization: {
+    async requestAccess(parcelId, notes = null) {
+      return await apiRequest(`/parcels/${parcelId}/otp-authorizations/request`, {
+        method: 'POST',
+        body: JSON.stringify({ notes }),
+      });
+    },
+
+    async approve(parcelId, authId, notes = null) {
+      return await apiRequest(`/parcels/${parcelId}/otp-authorizations/${authId}/approve`, {
+        method: 'PATCH',
+        body: JSON.stringify({ notes }),
+      });
+    },
+
+    async deny(parcelId, authId, notes = null) {
+      return await apiRequest(`/parcels/${parcelId}/otp-authorizations/${authId}/deny`, {
+        method: 'PATCH',
+        body: JSON.stringify({ notes }),
+      });
+    },
+
+    async revoke(parcelId, authId) {
+      return await apiRequest(`/parcels/${parcelId}/otp-authorizations/${authId}/revoke`, {
+        method: 'PATCH',
+      });
+    },
+
+    async reveal(parcelId, authId) {
+      return await apiRequest(`/parcels/${parcelId}/otp-authorizations/${authId}/reveal`, {
+        method: 'POST',
+      });
+    },
+
+    async revealInitial(parcelId) {
+      return await apiRequest(`/parcels/${parcelId}/otp-authorizations/initial-reveal`, {
+        method: 'POST',
+      });
+    },
+
+    async listForParcel(parcelId) {
+      return await apiRequest(`/parcels/${parcelId}/otp-authorizations`);
+    },
+
+    async listMyAuthorizations() {
+      return await apiRequest('/residents/me/otp-authorizations');
+    }
+  },
+
+  // Shopping Delivery OTP Delegation (Commercial Couriers: Amazon, Flipkart, Myntra, etc.)
+  delegation: {
+    async delegateCourierOtp(parcelId, payload, societyId = 1) {
+      return await apiRequest(`/parcels/${parcelId}/delegate-courier-otp?societyId=${societyId}`, {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+    },
+
+    async getCourierOtpStatus(parcelId, societyId = 1) {
+      return await apiRequest(`/parcels/${parcelId}/courier-otp-status?societyId=${societyId}`);
+    },
+
+    async recoverCourierOtp(parcelId, societyId = 1, idempotencyKey = null) {
+      const headers = idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {};
+      return await apiRequest(`/parcels/${parcelId}/recover-courier-otp?societyId=${societyId}`, {
+        method: 'POST',
+        headers,
+      });
+    },
+
+    async recover(parcelId, societyId = 1) {
+      return await this.recoverCourierOtp(parcelId, societyId);
+    }
+  },
+
+  // Delivery Booking & Slots
+  bookings: {
+    async listResidentBookings(societyId, residentId) {
+      return await apiRequest(`/delivery-bookings/resident?societyId=${societyId}&residentId=${residentId}`);
+    },
+
+    async listEligibleParcels(societyId, residentId) {
+      return await apiRequest(`/delivery-bookings/eligible-parcels?societyId=${societyId}&residentId=${residentId}`);
+    },
+
+    async listAvailableSlots(societyId, date = null) {
+      let q = `/delivery-slots/available?societyId=${societyId}`;
+      if (date) q += `&date=${date}`;
+      return await apiRequest(q);
+    },
+
+    async createBooking(payload, idempotencyKey = null) {
+      const headers = idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {};
+      return await apiRequest('/delivery-bookings', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(payload),
+      });
+    },
+
+    async getBookingDetails(bookingId, societyId) {
+      return await apiRequest(`/delivery-bookings/${bookingId}?societyId=${societyId}`);
+    },
+
+    async getHandoverOtp(bookingId, societyId, residentId = null) {
+      let q = `/delivery-bookings/${bookingId}/handover-otp?societyId=${societyId}`;
+      if (residentId) q += `&residentId=${residentId}`;
+      return await apiRequest(q);
+    },
+
+    async regenerateHandoverOtp(bookingId, payload) {
+      return await apiRequest(`/delivery-bookings/${bookingId}/handover-otp/regenerate`, {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+    }
+  },
+
+  // Reception Dispatch & Runner Allocation
+  assignments: {
+    async listUnassignedBookings(societyId, staffId) {
+      return await apiRequest(`/delivery-assignments/unassigned?societyId=${societyId}&staffId=${staffId}`);
+    },
+
+    async listEligibleRunners(societyId, staffId) {
+      return await apiRequest(`/delivery-assignments/eligible-runners?societyId=${societyId}&staffId=${staffId}`);
+    },
+
+    async assignRunner(payload, runnerId) {
+      let body = payload;
+      if (typeof payload === 'number') {
+        const user = NexDropAPI.auth.getCurrentUser();
+        body = {
+          bookingId: payload,
+          runnerId: runnerId || 3,
+          societyId: user?.societyId || 1,
+          staffId: user?.userId || user?.id || 488
+        };
+      }
+      return await apiRequest('/delivery-assignments', {
+        method: 'POST',
+        body: JSON.stringify(body),
+      });
+    },
+
+    async getAssignmentDetails(assignmentId, societyId) {
+      return await apiRequest(`/delivery-assignments/${assignmentId}?societyId=${societyId}`);
+    }
+  },
+
+  // Runner Doorstep Execution
+  runner: {
+    async listAssignedDeliveries(societyId, runnerId) {
+      return await apiRequest(`/runner/deliveries?societyId=${societyId}&runnerId=${runnerId}`);
+    },
+
+    async getDeliveryDetails(assignmentId, societyId, runnerId) {
+      return await apiRequest(`/runner/deliveries/${assignmentId}?societyId=${societyId}&runnerId=${runnerId}`);
+    },
+
+    async verifyOtpAndDeliver(payload) {
+      return await apiRequest('/delivery-attempts/verify-otp', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+    },
+
+    async recordFailure(payload) {
+      return await apiRequest('/delivery-attempts/record-failure', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+    }
+  },
+
+  // System Health
+  system: {
+    async checkHealth() {
+      return await apiRequest('/health');
+    }
+  },
+
+  // Special Handling Requests (Phase 3A)
+  specialRequests: {
+    async create(data) {
+      return await apiRequest('/special-requests', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      });
+    },
+
+    async listMyRequests() {
+      return await apiRequest('/special-requests/my');
+    },
+
+    async getDetails(id) {
+      return await apiRequest(`/special-requests/${id}`);
+    },
+
+    async cancel(id, reason) {
+      let q = `/special-requests/${id}/cancel`;
+      if (reason) q += `?reason=${encodeURIComponent(reason)}`;
+      return await apiRequest(q, {
+        method: 'PATCH',
+      });
+    },
+
+    async listReceptionInbox(status = null) {
+      let q = '/special-requests';
+      if (status && status !== 'ALL') q += `?status=${encodeURIComponent(status)}`;
+      return await apiRequest(q);
+    },
+
+    async updateStatus(id, payload) {
+      return await apiRequest(`/special-requests/${id}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      });
+    },
+
+    async getHistory(id) {
+      return await apiRequest(`/special-requests/${id}/history`);
+    }
+  },
+
+  // In-App Notifications
+  notifications: {
+    async list() {
+      return await apiRequest('/notifications');
+    },
+
+    async getUnreadCount() {
+      return await apiRequest('/notifications/unread-count');
+    },
+
+    async markAsRead(id) {
+      return await apiRequest(`/notifications/${id}/read`, {
+        method: 'PATCH',
+      });
+    },
+
+    async markAllAsRead() {
+      return await apiRequest('/notifications/read-all', {
+        method: 'PATCH',
+      });
+    },
+
+    async getStreamTicket() {
+      return await apiRequest('/notifications/stream/ticket', {
+        method: 'POST',
+      });
+    }
+  }
+};
+
+// Backwards-compatible convenience aliases
+NexDropAPI.delegations = NexDropAPI.delegation;
+NexDropAPI.deliveries = NexDropAPI.assignments;
+
+if (typeof window !== 'undefined') {
+  window.NexDropAPI = NexDropAPI;
+}

@@ -1,0 +1,563 @@
+/* ============================================================================
+   NEXDROP WATERMELON-INSPIRED TIMELINE COMPONENT
+   Adapted from Watermelon UI patterns:
+     - activities-card (interactive header, activity items, expandable details)
+     - expandable-event-card & expand-details (spring disclosure transitions)
+     - step-indicator & labeled-progress-indicator (connected vertical progress track)
+   Styled with Approved NEXDROP Brand Palette:
+     - Warm Cream:  #F5F0E5
+     - Midnight Evergreen: #0B2418
+     - Deep Olive:  #414B32
+     - Sage Olive:  #A3A77A
+     - Soft Sand:   #E5DDC9
+     - White:       #FFFFFF
+     - Charcoal:    #302F27
+   ============================================================================ */
+
+/* Root Container */
+.wm-timeline-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nd-space-6);
+  font-family: var(--nd-font-sans);
+  color: var(--nd-text-primary);
+  width: 100%;
+}
+
+/* ==========================================
+   1. WATERMELON FILTER TABS (Pill Disclosure)
+   ========================================== */
+.wm-filter-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--nd-space-2);
+  background: var(--nd-color-cream);
+  border: 1px solid var(--nd-color-soft-sand);
+  border-radius: var(--nd-radius-full);
+  padding: 4px;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.wm-filter-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: var(--nd-radius-full);
+  border: none;
+  background: transparent;
+  font-family: var(--nd-font-sans);
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--nd-color-deep-olive);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.wm-filter-tab:hover {
+  background: rgba(255, 255, 255, 0.6);
+  color: var(--nd-color-charcoal);
+}
+
+.wm-filter-tab.active {
+  background: var(--nd-color-olive-green);
+  color: #FFFFFF;
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgba(11, 36, 24, 0.25);
+}
+
+.wm-tab-count {
+  font-family: var(--nd-font-mono);
+  font-size: 0.72rem;
+  background: rgba(0, 0, 0, 0.12);
+  padding: 2px 7px;
+  border-radius: var(--nd-radius-full);
+}
+
+.wm-filter-tab.active .wm-tab-count {
+  background: rgba(255, 255, 255, 0.25);
+  color: #FFFFFF;
+}
+
+/* ==========================================
+   2. CONNECTED VERTICAL TIMELINE TRACK
+   ========================================== */
+.wm-timeline-track {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--nd-space-6);
+  padding-left: 28px;
+}
+
+/* Background Inactive Track Line */
+.wm-track-line-bg,
+.wm-timeline-track::before {
+  content: '';
+  position: absolute;
+  top: 14px;
+  bottom: 24px;
+  left: 13px;
+  width: 2px;
+  background: var(--nd-color-soft-sand);
+  border-radius: var(--nd-radius-full);
+  z-index: 1;
+}
+
+/* Animated Active Progress Line (Draws downward on initial load) */
+.wm-track-line-progress {
+  position: absolute;
+  top: 14px;
+  bottom: 24px;
+  left: 13px;
+  width: 2px;
+  background: var(--nd-color-olive-green);
+  border-radius: var(--nd-radius-full);
+  z-index: 2;
+  transform-origin: top;
+  transform: scaleY(0);
+  animation: wmDrawTrack 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards 0.18s;
+}
+
+@keyframes wmDrawTrack {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(var(--wm-target-scale, 0.85));
+  }
+}
+
+/* ==========================================
+   3. WATERMELON EVENT ROW & STEP NODE
+   ========================================== */
+.wm-event-row {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--nd-space-2);
+  z-index: 3;
+  opacity: 0;
+  transform: translateY(14px);
+  animation: wmFadeSlideUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation-delay: calc(var(--wm-index, 0) * 0.055s + 0.12s);
+  transition: opacity 0.28s cubic-bezier(0.16, 1, 0.3, 1), 
+              transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), 
+              max-height 0.35s cubic-bezier(0.16, 1, 0.3, 1), 
+              margin 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes wmFadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Filter Row Collapse Transition */
+.wm-event-row.wm-row-hidden {
+  opacity: 0 !important;
+  max-height: 0 !important;
+  margin-top: 0 !important;
+  margin-bottom: -24px !important;
+  transform: translateY(-8px) scale(0.97) !important;
+  pointer-events: none !important;
+  overflow: hidden !important;
+}
+
+/* Step Node Marker */
+.wm-event-node {
+  position: absolute;
+  left: -28px;
+  top: 16px;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--nd-radius-full);
+  background: var(--nd-color-white);
+  border: 2px solid var(--nd-color-soft-sand);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+  z-index: 4;
+  transition: all 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 1px 4px rgba(48, 47, 39, 0.08);
+}
+
+/* Completed Node State */
+.wm-event-row.is-completed .wm-event-node {
+  background: var(--nd-color-olive-green);
+  border-color: var(--nd-color-olive-green);
+  color: #FFFFFF;
+}
+
+/* Active Node State (With Watermelon Spring Pulse) */
+.wm-event-row.is-active .wm-event-node {
+  background: var(--nd-color-olive-green);
+  border-color: #FFFFFF;
+  color: #FFFFFF;
+  box-shadow: 0 0 0 0 rgba(11, 36, 24, 0.45), 0 2px 6px rgba(11, 36, 24, 0.2);
+  animation: wmPulseRing 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes wmPulseRing {
+  0% {
+    box-shadow: 0 0 0 0 rgba(11, 36, 24, 0.45), 0 2px 6px rgba(11, 36, 24, 0.2);
+  }
+  50% {
+    box-shadow: 0 0 0 9px rgba(11, 36, 24, 0), 0 2px 12px rgba(11, 36, 24, 0.4);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(11, 36, 24, 0), 0 2px 6px rgba(11, 36, 24, 0.2);
+  }
+}
+
+/* Pending Next State */
+.wm-event-row.is-pending .wm-event-node {
+  background: var(--nd-color-cream);
+  border: 2px dashed var(--nd-color-sage-olive);
+  color: var(--nd-color-deep-olive);
+  opacity: 0.85;
+}
+
+/* ==========================================
+   4. EXPANDABLE ACTIVITY CARD (Watermelon Pattern)
+   ========================================== */
+.wm-event-card {
+  background: var(--nd-color-white);
+  border: 1px solid var(--nd-color-soft-sand);
+  border-radius: var(--nd-radius-lg);
+  box-shadow: 0 2px 8px rgba(48, 47, 39, 0.04);
+  overflow: hidden;
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  cursor: pointer;
+}
+
+.wm-event-card:hover {
+  border-color: var(--nd-color-olive-green);
+  box-shadow: 0 4px 16px rgba(48, 47, 39, 0.08);
+  transform: translateY(-1px);
+}
+
+.wm-event-card:focus-visible {
+  outline: 2px solid var(--nd-color-olive-green);
+  outline-offset: 2px;
+}
+
+/* Latest Event Highlight Badge */
+.wm-event-row.is-active .wm-event-card {
+  border-left: 5px solid var(--nd-color-olive-green);
+}
+
+/* Card Summary Header (Always Visible) */
+.wm-card-summary {
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nd-space-4);
+}
+
+.wm-card-main-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--nd-space-3);
+  min-width: 0;
+  flex: 1;
+}
+
+.wm-role-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--nd-radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  flex-shrink: 0;
+  border: 1px solid rgba(229, 221, 201, 0.5);
+  background: var(--nd-color-cream);
+}
+
+.wm-role-avatar.role-resident {
+  background: rgba(11, 36, 24, 0.12);
+  color: var(--nd-color-olive-green);
+}
+
+.wm-role-avatar.role-reception {
+  background: rgba(65, 75, 50, 0.12);
+  color: var(--nd-color-deep-olive);
+}
+
+.wm-role-avatar.role-runner {
+  background: rgba(163, 167, 122, 0.2);
+  color: var(--nd-color-deep-olive);
+}
+
+.wm-role-avatar.role-admin {
+  background: rgba(48, 47, 39, 0.1);
+  color: var(--nd-color-charcoal);
+}
+
+.wm-card-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.wm-card-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.wm-card-title {
+  font-family: var(--nd-font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--nd-color-charcoal);
+  line-height: 1.25;
+}
+
+.wm-state-pill {
+  font-family: var(--nd-font-mono);
+  font-size: 0.68rem;
+  padding: 2px 8px;
+  border-radius: var(--nd-radius-full);
+  font-weight: 600;
+}
+
+.wm-state-pill.completed {
+  background: rgba(11, 36, 24, 0.12);
+  color: var(--nd-color-olive-green);
+}
+
+.wm-state-pill.active {
+  background: var(--nd-color-olive-green);
+  color: #FFFFFF;
+}
+
+.wm-state-pill.pending {
+  background: var(--nd-color-cream);
+  color: var(--nd-color-deep-olive);
+  border: 1px dashed var(--nd-color-sage-olive);
+}
+
+.wm-card-subtitle {
+  font-size: 0.82rem;
+  color: var(--nd-color-deep-olive);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wm-card-trailing {
+  display: flex;
+  align-items: center;
+  gap: var(--nd-space-3);
+  flex-shrink: 0;
+}
+
+.wm-timestamp {
+  font-family: var(--nd-font-mono);
+  font-size: 0.75rem;
+  color: var(--nd-color-sage-olive);
+  font-weight: 500;
+}
+
+/* Watermelon Animated Chevron */
+.wm-chevron {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--nd-radius-full);
+  background: var(--nd-color-cream);
+  border: 1px solid var(--nd-color-soft-sand);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  color: var(--nd-color-deep-forest);
+  transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.22s ease, color 0.22s ease, border-color 0.22s ease;
+}
+
+.wm-event-card.is-expanded .wm-chevron {
+  transform: rotate(180deg);
+  background: var(--nd-color-deep-forest);
+  color: #FFFFFF;
+  border-color: var(--nd-color-deep-forest);
+}
+
+/* ==========================================
+   5. PROGRESSIVE DISCLOSURE BODY (CSS Grid Smooth Accordion)
+   ========================================== */
+.wm-card-disclosure {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.34s cubic-bezier(0.16, 1, 0.3, 1);
+  background: rgba(245, 240, 229, 0.35);
+  border-top: 1px solid transparent;
+  overflow: hidden;
+}
+
+.wm-card-disclosure-inner {
+  min-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transform: translateY(-6px);
+  transition: opacity 0.22s ease, transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.wm-event-card.is-expanded .wm-card-disclosure {
+  grid-template-rows: 1fr;
+  border-top-color: var(--nd-color-soft-sand);
+}
+
+.wm-event-card.is-expanded .wm-card-disclosure-inner {
+  opacity: 1;
+  transform: translateY(0);
+  transition-delay: 0.04s;
+}
+
+.wm-disclosure-content {
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--nd-color-charcoal);
+}
+
+.wm-status-transition-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--nd-font-mono);
+  font-size: 0.75rem;
+  padding: 8px 12px;
+  background: var(--nd-color-cream);
+  border-radius: var(--nd-radius-sm);
+  border: 1px solid var(--nd-color-soft-sand);
+}
+
+.wm-audit-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 8px;
+  border-top: 1px solid rgba(229, 221, 201, 0.6);
+  font-family: var(--nd-font-mono);
+  font-size: 0.72rem;
+  color: var(--nd-color-deep-olive);
+}
+
+/* ==========================================
+   6. STATE VIEWS: LOADING, EMPTY, ERROR
+   ========================================== */
+.wm-loading-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+}
+
+.wm-skeleton-line {
+  height: 60px;
+  background: linear-gradient(90deg, #E5DDC9 25%, #F5F0E5 50%, #E5DDC9 75%);
+  background-size: 200% 100%;
+  animation: wm-shimmer 1.8s infinite;
+  border-radius: var(--nd-radius-md);
+}
+
+.wm-empty-state {
+  text-align: center;
+  padding: 48px 24px;
+  background: var(--nd-color-white);
+  border: 1px solid var(--nd-color-soft-sand);
+  border-radius: var(--nd-radius-lg);
+}
+
+.wm-empty-icon {
+  font-size: 2.2rem;
+  margin-bottom: 8px;
+}
+
+.wm-empty-title {
+  font-family: var(--nd-font-display);
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--nd-color-charcoal);
+}
+
+.wm-empty-desc {
+  font-size: 0.85rem;
+  color: var(--nd-color-deep-olive);
+  margin-top: 4px;
+}
+
+/* ==========================================
+   ANIMATIONS & KEYFRAMES
+   ========================================== */
+@keyframes wm-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(11, 36, 24, 0.4), 0 2px 8px rgba(11, 36, 24, 0.3);
+  }
+  70% {
+    box-shadow: 0 0 0 8px rgba(11, 36, 24, 0), 0 2px 8px rgba(11, 36, 24, 0.3);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(11, 36, 24, 0), 0 2px 8px rgba(11, 36, 24, 0.3);
+  }
+}
+
+@keyframes wm-slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes wm-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes wmShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+/* Reduced Motion Override */
+@media (prefers-reduced-motion: reduce) {
+  .wm-timeline-track::before,
+  .wm-event-row,
+  .wm-event-node,
+  .wm-event-card,
+  .wm-chevron,
+  .wm-card-disclosure {
+    animation: none !important;
+    transition: none !important;
+  }
+}

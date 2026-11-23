@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEXDROP — Resident Feedback & Issues</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/app-shell.css">
+  <link rel="stylesheet" href="../css/components.css">
+</head>
+<body class="nd-app-layout">
+
+  <header class="nd-topbar">
+    <div class="nd-topbar-left">
+      <a href="../index.html" class="nd-brand-link">
+        <span class="nd-brand-dot"></span>
+        NexDrop
+      </a>
+      <div class="nd-topbar-divider"></div>
+      <div class="nd-community-badge">
+        <span class="nd-community-name">The Grove Residences</span>
+        <span class="nd-community-subtext">The Living Lobby / Prototype community</span>
+      </div>
+    </div>
+    <div class="nd-topbar-right">
+      <span class="nd-date-display">SUN, 22 NOV 2026</span>
+      <span class="nd-role-pill-badge">AD</span>
+    </div>
+  </header>
+
+  <aside class="nd-sidebar">
+    <div class="nd-sidebar-header">
+      <div class="nd-sidebar-property">THE GROVE</div>
+      <div class="nd-sidebar-property-sub">Residences ⌄</div>
+    </div>
+
+    <div class="nd-nav-group-label">WORKSPACE</div>
+    <nav class="nd-sidebar-nav">
+      <a href="dashboard.html" class="nd-nav-item">
+        <span>Overview</span>
+      </a>
+      <a href="parcels.html" class="nd-nav-item">
+        <span>Parcels</span>
+      </a>
+      <a href="delivery-personnel.html" class="nd-nav-item">
+        <span>Runners</span>
+      </a>
+      <a href="reception-staff.html" class="nd-nav-item">
+        <span>Reception Staff</span>
+      </a>
+      <a href="reports.html" class="nd-nav-item">
+        <span>Reports</span>
+      </a>
+      <a href="complaints.html" class="nd-nav-item active">
+        <span>Feedback</span>
+      </a>
+    </nav>
+
+    <div class="nd-sidebar-footer">
+      <a href="dashboard.html" class="nd-switch-role-btn">
+        <span>← Back to overview</span>
+      </a>
+    </div>
+  </aside>
+
+  <main class="nd-main-wrapper">
+    <div class="nd-workspace-header">
+      <div class="nd-workspace-category">04 / ADMINISTRATOR</div>
+      <h1 class="nd-workspace-title">Feedback & Incidents.</h1>
+      <p class="nd-workspace-subtitle">Audited delivery queries and resident satisfaction.</p>
+    </div>
+
+    <div class="nd-card" style="max-width: 800px;">
+      <div style="text-align: center; padding: 40px 20px;">
+        <div style="font-size: 2rem; color: var(--nd-color-olive-green); margin-bottom: 8px;">✓</div>
+        <h3 style="font-family: var(--nd-font-display); font-size: 1.25rem;">Zero active delivery disputes</h3>
+        <p style="font-size: 0.88rem; color: var(--nd-color-deep-olive); margin-top: 4px;">
+          All deliveries verified via NEXDROP doorstep OTP. No open resident complaints recorded.
+        </p>
+      </div>
+    </div>
+  </main>
+
+  <script type="module">
+    import { enforceRoleAccess } from '../js/core/auth.js';
+    enforceRoleAccess(['ADMIN']);
+  </script>
+</body>
+</html>

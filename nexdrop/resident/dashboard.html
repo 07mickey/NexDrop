@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEXDROP — Resident Workspace</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/app-shell.css">
+  <link rel="stylesheet" href="../css/components.css">
+</head>
+<body class="nd-app-layout">
+
+  <!-- Top Bar (PDF Page 3 Header) -->
+  <header class="nd-topbar">
+    <div class="nd-topbar-left">
+      <a href="../index.html" class="nd-brand-link">
+        <span class="nd-brand-dot"></span>
+        NexDrop
+      </a>
+      <div class="nd-topbar-divider"></div>
+      <div class="nd-community-badge">
+        <span class="nd-community-name">The Grove Residences</span>
+        <span class="nd-community-subtext">The Living Lobby / Prototype community</span>
+      </div>
+    </div>
+    <div class="nd-topbar-right">
+      <span class="nd-date-display" id="currentDateDisplay">SUN, 22 NOV 2026</span>
+      <span class="nd-role-pill-badge" id="unitPillBadge">A-402</span>
+    </div>
+  </header>
+
+  <!-- Sidebar (PDF Page 3 Left Nav) -->
+  <aside class="nd-sidebar">
+    <div class="nd-sidebar-header">
+      <div class="nd-sidebar-property">THE GROVE</div>
+      <div class="nd-sidebar-property-sub">Residences ⌄</div>
+    </div>
+
+    <div class="nd-nav-group-label">WORKSPACE</div>
+    <nav class="nd-sidebar-nav">
+      <a href="dashboard.html" class="nd-nav-item active">
+        <span>Overview</span>
+      </a>
+      <a href="parcels.html" class="nd-nav-item">
+        <span>Parcels</span>
+        <span class="nd-nav-badge" id="sidebarParcelCount">3</span>
+      </a>
+      <a href="requests.html" class="nd-nav-item">
+        <span>Deliveries</span>
+      </a>
+      <a href="notifications.html" class="nd-nav-item">
+        <span>Activity</span>
+      </a>
+      <a href="pre-register.html" class="nd-nav-item">
+        <span>Pre-Register</span>
+      </a>
+      <a href="profile.html" class="nd-nav-item">
+        <span>My Flat</span>
+      </a>
+    </nav>
+
+    <div class="nd-sidebar-footer">
+      <a href="../login.html" class="nd-switch-role-btn">
+        <span>Switch role</span>
+        <span class="nd-arrow">↗</span>
+      </a>
+
+      <div class="nd-user-card">
+        <div class="nd-user-avatar" id="userAvatar">AS</div>
+        <div class="nd-user-info">
+          <span class="nd-user-name" id="userName">Ananya Shah</span>
+          <span class="nd-user-role-label">Flat A-402 · Resident</span>
+        </div>
+        <button class="nd-logout-btn" id="logoutBtn" title="Sign out">✕</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Canvas (PDF Page 3 Main Content) -->
+  <main class="nd-main-wrapper">
+    <div class="nd-workspace-header">
+      <div class="nd-workspace-category">02 / RESIDENT PORTAL</div>
+      <h1 class="nd-workspace-title" id="greetingTitle">Good afternoon, Ananya.</h1>
+      <p class="nd-workspace-subtitle" id="userUnitMeta">ANANYA SHAH / A-402 / TOWER A</p>
+    </div>
+
+    <div class="nd-workspace-grid">
+      <!-- Left Column: Delivery Note, Metrics, Recent Parcels -->
+      <div class="nd-workspace-primary">
+
+        <!-- 1. Master Delivery Note Card (PDF Page 3 Highlight) -->
+        <div class="nd-delivery-note" id="highlightDeliveryNote">
+          <div class="nd-delivery-note-header">
+            <span class="nd-delivery-note-tag" id="noteTrackingTag">DELIVERY NOTE / NX-24081</span>
+            <div class="nd-barcode-graphic" title="Barcode NX-24081">
+              <span class="nd-barcode-bar" style="width: 2px;"></span>
+              <span class="nd-barcode-bar" style="width: 4px;"></span>
+              <span class="nd-barcode-bar" style="width: 1px;"></span>
+              <span class="nd-barcode-bar" style="width: 3px;"></span>
+              <span class="nd-barcode-bar" style="width: 2px;"></span>
+              <span class="nd-barcode-bar" style="width: 5px;"></span>
+              <span class="nd-barcode-bar" style="width: 2px;"></span>
+              <span class="nd-barcode-bar" style="width: 1px;"></span>
+              <span class="nd-barcode-bar" style="width: 3px;"></span>
+              <span class="nd-barcode-bar" style="width: 4px;"></span>
+              <span class="nd-barcode-bar" style="width: 2px;"></span>
+              <span class="nd-barcode-bar" style="width: 6px;"></span>
+            </div>
+          </div>
+
+          <h2 class="nd-delivery-note-headline" id="noteHeadline">Your parcel has arrived.</h2>
+          <div class="nd-delivery-note-meta" id="noteMeta">
+            <span>Amazon · Home essentials</span>
+            <span>•</span>
+            <span class="nd-mono">Received today, 11:42 AM</span>
+          </div>
+
+          <!-- 3-Stage Progress Line -->
+          <div class="nd-stage-line">
+            <div class="nd-stage-step active">
+              <span class="nd-status-dot active"></span>
+              <span>Received</span>
+            </div>
+            <span class="nd-stage-arrow">→</span>
+            <div class="nd-stage-step active">
+              <span class="nd-status-dot active"></span>
+              <span>Stored safely (Shelf A-12)</span>
+            </div>
+            <span class="nd-stage-arrow">→</span>
+            <div class="nd-stage-step pending">
+              <span class="nd-status-dot"></span>
+              <span>Doorstep</span>
+            </div>
+          </div>
+
+          <div class="nd-delivery-note-actions">
+            <a href="requests.html" class="nd-btn nd-btn-primary" id="requestDeliveryBtn">
+              Request doorstep delivery <span class="nd-arrow">↗</span>
+            </a>
+            <a href="parcel-details.html?id=235" class="nd-btn nd-btn-outline" id="viewDetailsBtn">
+              View parcel details <span class="nd-arrow">↗</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- 2. Ledger Metrics Row (PDF Page 3) -->
+        <div class="nd-metrics-row">
+          <div class="nd-metric-card">
+            <span class="nd-metric-number" id="metricTotalParcels">03</span>
+            <span class="nd-metric-label">Registered Items</span>
+            <span class="nd-metric-sub">PARCELS IN YOUR LEDGER</span>
+          </div>
+          <div class="nd-metric-card">
+            <span class="nd-metric-number" id="metricAtReception">02</span>
+            <span class="nd-metric-label">Ready When You Are</span>
+            <span class="nd-metric-sub">AT RECEPTION</span>
+          </div>
+          <div class="nd-metric-card">
+            <span class="nd-metric-number" id="metricInProgress">01</span>
+            <span class="nd-metric-label">In Progress</span>
+            <span class="nd-metric-sub">DOORSTEP DELIVERY</span>
+          </div>
+        </div>
+
+        <!-- 3. Recent Parcels Ledger Table (PDF Page 3) -->
+        <div class="nd-table-card">
+          <div class="nd-table-header-bar">
+            <h3 class="nd-card-title">Your recent parcels</h3>
+            <a href="parcels.html" class="nd-btn nd-btn-subtle nd-btn-sm">All parcel history <span class="nd-arrow">↗</span></a>
+          </div>
+
+          <div class="nd-table-responsive">
+            <table class="nd-table">
+              <thead>
+                <tr>
+                  <th>PARCEL ID</th>
+                  <th>FROM</th>
+                  <th>RECEIVED</th>
+                  <th>STATUS</th>
+                  <th>ACTION</th>
+                </tr>
+              </thead>
+              <tbody id="parcelsTableBody">
+                <!-- Dynamically loaded from Spring Boot API -->
+                <tr>
+                  <td class="nd-mono" style="font-weight: 700;">NX-24081</td>
+                  <td>Amazon · Home essentials</td>
+                  <td class="nd-mono">Today, 11:42 AM</td>
+                  <td><span class="nd-badge nd-badge-info">At reception</span></td>
+                  <td><a href="parcel-details.html?id=235" class="nd-btn nd-btn-outline nd-btn-sm">View parcel <span class="nd-arrow">↗</span></a></td>
+                </tr>
+                <tr>
+                  <td class="nd-mono" style="font-weight: 700;">NX-24080</td>
+                  <td>Myntra · Clothing</td>
+                  <td class="nd-mono">Today, 10:56 AM</td>
+                  <td><span class="nd-badge nd-badge-info">At reception</span></td>
+                  <td><a href="parcel-details.html?id=236" class="nd-btn nd-btn-outline nd-btn-sm">View parcel <span class="nd-arrow">↗</span></a></td>
+                </tr>
+                <tr>
+                  <td class="nd-mono" style="font-weight: 700;">NX-24076</td>
+                  <td>Flipkart · Electronics</td>
+                  <td class="nd-mono">Today, 9:35 AM</td>
+                  <td><span class="nd-badge nd-badge-success">On the way</span></td>
+                  <td><a href="parcel-details.html?id=237" class="nd-btn nd-btn-outline nd-btn-sm">Track delivery <span class="nd-arrow">↗</span></a></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: In The Loop Feed & Architectural Wayfinding -->
+      <div class="nd-workspace-secondary">
+
+        <!-- In The Loop Card (PDF Page 3) -->
+        <div class="nd-loop-card">
+          <div class="nd-loop-header">
+            <h3 class="nd-loop-title">
+              <span>In the loop</span>
+              <span class="nd-badge nd-badge-success">2 new</span>
+            </h3>
+            <a href="notifications.html" style="font-size: 0.8rem; font-weight: 600;">Track a parcel <span class="nd-arrow">↗</span></a>
+          </div>
+
+          <div class="nd-loop-feed">
+            <div class="nd-loop-item active">
+              <span class="nd-loop-time">11:42 AM</span>
+              <p class="nd-loop-text"><strong>Your Amazon parcel is here.</strong> Safely stored at reception · Shelf A-12</p>
+            </div>
+            <div class="nd-loop-item active">
+              <span class="nd-loop-time">10:18 AM</span>
+              <p class="nd-loop-text"><strong>Your delivery is on its way.</strong> Flipkart · Runner Ravi Kumar</p>
+            </div>
+            <div class="nd-loop-item">
+              <span class="nd-loop-time">Yesterday</span>
+              <p class="nd-loop-text"><strong>A smooth handover.</strong> Your Myntra parcel was delivered safely.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Architectural Tower Wayfinding Card -->
+        <div class="nd-tower-card">
+          <div id="residentTowerWayfinding"></div>
+        </div>
+
+        <!-- Peace of Mind Banner (PDF Page 3) -->
+        <div class="nd-card" style="margin-top: var(--nd-space-6); background: var(--nd-color-cream);">
+          <div class="nd-section-tag" style="font-size: 0.7rem;">RESIDENT WORKSPACE</div>
+          <h4 style="font-family: var(--nd-font-display); font-size: 1.05rem; margin-bottom: 4px;">A little peace of mind.</h4>
+          <p style="font-size: 0.82rem; color: var(--nd-color-deep-olive);">
+            Every handover is verified.<br>
+            Every parcel has a story.
+          </p>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <script type="module">
+    import { TowerWayfinding } from '../js/components/tower-wayfinding.js';
+    import { enforceRoleAccess, syncUserProfileUI } from '../js/core/auth.js';
+    import { NexDropAPI } from '../js/core/api.js';
+
+    // Protect route for resident
+    enforceRoleAccess(['RESIDENT']);
+
+    // Sync profile info
+    const user = NexDropAPI.auth.getCurrentUser();
+    if (user) {
+      document.getElementById('userName').innerText = user.name || 'Ananya Shah';
+      document.getElementById('greetingTitle').innerText = `Good afternoon, ${user.name ? user.name.split(' ')[0] : 'Ananya'}.`;
+      document.getElementById('userAvatar').innerText = user.name ? user.name.split(' ').map(n=>n[0]).join('') : 'AS';
+      if (user.flatNumber) {
+        document.getElementById('unitPillBadge').innerText = user.flatNumber;
+        document.getElementById('userUnitMeta').innerText = `${user.name.toUpperCase()} / ${user.flatNumber} / TOWER A`;
+      }
+    }
+
+    // Initialize Tower Wayfinding
+    new TowerWayfinding('#residentTowerWayfinding', { highlightedFloor: 4, activeTag: 'Floor 04 / A-402' });
+
+    // Logout handler
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      NexDropAPI.auth.logout();
+    });
+
+    // Fetch real parcel data from Spring Boot API
+    async function loadResidentParcels() {
+      try {
+        const parcels = await NexDropAPI.parcels.getAll();
+        if (parcels && parcels.length > 0) {
+          // Update counters
+          document.getElementById('metricTotalParcels').innerText = String(parcels.length).padStart(2, '0');
+          const atRec = parcels.filter(p => p.status === 'RECEIVED_AT_RECEPTION').length;
+          document.getElementById('metricAtReception').innerText = String(atRec).padStart(2, '0');
+          const inProg = parcels.filter(p => p.status === 'OUT_FOR_DELIVERY' || p.status === 'BOOKED').length;
+          document.getElementById('metricInProgress').innerText = String(inProg).padStart(2, '0');
+          document.getElementById('sidebarParcelCount').innerText = parcels.length;
+
+          // Render table
+          const tbody = document.getElementById('parcelsTableBody');
+          tbody.innerHTML = parcels.slice(0, 5).map(p => `
+            <tr>
+              <td class="nd-mono" style="font-weight: 700;">${p.trackingNumber || `NX-${p.id}`}</td>
+              <td>${p.platform || 'Courier'} · ${p.sender || p.notes || 'Package'}</td>
+              <td class="nd-mono">${p.createdAt ? new Date(p.createdAt).toLocaleDateString('en-IN', { hour: '2-digit', minute: '2-digit' }) : 'Today'}</td>
+              <td><span class="nd-badge ${p.status === 'DELIVERED_TO_DOORSTEP' ? 'nd-badge-success' : 'nd-badge-info'}">${p.status.replace(/_/g, ' ')}</span></td>
+              <td><a href="parcel-details.html?id=${p.id}" class="nd-btn nd-btn-outline nd-btn-sm">View parcel <span class="nd-arrow">↗</span></a></td>
+            </tr>
+          `).join('');
+
+          // Highlight first active parcel in Delivery Note
+          const activeParcel = parcels.find(p => p.status !== 'DELIVERED_TO_DOORSTEP') || parcels[0];
+          if (activeParcel) {
+            document.getElementById('noteTrackingTag').innerText = `DELIVERY NOTE / ${activeParcel.trackingNumber || `NX-${activeParcel.id}`}`;
+            document.getElementById('noteMeta').innerHTML = `
+              <span>${activeParcel.platform || 'Courier'} · ${activeParcel.sender || 'Home essentials'}</span>
+              <span>•</span>
+              <span class="nd-mono">Status: ${activeParcel.status.replace(/_/g, ' ')}</span>
+            `;
+            document.getElementById('viewDetailsBtn').href = `parcel-details.html?id=${activeParcel.id}`;
+          }
+        }
+      } catch (err) {
+        console.warn('Backend parcels fallback used:', err.message);
+      }
+    }
+
+    loadResidentParcels();
+  </script>
+  <script type="module" src="../js/core/demo-guide.js"></script>
+</body>
+</html>

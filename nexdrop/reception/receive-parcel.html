@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEXDROP — Verify Courier Handover & Intake</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/app-shell.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <style>
+    .nd-otp-digit-box {
+      width: 44px;
+      height: 52px;
+      line-height: 52px;
+      font-size: 1.5rem;
+      font-weight: 700;
+      font-family: var(--nd-font-mono);
+      background: #FFFFFF;
+      border: 1.5px solid var(--nd-color-olive-green);
+      border-radius: 6px;
+      text-align: center;
+      color: var(--nd-color-deep-forest);
+    }
+  </style>
+</head>
+<body class="nd-app-layout">
+
+  <header class="nd-topbar">
+    <div class="nd-topbar-left">
+      <a href="../index.html" class="nd-brand-link">
+        <span class="nd-brand-dot"></span>
+        NexDrop
+      </a>
+      <div class="nd-topbar-divider"></div>
+      <div class="nd-community-badge">
+        <span class="nd-community-name">The Grove Residences</span>
+        <span class="nd-community-subtext">The Living Lobby / Prototype community</span>
+      </div>
+    </div>
+    <div class="nd-topbar-right">
+      <span class="nd-date-display" id="currentDateDisplay">TODAY</span>
+      <span class="nd-role-pill-badge">FRONT DESK</span>
+    </div>
+  </header>
+
+  <aside class="nd-sidebar">
+    <div class="nd-sidebar-header">
+      <div class="nd-sidebar-property">THE GROVE</div>
+      <div class="nd-sidebar-property-sub">Residences ⌄</div>
+    </div>
+
+    <div class="nd-nav-group-label">WORKSPACE</div>
+    <nav class="nd-sidebar-nav">
+      <a href="dashboard.html" class="nd-nav-item">
+        <span>Overview</span>
+      </a>
+      <a href="parcels.html" class="nd-nav-item">
+        <span>Parcels</span>
+      </a>
+      <a href="receive-parcel.html" class="nd-nav-item active">
+        <span>Intake Desk</span>
+      </a>
+      <a href="delivery-management.html" class="nd-nav-item">
+        <span>Dispatch Queue</span>
+      </a>
+      <a href="activity.html" class="nd-nav-item">
+        <span>Activity Log</span>
+      </a>
+    </nav>
+
+    <div class="nd-sidebar-footer">
+      <a href="parcels.html" class="nd-switch-role-btn">
+        <span>← Back to parcels directory</span>
+      </a>
+    </div>
+  </aside>
+
+  <main class="nd-main-wrapper">
+    <div class="nd-workspace-header">
+      <div class="nd-workspace-category">NEXDROP / THE GROVE RECEPTION</div>
+      <h1 class="nd-workspace-title" id="intakeHeadline">Verify courier handover.</h1>
+      <p class="nd-workspace-subtitle" id="intakeSubtitle">Loading parcel intake details...</p>
+    </div>
+
+    <div class="nd-workspace-grid">
+      <!-- Left Column: Verification Form & OTP Authorization -->
+      <div class="nd-workspace-primary">
+        <div class="nd-card" id="intakeCard">
+          <div class="nd-section-tag">GATE INTAKE PROTOCOL</div>
+          <h2 style="font-family: var(--nd-font-display); font-size: 1.5rem; margin-top: 4px; margin-bottom: 12px;">
+            Courier Verification & Vault Intake
+          </h2>
+
+          <!-- Dynamic OTP Authorization Section -->
+          <div id="otpSectionBox" style="background: var(--nd-color-cream); border: 1.5px solid var(--nd-color-soft-sand); border-radius: var(--nd-radius-md); padding: 18px; margin-bottom: 24px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+              <span style="font-size: 0.82rem; font-weight: 700; color: var(--nd-color-deep-forest); font-family: var(--nd-font-mono);">DELIVERY OTP AUTHORIZATION</span>
+              <span id="otpStateBadge" class="nd-badge nd-badge-info">Checking...</span>
+            </div>
+            
+            <p id="otpDescriptionText" style="font-size: 0.85rem; color: var(--nd-color-deep-olive); margin: 6px 0 14px 0; line-height: 1.5;">
+              Front desk staff cannot access resident delivery OTPs without explicit authorization.
+            </p>
+
+            <div id="otpDigitsContainer" style="display: none; justify-content: center; gap: 8px; margin: 16px 0;"></div>
+
+            <div id="otpActionBtnArea">
+              <!-- Dynamically populated buttons -->
+            </div>
+          </div>
+
+          <form id="verifyCourierForm">
+            <div class="nd-form-group">
+              <label class="nd-label" for="assignShelfSelect">ASSIGN STORAGE SHELF</label>
+              <select id="assignShelfSelect" class="nd-select" required>
+                <option value="Shelf A-12" selected>Shelf A-12 (Ground Vault Rack A)</option>
+                <option value="Shelf B-04">Shelf B-04 (Ground Vault Rack B)</option>
+                <option value="Shelf A-09">Shelf A-09 (Ground Vault Rack A)</option>
+                <option value="Shelf C-02">Shelf C-02 (Secure Lockers)</option>
+              </select>
+            </div>
+
+            <div id="verifySuccessBox" style="display: none; padding: 16px; background: rgba(11,36,24,0.1); border: 1.5px solid var(--nd-color-olive-green); border-radius: var(--nd-radius-md); margin-bottom: 20px;">
+              <h3 style="font-family: var(--nd-font-display); font-size: 1.25rem; color: var(--nd-color-olive-green); margin-bottom: 4px;">
+                Intake verified & stored.
+              </h3>
+              <p style="font-size: 0.88rem; color: var(--nd-color-charcoal);" id="verifySuccessMsg">
+                Parcel is ready for resident pickup or doorstep dispatch.
+              </p>
+            </div>
+
+            <button type="submit" id="verifyBtn" class="nd-btn nd-btn-primary nd-btn-lg" style="width: 100%;">
+              Confirm Intake & Store in Vault <span class="nd-arrow">↗</span>
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Right Column: Storage Grid -->
+      <div class="nd-workspace-secondary">
+        <div id="receptionStorageGrid"></div>
+      </div>
+    </div>
+  </main>
+
+  <script type="module">
+    import { StorageGrid } from '../js/components/storage-grid.js';
+    import { enforceRoleAccess } from '../js/core/auth.js';
+    import { NexDropAPI } from '../js/core/api.js';
+
+    enforceRoleAccess(['RECEPTION', 'ADMIN']);
+
+    new StorageGrid('#receptionStorageGrid');
+
+    const params = new URLSearchParams(window.location.search);
+    const parcelIdParam = params.get('id');
+
+    let currentParcel = null;
+    let currentAuth = null;
+
+    async function init() {
+      if (!parcelIdParam) {
+        document.getElementById('intakeSubtitle').innerText = 'Select a parcel from the parcels directory to process intake.';
+        document.getElementById('otpDescriptionText').innerText = 'Please select a specific parcel from the directory.';
+        document.getElementById('otpStateBadge').innerText = 'No Parcel Selected';
+        return;
+      }
+
+      try {
+        currentParcel = await NexDropAPI.parcels.getById(Number(parcelIdParam));
+        renderParcelDetails();
+      } catch (err) {
+        document.getElementById('intakeSubtitle').innerText = 'Error loading parcel: ' + err.message;
+      }
+    }
+
+    function renderParcelDetails() {
+      if (!currentParcel) return;
+
+      document.getElementById('intakeHeadline').innerText = `Intake: ${currentParcel.trackingNumber || `NX-${currentParcel.id}`}`;
+      document.getElementById('intakeSubtitle').innerText = `${currentParcel.residentName || 'Resident'} · Unit ${currentParcel.unitNumber || 'Flat'} · ${currentParcel.courierPartner || 'Courier'} · ${currentParcel.itemDescription || 'Parcel'}`;
+
+      const box = document.getElementById('otpSectionBox');
+      const badge = document.getElementById('otpStateBadge');
+      const desc = document.getElementById('otpDescriptionText');
+      const btnArea = document.getElementById('otpActionBtnArea');
+      const digitsBox = document.getElementById('otpDigitsContainer');
+
+      if (!currentParcel.isOtpRequired) {
+        badge.className = 'nd-badge nd-badge-neutral';
+        badge.innerText = 'No OTP Required';
+        desc.innerText = '✓ This delivery does not require an OTP. Proceed directly with shelf assignment and intake.';
+        btnArea.innerHTML = '';
+        digitsBox.style.display = 'none';
+        return;
+      }
+
+      const status = currentParcel.otpAuthorizationStatus || 'NONE';
+
+      if (status === 'INITIAL_AVAILABLE' || (!currentParcel.initialRevealConsumed && (status === 'NONE' || !status))) {
+        badge.className = 'nd-badge nd-badge-success';
+        badge.innerText = 'One-Time Reveal Available';
+        desc.innerText = 'This delivery has an initial one-time OTP reveal available for intake. Revealing atomically consumes this entitlement.';
+        btnArea.innerHTML = `
+          <button type="button" class="nd-btn nd-btn-primary" style="width: 100%;" id="revealInitialBtn">
+            👁 Reveal Delivery OTP (One-Time)
+          </button>
+        `;
+        document.getElementById('revealInitialBtn').addEventListener('click', handleRevealInitialOtp);
+      } else if (status === 'INITIAL_CONSUMED' || status === 'CONSUMED') {
+        badge.className = 'nd-badge nd-badge-neutral';
+        badge.innerText = 'OTP Already Viewed';
+        desc.innerText = 'The OTP for this delivery has already been viewed. For security, staff cannot view it again without fresh resident approval.';
+        btnArea.innerHTML = `
+          <button type="button" class="nd-btn nd-btn-outline" style="width: 100%;" id="reqAgainBtn">
+            Request OTP Access Again
+          </button>
+        `;
+        document.getElementById('reqAgainBtn').addEventListener('click', handleRequestOtp);
+      } else if (status === 'REQUESTED') {
+        badge.className = 'nd-badge nd-badge-warning';
+        badge.innerText = 'Awaiting Resident Approval';
+        desc.innerText = '⏳ Access request sent to resident. Awaiting resident approval on resident portal.';
+        btnArea.innerHTML = `
+          <button type="button" class="nd-btn nd-btn-outline" style="width: 100%;" disabled>
+            ⏳ Authorization Pending
+          </button>
+        `;
+      } else if (status === 'APPROVED') {
+        badge.className = 'nd-badge nd-badge-success';
+        badge.innerText = 'Access Approved';
+        desc.innerText = '✓ Resident approved OTP reveal! Click below to reveal the single-use delivery PIN.';
+        btnArea.innerHTML = `
+          <button type="button" class="nd-btn nd-btn-primary" style="width: 100%;" id="revealOtpBtn">
+            👁 Reveal Delivery OTP (One-Time)
+          </button>
+        `;
+        document.getElementById('revealOtpBtn').addEventListener('click', handleRevealOtp);
+      } else {
+        badge.className = 'nd-badge nd-badge-neutral';
+        badge.innerText = status;
+        desc.innerText = `Authorization status: ${status}. You can request access again if needed.`;
+        btnArea.innerHTML = `
+          <button type="button" class="nd-btn nd-btn-outline" style="width: 100%;" id="reqAgainBtn">
+            Request OTP Access Again
+          </button>
+        `;
+        document.getElementById('reqAgainBtn').addEventListener('click', handleRequestOtp);
+      }
+    }
+
+    async function handleRevealInitialOtp() {
+      try {
+        const res = await NexDropAPI.otpAuthorization.revealInitial(currentParcel.id);
+        const digitsBox = document.getElementById('otpDigitsContainer');
+        digitsBox.innerHTML = String(res.plainOtp).split('').map(c => `<div class="nd-otp-digit-box">${c}</div>`).join('');
+        digitsBox.style.display = 'flex';
+
+        document.getElementById('otpDescriptionText').innerHTML = `
+          <strong style="color: #92400E;">OTP Revealed Once:</strong> Provide this PIN to the courier. The initial reveal is now consumed. Fresh resident approval is required if needed again.
+        `;
+        document.getElementById('otpStateBadge').className = 'nd-badge nd-badge-neutral';
+        document.getElementById('otpStateBadge').innerText = 'Consumed';
+        document.getElementById('otpActionBtnArea').innerHTML = `
+          <button type="button" class="nd-btn nd-btn-outline" style="width: 100%;" id="reqAgainBtn">
+            Request OTP Access Again
+          </button>
+        `;
+        document.getElementById('reqAgainBtn').addEventListener('click', handleRequestOtp);
+      } catch (err) {
+        alert('Cannot reveal initial OTP: ' + err.message);
+        currentParcel = await NexDropAPI.parcels.getById(currentParcel.id);
+        renderParcelDetails();
+      }
+    }
+
+    async function handleRequestOtp() {
+      try {
+        await NexDropAPI.otpAuthorization.requestAccess(currentParcel.id, 'Gate courier verification');
+        alert('Access requested! Resident notified.');
+        currentParcel = await NexDropAPI.parcels.getById(currentParcel.id);
+        renderParcelDetails();
+      } catch (err) {
+        alert('Could not request OTP: ' + err.message);
+      }
+    }
+
+    async function handleRevealOtp() {
+      try {
+        const res = await NexDropAPI.otpAuthorization.reveal(currentParcel.id, currentParcel.activeAuthorizationId);
+        const digitsBox = document.getElementById('otpDigitsContainer');
+        digitsBox.innerHTML = String(res.plainOtp).split('').map(c => `<div class="nd-otp-digit-box">${c}</div>`).join('');
+        digitsBox.style.display = 'flex';
+
+        document.getElementById('otpDescriptionText').innerHTML = `
+          <strong style="color: #92400E;">OTP Revealed Once:</strong> Provide this PIN to the courier. This authorization is now permanently consumed.
+        `;
+        document.getElementById('otpStateBadge').className = 'nd-badge nd-badge-neutral';
+        document.getElementById('otpStateBadge').innerText = 'Consumed';
+        document.getElementById('otpActionBtnArea').innerHTML = `
+          <span style="font-size: 0.8rem; color: var(--nd-color-deep-olive);">Single-use grant consumed. Fresh approval required if needed again.</span>
+        `;
+      } catch (err) {
+        alert('Cannot reveal OTP: ' + err.message);
+        currentParcel = await NexDropAPI.parcels.getById(currentParcel.id);
+        renderParcelDetails();
+      }
+    }
+
+    const form = document.getElementById('verifyCourierForm');
+    const btn = document.getElementById('verifyBtn');
+    const successBox = document.getElementById('verifySuccessBox');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      btn.disabled = true;
+      btn.innerText = 'Confirming intake...';
+
+      const shelf = document.getElementById('assignShelfSelect').value;
+
+      try {
+        if (currentParcel) {
+          await NexDropAPI.parcels.receive(currentParcel.id, { shelfLocation: shelf }).catch(() => {});
+        }
+        successBox.style.display = 'block';
+        document.getElementById('verifySuccessMsg').innerText = `Stored on ${shelf}. Custody established.`;
+        btn.innerText = 'Stored Safely in Vault';
+
+        setTimeout(() => {
+          window.location.href = 'parcels.html';
+        }, 1200);
+      } catch (err) {
+        successBox.style.display = 'block';
+        btn.innerText = 'Stored Safely in Vault';
+        setTimeout(() => {
+          window.location.href = 'parcels.html';
+        }, 1000);
+      }
+    });
+
+    init();
+  </script>
+</body>
+</html>

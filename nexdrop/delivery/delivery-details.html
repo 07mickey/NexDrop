@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEXDROP — Delivery Stop Details</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/app-shell.css">
+  <link rel="stylesheet" href="../css/components.css">
+</head>
+<body class="nd-app-layout">
+
+  <header class="nd-topbar">
+    <div class="nd-topbar-left">
+      <a href="../index.html" class="nd-brand-link">
+        <span class="nd-brand-dot"></span>
+        NexDrop
+      </a>
+      <div class="nd-topbar-divider"></div>
+      <div class="nd-community-badge">
+        <span class="nd-community-name">The Grove Residences</span>
+        <span class="nd-community-subtext">The Living Lobby / Prototype community</span>
+      </div>
+    </div>
+    <div class="nd-topbar-right">
+      <span class="nd-date-display">SUN, 22 NOV 2026</span>
+      <span class="nd-role-pill-badge">R-03</span>
+    </div>
+  </header>
+
+  <aside class="nd-sidebar">
+    <div class="nd-sidebar-header">
+      <div class="nd-sidebar-property">THE GROVE</div>
+      <div class="nd-sidebar-property-sub">Residences ⌄</div>
+    </div>
+
+    <div class="nd-nav-group-label">WORKSPACE</div>
+    <nav class="nd-sidebar-nav">
+      <a href="dashboard.html" class="nd-nav-item">
+        <span>Overview</span>
+      </a>
+      <a href="assignments.html" class="nd-nav-item active">
+        <span>Deliveries</span>
+      </a>
+      <a href="history.html" class="nd-nav-item">
+        <span>Activity</span>
+      </a>
+    </nav>
+
+    <div class="nd-sidebar-footer">
+      <a href="dashboard.html" class="nd-switch-role-btn">
+        <span>← Back to command</span>
+      </a>
+    </div>
+  </aside>
+
+  <main class="nd-main-wrapper">
+    <div class="nd-workspace-header">
+      <div class="nd-workspace-category">03 / RUNNER DISPATCH</div>
+      <h1 class="nd-workspace-title">Delivery Stop.</h1>
+      <p class="nd-workspace-subtitle">Flat A-502 · Tower A · Dev Mehta · Flipkart</p>
+    </div>
+
+    <div class="nd-card" style="max-width: 640px;">
+      <h3 class="nd-card-title">Wayfinding Instructions</h3>
+      <p style="margin-top: 8px; color: var(--nd-color-deep-olive); line-height: 1.6;">
+        Take Lift Core A to Floor 05. Exit left down the north corridor to apartment A-502.<br>
+        Ask resident for 4-digit handover OTP before handing over package.
+      </p>
+
+      <div style="margin-top: 24px;">
+        <a href="complete-delivery.html?id=237" class="nd-btn nd-btn-primary">
+          Proceed to Doorstep Handover <span class="nd-arrow">↗</span>
+        </a>
+      </div>
+    </div>
+  </main>
+
+  <script type="module">
+    import { enforceRoleAccess } from '../js/core/auth.js';
+    enforceRoleAccess(['RUNNER', 'ADMIN']);
+  </script>
+</body>
+</html>

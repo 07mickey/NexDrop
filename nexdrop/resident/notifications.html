@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEXDROP — Resident Activity & Updates</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/app-shell.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/watermelon-timeline.css">
+</head>
+<body class="nd-app-layout">
+
+  <header class="nd-topbar">
+    <div class="nd-topbar-left">
+      <a href="../index.html" class="nd-brand-link">
+        <span class="nd-brand-dot"></span>
+        NexDrop
+      </a>
+      <div class="nd-topbar-divider"></div>
+      <div class="nd-community-badge">
+        <span class="nd-community-name">The Grove Residences</span>
+        <span class="nd-community-subtext">The Living Lobby / Prototype community</span>
+      </div>
+    </div>
+    <div class="nd-topbar-right">
+      <span class="nd-date-display">SUN, 22 NOV 2026</span>
+      <span class="nd-role-pill-badge">A-402</span>
+    </div>
+  </header>
+
+  <aside class="nd-sidebar">
+    <div class="nd-sidebar-header">
+      <div class="nd-sidebar-property">THE GROVE</div>
+      <div class="nd-sidebar-property-sub">Residences ⌄</div>
+    </div>
+
+    <div class="nd-nav-group-label">WORKSPACE</div>
+    <nav class="nd-sidebar-nav">
+      <a href="dashboard.html" class="nd-nav-item">
+        <span>Overview</span>
+      </a>
+      <a href="parcels.html" class="nd-nav-item">
+        <span>Parcels</span>
+      </a>
+      <a href="requests.html" class="nd-nav-item">
+        <span>Deliveries</span>
+      </a>
+      <a href="notifications.html" class="nd-nav-item active">
+        <span>Activity</span>
+      </a>
+      <a href="pre-register.html" class="nd-nav-item">
+        <span>Pre-Register</span>
+      </a>
+      <a href="profile.html" class="nd-nav-item">
+        <span>My Flat</span>
+      </a>
+    </nav>
+
+    <div class="nd-sidebar-footer">
+      <a href="dashboard.html" class="nd-switch-role-btn">
+        <span>← Back to overview</span>
+      </a>
+    </div>
+  </aside>
+
+  <main class="nd-main-wrapper">
+    <div class="nd-workspace-header">
+      <div class="nd-workspace-category">02 / RESIDENT PORTAL</div>
+      <h1 class="nd-workspace-title">You’re in the loop.</h1>
+      <p class="nd-workspace-subtitle">Live chronological timeline of your deliveries and society arrivals.</p>
+    </div>
+
+    <!-- Live In-App Alerts Feed -->
+    <div class="nd-card" style="max-width: 860px; margin-bottom: 24px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 12px; border-bottom: 1px solid var(--nd-color-soft-sand); padding-bottom: 12px;">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <h3 class="nd-card-title" style="margin: 0;">In-App Alerts & Activity</h3>
+          <span id="unreadBadge" class="nd-role-pill-badge" style="background: var(--nd-color-midnight-evergreen); color: #FFF; font-size: 0.75rem; padding: 2px 8px; border-radius: 999px; display: none;">0 UNREAD</span>
+        </div>
+        <div>
+          <button id="markAllReadBtn" class="nd-btn nd-btn-outline" style="padding: 6px 14px; font-size: 0.8rem;">
+            ✓ Mark All As Read
+          </button>
+        </div>
+      </div>
+
+      <div id="notificationsContainer">
+        <div style="text-align: center; color: #888; padding: 24px;">Loading alerts...</div>
+      </div>
+    </div>
+
+    <!-- Parcel Selector & Timeline Container -->
+    <div class="nd-card" style="max-width: 860px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px; border-bottom: 1px solid var(--nd-color-soft-sand); padding-bottom: 16px;">
+        <div>
+          <h3 class="nd-card-title" style="margin: 0;">Parcel Custody Activity</h3>
+          <p style="font-size: 0.82rem; color: var(--nd-color-deep-olive); margin-top: 4px;">
+            Verified custody transitions across Reception, Resident & Doorstep Runner
+          </p>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <label for="residentParcelSelect" style="font-size: 0.8rem; font-family: var(--nd-font-mono); color: var(--nd-color-deep-olive); font-weight: 600;">PARCEL:</label>
+          <select id="residentParcelSelect" class="nd-input" style="width: auto; padding: 6px 12px; font-size: 0.85rem; font-weight: 600;">
+            <option value="235">NX-24081 (Amazon / Shelf A-12)</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="activityTimeline"></div>
+    </div>
+  </main>
+
+  <script type="module">
+    import { enforceRoleAccess } from '../js/core/auth.js';
+    import { NexDropAPI } from '../js/core/api.js';
+    import { WatermelonTimeline } from '../js/components/watermelon-timeline.js';
+    import { initSseStream } from '../js/core/sse.js';
+
+    enforceRoleAccess(['RESIDENT']);
+
+    const notificationsContainer = document.getElementById('notificationsContainer');
+    const unreadBadge = document.getElementById('unreadBadge');
+    const markAllReadBtn = document.getElementById('markAllReadBtn');
+
+    // Load In-App Notifications
+    async function loadNotifications() {
+      try {
+        const list = await NexDropAPI.notifications.list();
+        renderNotifications(list);
+        updateUnreadCount();
+      } catch (err) {
+        notificationsContainer.innerHTML = `<div style="color: #B91C1C; padding: 12px;">Failed to load alerts: ${err.message}</div>`;
+      }
+    }
+
+    async function updateUnreadCount() {
+      try {
+        const res = await NexDropAPI.notifications.getUnreadCount();
+        const count = res?.unreadCount || 0;
+        if (count > 0) {
+          unreadBadge.innerText = `${count} UNREAD`;
+          unreadBadge.style.display = 'inline-block';
+        } else {
+          unreadBadge.style.display = 'none';
+        }
+      } catch (e) {
+        console.warn('Could not update unread count:', e);
+      }
+    }
+
+    function renderNotifications(items) {
+      if (!items || items.length === 0) {
+        notificationsContainer.innerHTML = `
+          <div style="text-align: center; color: #888; padding: 24px; font-size: 0.88rem;">
+            No alerts or activity notifications yet.
+          </div>
+        `;
+        return;
+      }
+
+      notificationsContainer.innerHTML = items.map(n => {
+        const date = new Date(n.createdAt).toLocaleString('en-IN', {
+          day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
+        });
+        const isUnread = !n.isRead;
+        return `
+          <div class="nd-notification-row" style="display: flex; justify-content: space-between; align-items: flex-start; padding: 12px 14px; border-bottom: 1px solid var(--nd-color-soft-sand); background: ${isUnread ? 'rgba(11, 36, 24, 0.04)' : '#FFF'}; gap: 12px; transition: background 0.2s ease;">
+            <div style="flex: 1;">
+              <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+                ${isUnread ? '<span style="width: 8px; height: 8px; border-radius: 50%; background: var(--nd-color-midnight-evergreen); display: inline-block;"></span>' : ''}
+                <strong style="font-size: 0.88rem; color: var(--nd-color-midnight-evergreen);">${escapeHtml(n.title)}</strong>
+                ${n.parcelTrackingNumber ? `<span style="font-family: var(--nd-font-mono); font-size: 0.72rem; background: var(--nd-color-cream); border: 1px solid var(--nd-color-soft-sand); padding: 1px 6px; border-radius: 4px;">${escapeHtml(n.parcelTrackingNumber)}</span>` : ''}
+              </div>
+              <p style="margin: 0; font-size: 0.82rem; color: #555; line-height: 1.4;">${escapeHtml(n.message)}</p>
+              <div style="font-size: 0.72rem; color: #888; font-family: var(--nd-font-mono); margin-top: 4px;">${date}</div>
+            </div>
+            ${isUnread ? `
+              <button class="mark-single-read-btn" data-id="${n.id}" style="background: none; border: 1px solid var(--nd-color-soft-sand); border-radius: 4px; padding: 3px 8px; font-size: 0.72rem; cursor: pointer; color: #555;">
+                Mark Read
+              </button>
+            ` : '<span style="font-size: 0.72rem; color: #AAA;">Read</span>'}
+          </div>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.mark-single-read-btn').forEach(btn => {
+        btn.addEventListener('click', async (e) => {
+          const id = e.target.getAttribute('data-id');
+          if (id) {
+            await NexDropAPI.notifications.markAsRead(id);
+            await loadNotifications();
+          }
+        });
+      });
+    }
+
+    markAllReadBtn.addEventListener('click', async () => {
+      try {
+        await NexDropAPI.notifications.markAllAsRead();
+        await loadNotifications();
+      } catch (err) {
+        alert('Could not mark all as read: ' + err.message);
+      }
+    });
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    // Real-Time SSE Updates
+    initSseStream();
+    window.addEventListener('nexdrop:notification', (e) => {
+      console.log('[Resident Notifications] Real-time event received:', e.detail);
+      loadNotifications();
+    });
+
+    const parcelSelect = document.getElementById('residentParcelSelect');
+    const timeline = new WatermelonTimeline('#activityTimeline', {
+      parcelId: 235,
+      societyId: 1,
+      showFilterTabs: true,
+      showPendingMilestones: true,
+      initialExpandLatest: true
+    });
+
+    // Populate user parcels dynamically
+    async function loadResidentParcels() {
+      try {
+        const user = NexDropAPI.auth.getCurrentUser();
+        const residentId = user?.residentId || user?.id || 1;
+        const parcels = await NexDropAPI.parcels.listResidentParcels(1, residentId).catch(() => []);
+        if (Array.isArray(parcels) && parcels.length > 0) {
+          parcelSelect.innerHTML = parcels.map(p => `
+            <option value="${p.id}" ${p.id == 235 ? 'selected' : ''}>
+              ${p.trackingNumber || `NX-${p.id}`} (${p.platform || 'Courier'} · ${p.status.replace(/_/g, ' ')})
+            </option>
+          `).join('');
+        }
+      } catch (err) {
+        console.warn('Could not populate parcel dropdown:', err);
+      }
+    }
+
+    parcelSelect.addEventListener('change', () => {
+      const pid = parcelSelect.value;
+      if (pid) {
+        timeline.loadParcelHistory(pid, 1);
+      }
+    });
+
+    loadNotifications();
+    loadResidentParcels();
+  </script>
+</body>
+</html>

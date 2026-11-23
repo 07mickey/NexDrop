@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEXDROP — Reception Parcel Directory</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/app-shell.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <style>
+    .nd-modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(11, 36, 24, 0.75);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+    .nd-modal-card {
+      background: #FFFFFF;
+      border: 1.5px solid var(--nd-color-olive-green);
+      border-radius: var(--nd-radius-lg, 16px);
+      padding: 32px;
+      max-width: 480px;
+      width: 90%;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.25);
+      text-align: center;
+    }
+    .nd-otp-digits-box {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin: 20px 0;
+    }
+    .nd-otp-char {
+      width: 44px;
+      height: 54px;
+      line-height: 54px;
+      font-size: 1.6rem;
+      font-weight: 700;
+      font-family: var(--nd-font-mono);
+      background: var(--nd-color-cream);
+      border: 1.5px solid var(--nd-color-olive-green);
+      border-radius: 8px;
+      color: var(--nd-color-deep-forest);
+    }
+    .nd-badge-danger {
+      background: #FEE2E2;
+      color: #991B1B;
+      border: 1px solid #F87171;
+    }
+  </style>
+</head>
+<body class="nd-app-layout">
+
+  <header class="nd-topbar">
+    <div class="nd-topbar-left">
+      <a href="../index.html" class="nd-brand-link">
+        <span class="nd-brand-dot"></span>
+        NexDrop
+      </a>
+      <div class="nd-topbar-divider"></div>
+      <div class="nd-community-badge">
+        <span class="nd-community-name">The Grove Residences</span>
+        <span class="nd-community-subtext">The Living Lobby / Prototype community</span>
+      </div>
+    </div>
+    <div class="nd-topbar-right">
+      <span class="nd-date-display" id="currentDateDisplay">TODAY</span>
+      <span class="nd-role-pill-badge">FRONT DESK</span>
+    </div>
+  </header>
+
+  <aside class="nd-sidebar">
+    <div class="nd-sidebar-header">
+      <div class="nd-sidebar-property">THE GROVE</div>
+      <div class="nd-sidebar-property-sub">Residences ⌄</div>
+    </div>
+
+    <div class="nd-nav-group-label">WORKSPACE</div>
+    <nav class="nd-sidebar-nav">
+      <a href="dashboard.html" class="nd-nav-item">
+        <span>Overview</span>
+      </a>
+      <a href="parcels.html" class="nd-nav-item active">
+        <span>Parcels</span>
+      </a>
+      <a href="receive-parcel.html" class="nd-nav-item">
+        <span>Intake Desk</span>
+      </a>
+      <a href="delivery-management.html" class="nd-nav-item">
+        <span>Dispatch Queue</span>
+      </a>
+      <a href="activity.html" class="nd-nav-item">
+        <span>Activity Log</span>
+      </a>
+    </nav>
+
+    <div class="nd-sidebar-footer">
+      <a href="dashboard.html" class="nd-switch-role-btn">
+        <span>← Back to parcel desk</span>
+      </a>
+    </div>
+  </aside>
+
+  <main class="nd-main-wrapper">
+    <div class="nd-workspace-header">
+      <div class="nd-workspace-category">01 / RECEPTION</div>
+      <h1 class="nd-workspace-title">All Community Parcels.</h1>
+      <p class="nd-workspace-subtitle">Master society inventory with resident-controlled OTP authorization status.</p>
+    </div>
+
+    <div class="nd-table-card">
+      <div class="nd-table-header-bar">
+        <div class="nd-tabs-nav" id="statusTabs">
+          <button class="nd-tab-btn active" data-filter="ALL">All Deliveries</button>
+          <button class="nd-tab-btn" data-filter="EXPECTED">Expected</button>
+          <button class="nd-tab-btn" data-filter="RECEIVED_AT_RECEPTION">In Storage</button>
+          <button class="nd-tab-btn" data-filter="DELIVERED_TO_DOORSTEP">Delivered</button>
+        </div>
+
+        <input type="text" id="searchInput" class="nd-search-input" placeholder="⌕ Search tracking, resident, or unit..." />
+      </div>
+
+      <div class="nd-table-responsive">
+        <table class="nd-table">
+          <thead>
+            <tr>
+              <th>TRACKING / ID</th>
+              <th>RESIDENT & FLAT</th>
+              <th>COURIER & CONTENTS</th>
+              <th>PARCEL STATUS</th>
+              <th>OTP ACCESS STATUS</th>
+              <th>ACTIONS</th>
+            </tr>
+          </thead>
+          <tbody id="allParcelsTable">
+            <tr>
+              <td colspan="6" style="text-align: center; padding: 32px; color: var(--nd-color-deep-olive);">Loading parcels directory...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <!-- One-Time OTP Reveal Modal Dialog -->
+  <div class="nd-modal-overlay" id="revealOtpModal">
+    <div class="nd-modal-card">
+      <div class="nd-section-tag" style="margin-bottom: 8px;">ONE-TIME OTP REVEAL</div>
+      <h3 style="font-family: var(--nd-font-display); font-size: 1.35rem; color: var(--nd-color-deep-forest); margin: 0 0 4px 0;">
+        Authorized Delivery PIN
+      </h3>
+      <p style="font-size: 0.85rem; color: var(--nd-color-deep-olive); margin: 0 0 16px 0;" id="modalParcelSubtext">
+        Parcel: <code>TRACKING</code>
+      </p>
+
+      <div class="nd-otp-digits-box" id="modalOtpDigits">
+        <!-- Rendered mono boxes -->
+      </div>
+
+      <div style="background: #FFFBEB; border: 1px solid #FCD34D; border-radius: 8px; padding: 12px; font-size: 0.82rem; color: #92400E; text-align: left; line-height: 1.5; margin-bottom: 20px;">
+        ⚠️ <strong>Notice:</strong> This authorization grant has now been <strong>atomically consumed</strong> in the database. 
+        Once you close this dialog, the OTP cannot be viewed again without requesting fresh resident approval.
+      </div>
+
+      <button type="button" class="nd-btn nd-btn-primary" style="width: 100%;" id="closeRevealModalBtn">
+        Close & Complete Intake Desk Work
+      </button>
+    </div>
+  </div>
+
+  <script type="module">
+    import { enforceRoleAccess } from '../js/core/auth.js';
+    import { NexDropAPI } from '../js/core/api.js';
+
+    enforceRoleAccess(['RECEPTION', 'ADMIN']);
+
+    const dateDisplay = document.getElementById('currentDateDisplay');
+    if (dateDisplay) {
+      dateDisplay.innerText = new Date().toLocaleDateString('en-IN', {
+        weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'
+      }).toUpperCase();
+    }
+
+    let allParcels = [];
+    let activeFilter = 'ALL';
+
+    async function loadTable() {
+      try {
+        const parcels = await NexDropAPI.parcels.getAll();
+        allParcels = Array.isArray(parcels) ? parcels : [];
+        renderTable();
+      } catch (e) {
+        console.warn('Fallback used:', e.message);
+      }
+    }
+
+    function renderTable() {
+      const search = document.getElementById('searchInput').value.toLowerCase().trim();
+      const filtered = allParcels.filter(p => {
+        const matchesFilter = activeFilter === 'ALL' || p.status === activeFilter;
+        const matchesSearch = !search ||
+          (p.trackingNumber && p.trackingNumber.toLowerCase().includes(search)) ||
+          (p.residentName && p.residentName.toLowerCase().includes(search)) ||
+          (p.unitNumber && p.unitNumber.toLowerCase().includes(search)) ||
+          (p.courierPartner && p.courierPartner.toLowerCase().includes(search));
+        return matchesFilter && matchesSearch;
+      });
+
+      const tbody = document.getElementById('allParcelsTable');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; padding: 32px; color: var(--nd-color-deep-olive);">No parcels found matching this filter.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(p => {
+        let otpColumnHtml = '<span class="nd-badge nd-badge-neutral">No OTP Required</span>';
+        let actionBtnHtml = `
+          <a href="receive-parcel.html?id=${p.id}" class="nd-btn nd-btn-outline nd-btn-sm">
+            Intake Desk <span class="nd-arrow">↗</span>
+          </a>
+        `;
+
+        if (p.isOtpRequired) {
+          const status = p.otpAuthorizationStatus || 'NONE';
+
+          if (status === 'INITIAL_AVAILABLE' || (!p.initialRevealConsumed && (status === 'NONE' || !status))) {
+            otpColumnHtml = `
+              <button class="nd-btn nd-btn-primary nd-btn-sm" style="font-weight: 700;" onclick="revealInitialOtp(${p.id}, '${p.trackingNumber || `NX-${p.id}`}')">
+                👁 Reveal OTP (One-Time)
+              </button>
+            `;
+          } else if (status === 'INITIAL_CONSUMED' || status === 'CONSUMED') {
+            otpColumnHtml = `
+              <div style="display: flex; align-items: center; gap: 6px;">
+                <span class="nd-badge nd-badge-neutral">✓ OTP Already Viewed</span>
+                <button class="nd-btn nd-btn-outline nd-btn-sm" style="font-size: 0.75rem; padding: 4px 8px;" onclick="requestOtp(${p.id})">
+                  Request Access Again
+                </button>
+              </div>
+            `;
+          } else if (status === 'REQUESTED') {
+            otpColumnHtml = `
+              <span class="nd-badge nd-badge-warning">⏳ Awaiting Resident Approval</span>
+            `;
+          } else if (status === 'APPROVED') {
+            otpColumnHtml = `
+              <button class="nd-btn nd-btn-primary nd-btn-sm" onclick="revealOtp(${p.id}, ${p.activeAuthorizationId}, '${p.trackingNumber || `NX-${p.id}`}')">
+                👁 Reveal OTP (One-Time)
+              </button>
+            `;
+          } else if (status === 'DENIED') {
+            otpColumnHtml = `
+              <div style="display: flex; align-items: center; gap: 6px;">
+                <span class="nd-badge nd-badge-danger">Denied by Resident</span>
+                <button class="nd-btn nd-btn-outline nd-btn-sm" style="font-size: 0.75rem; padding: 4px 8px;" onclick="requestOtp(${p.id})">
+                  Request Again
+                </button>
+              </div>
+            `;
+          } else {
+            otpColumnHtml = `
+              <div style="display: flex; align-items: center; gap: 6px;">
+                <span class="nd-badge nd-badge-neutral">${status}</span>
+                <button class="nd-btn nd-btn-outline nd-btn-sm" style="font-size: 0.75rem; padding: 4px 8px;" onclick="requestOtp(${p.id})">
+                  Request Again
+                </button>
+              </div>
+            `;
+          }
+        }
+
+        return `
+          <tr>
+            <td class="nd-mono" style="font-weight: 700;">${p.trackingNumber || `NX-${p.id}`}</td>
+            <td>
+              <strong>${p.residentName || 'Resident'}</strong>
+              <div style="font-size: 0.8rem; color: var(--nd-color-deep-olive);">Unit ${p.unitNumber || 'A-402'}</div>
+            </td>
+            <td>
+              <strong>${p.courierPartner || 'Courier'}</strong>
+              <div style="font-size: 0.82rem; color: var(--nd-color-deep-olive);">${p.itemDescription || 'Standard Parcel'}</div>
+              ${p.deliveryInstructions ? `<div style="font-size: 0.78rem; color: #6B7280; font-style: italic;">Note: ${p.deliveryInstructions}</div>` : ''}
+            </td>
+            <td>
+              <span class="nd-badge ${p.status === 'DELIVERED_TO_DOORSTEP' ? 'nd-badge-success' : (p.status === 'RECEIVED_AT_RECEPTION' ? 'nd-badge-info' : 'nd-badge-warning')}">
+                ${p.status ? p.status.replace(/_/g, ' ') : 'EXPECTED'}
+              </span>
+            </td>
+            <td>${otpColumnHtml}</td>
+            <td>${actionBtnHtml}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // Window actions for buttons
+    window.requestOtp = async function(parcelId) {
+      try {
+        await NexDropAPI.otpAuthorization.requestAccess(parcelId, 'Gate courier arrival verification');
+        alert('OTP access request submitted to resident! Awaiting resident approval.');
+        await loadTable();
+      } catch (err) {
+        alert('Could not request OTP access: ' + err.message);
+      }
+    };
+
+    window.revealOtp = async function(parcelId, authId, tracking) {
+      try {
+        const res = await NexDropAPI.otpAuthorization.reveal(parcelId, authId);
+        openModal(res.plainOtp, tracking);
+      } catch (err) {
+        alert('Cannot reveal OTP: ' + err.message);
+        await loadTable();
+      }
+    };
+
+    window.revealInitialOtp = async function(parcelId, tracking) {
+      try {
+        const res = await NexDropAPI.otpAuthorization.revealInitial(parcelId);
+        openModal(res.plainOtp, tracking);
+      } catch (err) {
+        alert('Cannot reveal initial OTP: ' + err.message);
+        await loadTable();
+      }
+    };
+
+    const modal = document.getElementById('revealOtpModal');
+    const modalDigits = document.getElementById('modalOtpDigits');
+    const modalSubtext = document.getElementById('modalParcelSubtext');
+    const closeBtn = document.getElementById('closeRevealModalBtn');
+
+    function openModal(plainOtp, tracking) {
+      modalSubtext.innerHTML = `Parcel: <code>${tracking}</code> · Verified at front desk`;
+      const chars = String(plainOtp).split('');
+      modalDigits.innerHTML = chars.map(c => `<div class="nd-otp-char">${c}</div>`).join('');
+      modal.style.display = 'flex';
+    }
+
+    closeBtn.addEventListener('click', () => {
+      // Clear OTP from DOM & memory
+      modalDigits.innerHTML = '';
+      modal.style.display = 'none';
+      loadTable();
+    });
+
+    document.getElementById('searchInput').addEventListener('input', renderTable);
+    document.querySelectorAll('.nd-tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.nd-tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeFilter = btn.dataset.filter;
+        renderTable();
+      });
+    });
+
+    loadTable();
+    // Auto-refresh every 8 seconds for responsive approval updates
+    setInterval(loadTable, 8000);
+  </script>
+</body>
+</html>

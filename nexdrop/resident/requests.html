@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEXDROP — Special Handling Requests</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/app-shell.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <style>
+    .nd-category-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .nd-category-option {
+      border: 1px solid var(--nd-color-soft-sand);
+      background: var(--nd-color-cream);
+      padding: 12px;
+      border-radius: var(--nd-radius-md);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .nd-category-option:hover {
+      border-color: var(--nd-color-midnight-evergreen);
+      background: #FFFFFF;
+    }
+    .nd-category-option input[type="radio"] {
+      margin-top: 3px;
+      accent-color: var(--nd-color-midnight-evergreen);
+    }
+    .nd-category-option.selected {
+      border-color: var(--nd-color-midnight-evergreen);
+      background: rgba(11, 36, 24, 0.06);
+    }
+    .nd-category-title {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--nd-color-midnight-evergreen);
+    }
+    .nd-category-desc {
+      font-size: 0.76rem;
+      color: #666;
+      margin-top: 2px;
+      line-height: 1.3;
+    }
+    .nd-request-card {
+      background: #FFFFFF;
+      border: 1px solid var(--nd-color-soft-sand);
+      border-radius: var(--nd-radius-md);
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+      transition: box-shadow 0.2s ease;
+    }
+    .nd-request-card:hover {
+      box-shadow: 0 3px 8px rgba(0,0,0,0.06);
+    }
+    .nd-request-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .nd-status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .nd-status-PENDING {
+      background: #FEF3C7;
+      color: #92400E;
+      border: 1px solid #FCD34D;
+    }
+    .nd-status-ACCEPTED {
+      background: rgba(140, 166, 152, 0.2);
+      color: var(--nd-color-midnight-evergreen);
+      border: 1px solid var(--nd-color-sage-olive);
+    }
+    .nd-status-IN_PROGRESS {
+      background: #E0E7FF;
+      color: #3730A3;
+      border: 1px solid #C7D2FE;
+    }
+    .nd-status-COMPLETED {
+      background: rgba(11, 36, 24, 0.12);
+      color: var(--nd-color-midnight-evergreen);
+      border: 1px solid var(--nd-color-midnight-evergreen);
+    }
+    .nd-status-REJECTED {
+      background: rgba(220, 38, 38, 0.1);
+      color: #DC2626;
+      border: 1px solid rgba(220, 38, 38, 0.3);
+    }
+    .nd-status-CANCELLED {
+      background: #F3F4F6;
+      color: #6B7280;
+      border: 1px solid #E5E7EB;
+    }
+    .nd-priority-tag {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--nd-color-cream);
+      border: 1px solid var(--nd-color-soft-sand);
+    }
+    .nd-priority-URGENT {
+      background: #FEE2E2;
+      color: #B91C1C;
+      border-color: #FCA5A5;
+    }
+    .nd-modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(11, 36, 24, 0.6);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+    .nd-modal {
+      background: #FFFFFF;
+      border-radius: var(--nd-radius-lg);
+      padding: 24px;
+      max-width: 520px;
+      width: 90%;
+      max-height: 85vh;
+      overflow-y: auto;
+      border: 1px solid var(--nd-color-soft-sand);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+    }
+    .nd-timeline {
+      position: relative;
+      padding-left: 24px;
+      margin-top: 16px;
+    }
+    .nd-timeline::before {
+      content: '';
+      position: absolute;
+      left: 8px;
+      top: 4px;
+      bottom: 4px;
+      width: 2px;
+      background: var(--nd-color-soft-sand);
+    }
+    .nd-timeline-item {
+      position: relative;
+      margin-bottom: 16px;
+    }
+    .nd-timeline-point {
+      position: absolute;
+      left: -20px;
+      top: 4px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--nd-color-midnight-evergreen);
+      border: 2px solid #FFFFFF;
+    }
+  </style>
+</head>
+<body class="nd-app-layout">
+
+  <header class="nd-topbar">
+    <div class="nd-topbar-left">
+      <a href="../index.html" class="nd-brand-link">
+        <span class="nd-brand-dot"></span>
+        NexDrop
+      </a>
+      <div class="nd-topbar-divider"></div>
+      <div class="nd-community-badge">
+        <span class="nd-community-name" id="topbarSocietyName">The Grove Residences</span>
+        <span class="nd-community-subtext">The Living Lobby · Front Desk Integration</span>
+      </div>
+    </div>
+    <div class="nd-topbar-right">
+      <span class="nd-date-display" id="todayDateDisplay">MON, 23 NOV 2026</span>
+      <span class="nd-role-pill-badge" id="userUnitBadge">RESIDENT</span>
+      <button id="logoutBtn" style="background:none; border:none; font-family:var(--nd-font-mono); font-size:0.8rem; color:var(--nd-color-charcoal); cursor:pointer; text-decoration:underline;">Sign Out</button>
+    </div>
+  </header>
+
+  <aside class="nd-sidebar">
+    <div class="nd-sidebar-header">
+      <div class="nd-sidebar-property">THE GROVE</div>
+      <div class="nd-sidebar-property-sub">Residences ⌄</div>
+    </div>
+
+    <div class="nd-nav-group-label">WORKSPACE</div>
+    <nav class="nd-sidebar-nav">
+      <a href="dashboard.html" class="nd-nav-item">
+        <span>Overview</span>
+      </a>
+      <a href="parcels.html" class="nd-nav-item">
+        <span>Parcels</span>
+      </a>
+      <a href="requests.html" class="nd-nav-item active">
+        <span>Special Requests</span>
+      </a>
+      <a href="notifications.html" class="nd-nav-item">
+        <span>Activity & Alerts</span>
+      </a>
+      <a href="pre-register.html" class="nd-nav-item">
+        <span>Pre-Register</span>
+      </a>
+    </nav>
+
+    <div class="nd-sidebar-footer">
+      <a href="dashboard.html" class="nd-switch-role-btn">
+        <span>← Back to Overview</span>
+      </a>
+    </div>
+  </aside>
+
+  <main class="nd-main-wrapper">
+    <div class="nd-workspace-header">
+      <div class="nd-workspace-category">02 / RESIDENT PORTAL</div>
+      <h1 class="nd-workspace-title">Special Handling Requests.</h1>
+      <p class="nd-workspace-subtitle">Request fragile care, refrigeration, heavy lifting, or custom inspection for your deliveries directly from reception.</p>
+    </div>
+
+    <div class="nd-workspace-grid" style="grid-template-columns: 1.1fr 1fr; gap: 24px;">
+      <!-- Left Column: Submit Special Request Form -->
+      <div class="nd-workspace-primary">
+        <div class="nd-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+            <h2 style="font-size: 1.15rem; font-family: var(--nd-font-display); font-weight:700; color:var(--nd-color-midnight-evergreen); margin:0;">
+              New Special Request
+            </h2>
+            <span style="font-size: 0.78rem; font-family: var(--nd-font-mono); color: #666;">Step 1 of 1</span>
+          </div>
+
+          <form id="specialRequestForm">
+            <!-- 1. Category Selection -->
+            <div class="nd-form-group">
+              <label class="nd-label">REQUEST CATEGORY *</label>
+              <div class="nd-category-grid">
+                <label class="nd-category-option selected">
+                  <input type="radio" name="requestCategory" value="FRAGILE_HANDLING" checked />
+                  <div>
+                    <div class="nd-category-title">Fragile Handling</div>
+                    <div class="nd-category-desc">Delicate glassware, ceramic or electronics requiring zero-stacking</div>
+                  </div>
+                </label>
+
+                <label class="nd-category-option">
+                  <input type="radio" name="requestCategory" value="TEMPERATURE_SENSITIVE" />
+                  <div>
+                    <div class="nd-category-title">Cold / Perishable</div>
+                    <div class="nd-category-desc">Immediate refrigeration hold for medicines, dairy, or fresh food</div>
+                  </div>
+                </label>
+
+                <label class="nd-category-option">
+                  <input type="radio" name="requestCategory" value="HEAVY_LIFT_ASSISTANCE" />
+                  <div>
+                    <div class="nd-category-title">Heavy Lift Assist</div>
+                    <div class="nd-category-desc">Packages over 15kg needing trolley or two-person runner support</div>
+                  </div>
+                </label>
+
+                <label class="nd-category-option">
+                  <input type="radio" name="requestCategory" value="HIGH_VALUE_HOLD" />
+                  <div>
+                    <div class="nd-category-title">High-Value Hold</div>
+                    <div class="nd-category-desc">Store inside reception security safe until direct resident handover</div>
+                  </div>
+                </label>
+
+                <label class="nd-category-option">
+                  <input type="radio" name="requestCategory" value="CUSTOM_INSPECTION" />
+                  <div>
+                    <div class="nd-category-title">Condition Check</div>
+                    <div class="nd-category-desc">Reception visual inspection & photo logging before acceptance</div>
+                  </div>
+                </label>
+
+                <label class="nd-category-option">
+                  <input type="radio" name="requestCategory" value="OTHER_SPECIAL_CARE" />
+                  <div>
+                    <div class="nd-category-title">Other Special Care</div>
+                    <div class="nd-category-desc">Custom delivery instructions or specific hold requirements</div>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <!-- 2. Link Associated Parcel (Optional) -->
+            <div class="nd-form-group">
+              <label class="nd-label" for="parcelSelect">LINK PARCEL (OPTIONAL)</label>
+              <select id="parcelSelect" class="nd-select">
+                <option value="">General Request (Not tied to a specific parcel)</option>
+              </select>
+              <div style="font-size:0.76rem; color:#777; margin-top:4px;">
+                Only parcels stored at reception or expected for your flat are shown.
+              </div>
+            </div>
+
+            <!-- 3. Priority -->
+            <div class="nd-form-group">
+              <label class="nd-label">PRIORITY</label>
+              <div style="display:flex; gap:12px;">
+                <label style="display:flex; align-items:center; gap:6px; font-size:0.85rem; cursor:pointer;">
+                  <input type="radio" name="requestPriority" value="NORMAL" checked accent-color="var(--nd-color-midnight-evergreen)" />
+                  Normal
+                </label>
+                <label style="display:flex; align-items:center; gap:6px; font-size:0.85rem; cursor:pointer;">
+                  <input type="radio" name="requestPriority" value="URGENT" accent-color="var(--nd-color-midnight-evergreen)" />
+                  Urgent (Action upon intake)
+                </label>
+                <label style="display:flex; align-items:center; gap:6px; font-size:0.85rem; cursor:pointer;">
+                  <input type="radio" name="requestPriority" value="SCHEDULED" accent-color="var(--nd-color-midnight-evergreen)" />
+                  Scheduled Hold
+                </label>
+              </div>
+            </div>
+
+            <!-- 4. Description Textarea -->
+            <div class="nd-form-group">
+              <label class="nd-label" for="descriptionInput">INSTRUCTIONS & NOTES *</label>
+              <textarea id="descriptionInput" class="nd-textarea" rows="4" required placeholder="Describe your exact special handling requirements (e.g., 'Please keep package upright and store in reception fridge until 7 PM')."></textarea>
+            </div>
+
+            <!-- Status Alert Box -->
+            <div id="formAlert" style="display:none; padding:12px 16px; border-radius:var(--nd-radius-md); margin-bottom:16px; font-size:0.88rem;"></div>
+
+            <button type="submit" id="submitRequestBtn" class="nd-btn nd-btn-primary nd-btn-lg" style="width:100%;">
+              Submit Special Request <span class="nd-arrow">↗</span>
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Right Column: Active & Historical Requests -->
+      <div class="nd-workspace-secondary">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <div>
+            <h2 style="font-size: 1.15rem; font-family: var(--nd-font-display); font-weight:700; color:var(--nd-color-midnight-evergreen); margin:0;">
+              Your Requests
+            </h2>
+            <div style="font-size: 0.8rem; color:#666;">Track handling progress and staff updates</div>
+          </div>
+          <button id="refreshRequestsBtn" class="nd-btn nd-btn-secondary nd-btn-sm">↻ Refresh</button>
+        </div>
+
+        <!-- Filter Pills -->
+        <div style="display:flex; gap:8px; margin-bottom:14px; overflow-x:auto;">
+          <button class="nd-filter-pill active" data-filter="ALL" style="background:var(--nd-color-midnight-evergreen); color:#fff; border:none; padding:4px 12px; border-radius:999px; font-size:0.78rem; font-weight:600; cursor:pointer;">All</button>
+          <button class="nd-filter-pill" data-filter="ACTIVE" style="background:var(--nd-color-cream); color:var(--nd-color-charcoal); border:1px solid var(--nd-color-soft-sand); padding:4px 12px; border-radius:999px; font-size:0.78rem; font-weight:600; cursor:pointer;">Active</button>
+          <button class="nd-filter-pill" data-filter="COMPLETED" style="background:var(--nd-color-cream); color:var(--nd-color-charcoal); border:1px solid var(--nd-color-soft-sand); padding:4px 12px; border-radius:999px; font-size:0.78rem; font-weight:600; cursor:pointer;">Completed</button>
+        </div>
+
+        <div id="requestsListContainer">
+          <div style="text-align:center; padding:36px; color:#888;">
+            <div style="font-size:1.5rem; margin-bottom:8px;">📦</div>
+            <div>Loading your special handling requests...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- History / Timeline Modal -->
+  <div id="historyModal" class="nd-modal-overlay">
+    <div class="nd-modal">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:14px;">
+        <div>
+          <h3 id="modalTitle" style="font-size:1.1rem; font-weight:700; color:var(--nd-color-midnight-evergreen); margin:0;">Request Timeline</h3>
+          <div id="modalSub" style="font-size:0.8rem; color:#666; font-family:var(--nd-font-mono);">#SR-000</div>
+        </div>
+        <button id="closeModalBtn" style="background:none; border:none; font-size:1.4rem; cursor:pointer; color:#888;">&times;</button>
+      </div>
+      <div id="modalTimelineContent" class="nd-timeline"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { enforceRoleAccess, getCurrentUser, logout } from '../js/core/auth.js';
+    import { NexDropAPI } from '../js/core/api.js';
+    import { initSseStream } from '../js/core/sse.js';
+
+    enforceRoleAccess(['RESIDENT']);
+
+    const user = getCurrentUser();
+    if (user) {
+      if (user.apartmentUnit) {
+        document.getElementById('userUnitBadge').innerText = user.apartmentUnit.unitNumber || 'FLAT';
+      }
+    }
+
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      logout();
+    });
+
+    // Category Radio Styling
+    const categoryOptions = document.querySelectorAll('.nd-category-option');
+    categoryOptions.forEach(opt => {
+      opt.addEventListener('click', () => {
+        categoryOptions.forEach(o => o.classList.remove('selected'));
+        opt.classList.add('selected');
+        const radio = opt.querySelector('input[type="radio"]');
+        if (radio) radio.checked = true;
+      });
+    });
+
+    // Populate Parcels Selector
+    async function loadSelectableParcels() {
+      try {
+        const parcels = await NexDropAPI.parcels.getAll();
+        const sel = document.getElementById('parcelSelect');
+        if (parcels && parcels.length > 0) {
+          sel.innerHTML = '<option value="">General Request (Not tied to a specific parcel)</option>' +
+            parcels.map(p => `
+              <option value="${p.id}">
+                ${p.trackingNumber || `NX-${p.id}`} — ${p.platform || p.courierPartner || 'Courier'} (${p.status})
+              </option>
+            `).join('');
+        }
+      } catch (e) {
+        console.warn('Parcels load failed:', e.message);
+      }
+    }
+
+    let allRequests = [];
+    let currentFilter = 'ALL';
+
+    // Load Resident Requests from Backend
+    async function loadResidentRequests() {
+      const container = document.getElementById('requestsListContainer');
+      try {
+        allRequests = await NexDropAPI.specialRequests.listMyRequests();
+        renderRequestsList();
+      } catch (err) {
+        container.innerHTML = `
+          <div style="background:#FEE2E2; color:#B91C1C; padding:16px; border-radius:8px; font-size:0.88rem;">
+            Failed to load requests: ${err.message}
+          </div>
+        `;
+      }
+    }
+
+    function renderRequestsList() {
+      const container = document.getElementById('requestsListContainer');
+      let filtered = allRequests;
+      if (currentFilter === 'ACTIVE') {
+        filtered = allRequests.filter(r => ['PENDING', 'ACCEPTED', 'IN_PROGRESS'].includes(r.status));
+      } else if (currentFilter === 'COMPLETED') {
+        filtered = allRequests.filter(r => ['COMPLETED', 'REJECTED', 'CANCELLED'].includes(r.status));
+      }
+
+      if (!filtered || filtered.length === 0) {
+        container.innerHTML = `
+          <div style="background:#FFFFFF; border:1px dashed var(--nd-color-soft-sand); border-radius:var(--nd-radius-md); padding:32px; text-align:center; color:#777;">
+            <div style="font-size:1.8rem; margin-bottom:8px;">📋</div>
+            <div style="font-weight:600; font-size:0.95rem; color:var(--nd-color-midnight-evergreen);">No requests found</div>
+            <div style="font-size:0.82rem; margin-top:4px;">Use the form to submit special instructions to reception.</div>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.map(req => {
+        const canCancel = ['PENDING', 'ACCEPTED'].includes(req.status);
+        const dateStr = req.createdAt ? new Date(req.createdAt).toLocaleString('en-IN', {
+          day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
+        }) : 'Recent';
+
+        return `
+          <div class="nd-request-card" id="req-card-${req.id}">
+            <div class="nd-request-header">
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span style="font-family:var(--nd-font-mono); font-weight:700; font-size:0.88rem; color:var(--nd-color-midnight-evergreen);">
+                  #SR-${req.id}
+                </span>
+                <span class="nd-priority-tag nd-priority-${req.priority}">${req.priority}</span>
+              </div>
+              <span class="nd-status-badge nd-status-${req.status}">${req.status.replace('_', ' ')}</span>
+            </div>
+
+            <div style="font-size:0.9rem; font-weight:600; color:var(--nd-color-midnight-evergreen); margin-bottom:4px;">
+              ${req.categoryDisplayName || req.category}
+            </div>
+
+            ${req.parcelTrackingNumber ? `
+              <div style="font-size:0.78rem; font-family:var(--nd-font-mono); color:#555; background:var(--nd-color-cream); padding:3px 8px; border-radius:4px; display:inline-block; margin-bottom:8px;">
+                📦 Parcel: ${req.parcelTrackingNumber}
+              </div>
+            ` : ''}
+
+            <p style="font-size:0.84rem; color:var(--nd-color-charcoal); margin:6px 0 10px 0; line-height:1.4;">
+              ${escapeHtml(req.description)}
+            </p>
+
+            ${req.staffNotes ? `
+              <div style="background:rgba(11,36,24,0.05); border-left:3px solid var(--nd-color-midnight-evergreen); padding:8px 12px; border-radius:0 6px 6px 0; font-size:0.8rem; margin-bottom:10px;">
+                <strong>Desk Note:</strong> ${escapeHtml(req.staffNotes)}
+                ${req.assignedStaffName ? `<span style="color:#777;"> (by ${req.assignedStaffName})</span>` : ''}
+              </div>
+            ` : ''}
+
+            ${req.rejectionReason ? `
+              <div style="background:#FEE2E2; border-left:3px solid #DC2626; padding:8px 12px; border-radius:0 6px 6px 0; font-size:0.8rem; color:#991B1B; margin-bottom:10px;">
+                <strong>Declined:</strong> ${escapeHtml(req.rejectionReason)}
+              </div>
+            ` : ''}
+
+            <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid #EEE; padding-top:10px; margin-top:8px;">
+              <span style="font-size:0.75rem; color:#888; font-family:var(--nd-font-mono);">${dateStr}</span>
+              <div style="display:flex; gap:8px;">
+                <button class="nd-btn nd-btn-secondary nd-btn-sm view-history-btn" data-id="${req.id}" style="padding:4px 8px; font-size:0.75rem;">
+                  Timeline
+                </button>
+                ${canCancel ? `
+                  <button class="nd-btn nd-btn-sm cancel-request-btn" data-id="${req.id}" style="padding:4px 8px; font-size:0.75rem; color:#DC2626; border-color:#FCA5A5; background:#FFF;">
+                    Cancel
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Attach timeline and cancel handlers
+      container.querySelectorAll('.view-history-btn').forEach(btn => {
+        btn.addEventListener('click', () => openHistoryModal(btn.dataset.id));
+      });
+
+      container.querySelectorAll('.cancel-request-btn').forEach(btn => {
+        btn.addEventListener('click', () => handleCancelRequest(btn.dataset.id));
+      });
+    }
+
+    // Filter Buttons Handlers
+    document.querySelectorAll('.nd-filter-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.nd-filter-pill').forEach(b => {
+          b.style.background = 'var(--nd-color-cream)';
+          b.style.color = 'var(--nd-color-charcoal)';
+          b.style.border = '1px solid var(--nd-color-soft-sand)';
+        });
+        btn.style.background = 'var(--nd-color-midnight-evergreen)';
+        btn.style.color = '#FFFFFF';
+        btn.style.border = 'none';
+        currentFilter = btn.dataset.filter;
+        renderRequestsList();
+      });
+    });
+
+    document.getElementById('refreshRequestsBtn').addEventListener('click', loadResidentRequests);
+
+    // Form Submission Handler
+    const form = document.getElementById('specialRequestForm');
+    const formAlert = document.getElementById('formAlert');
+    const submitBtn = document.getElementById('submitRequestBtn');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = 'Submitting to Reception...';
+      formAlert.style.display = 'none';
+
+      const selectedCategory = document.querySelector('input[name="requestCategory"]:checked')?.value;
+      const selectedPriority = document.querySelector('input[name="requestPriority"]:checked')?.value || 'NORMAL';
+      const parcelIdVal = document.getElementById('parcelSelect').value;
+      const description = document.getElementById('descriptionInput').value.trim();
+
+      const payload = {
+        category: selectedCategory,
+        description: description,
+        priority: selectedPriority,
+        parcelId: parcelIdVal ? parseInt(parcelIdVal, 10) : null
+      };
+
+      try {
+        const created = await NexDropAPI.specialRequests.create(payload);
+        formAlert.style.display = 'block';
+        formAlert.style.background = 'rgba(11, 36, 24, 0.12)';
+        formAlert.style.color = 'var(--nd-color-midnight-evergreen)';
+        formAlert.style.border = '1px solid var(--nd-color-midnight-evergreen)';
+        formAlert.innerHTML = `<strong>Special Request Sent!</strong> Ref #SR-${created.id} is queued at the reception desk.`;
+
+        form.reset();
+        categoryOptions.forEach(o => o.classList.remove('selected'));
+        categoryOptions[0].classList.add('selected');
+        categoryOptions[0].querySelector('input').checked = true;
+
+        await loadResidentRequests();
+      } catch (err) {
+        formAlert.style.display = 'block';
+        formAlert.style.background = '#FEE2E2';
+        formAlert.style.color = '#B91C1C';
+        formAlert.style.border = '1px solid #FCA5A5';
+        formAlert.innerText = err.message || 'Failed to submit request. Please try again.';
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = `Submit Special Request <span class="nd-arrow">↗</span>`;
+      }
+    });
+
+    // Cancel Request Handler
+    async function handleCancelRequest(requestId) {
+      const reason = prompt('Please provide a reason for cancelling this request (optional):');
+      if (reason === null) return; // user clicked cancel on prompt
+
+      try {
+        await NexDropAPI.specialRequests.cancel(requestId, reason);
+        await loadResidentRequests();
+      } catch (err) {
+        alert('Could not cancel request: ' + err.message);
+      }
+    }
+
+    // Modal Timeline View
+    async function openHistoryModal(requestId) {
+      const modal = document.getElementById('historyModal');
+      const timelineContent = document.getElementById('modalTimelineContent');
+      document.getElementById('modalTitle').innerText = `Request #SR-${requestId} Timeline`;
+      document.getElementById('modalSub').innerText = `Audit history log`;
+      timelineContent.innerHTML = `<div style="color:#777;">Loading history...</div>`;
+      modal.style.display = 'flex';
+
+      try {
+        const history = await NexDropAPI.specialRequests.getHistory(requestId);
+        if (!history || history.length === 0) {
+          timelineContent.innerHTML = `<div style="color:#777;">No history recorded yet.</div>`;
+          return;
+        }
+
+        timelineContent.innerHTML = history.map(item => {
+          const date = new Date(item.createdAt).toLocaleString('en-IN', {
+            day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
+          });
+          return `
+            <div class="nd-timeline-item">
+              <div class="nd-timeline-point"></div>
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span class="nd-status-badge nd-status-${item.newStatus}" style="font-size:0.7rem;">${item.newStatus}</span>
+                <span style="font-size:0.72rem; color:#888; font-family:var(--nd-font-mono);">${date}</span>
+              </div>
+              <div style="font-size:0.82rem; color:#444; margin-top:4px;">
+                <strong>${item.actorName || 'System'}</strong> (${item.actorRole})
+              </div>
+              ${item.notes ? `<div style="font-size:0.8rem; color:#666; background:#F9F9F9; padding:6px 10px; border-radius:4px; margin-top:4px;">${escapeHtml(item.notes)}</div>` : ''}
+            </div>
+          `;
+        }).join('');
+      } catch (err) {
+        timelineContent.innerHTML = `<div style="color:#DC2626;">Error: ${err.message}</div>`;
+      }
+    }
+
+    document.getElementById('closeModalBtn').addEventListener('click', () => {
+      document.getElementById('historyModal').style.display = 'none';
+    });
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    // Initial Load
+    loadSelectableParcels();
+    loadResidentRequests();
+
+    // Real-Time SSE Updates
+    initSseStream();
+    window.addEventListener('nexdrop:notification', (e) => {
+      console.log('[Resident Requests] Real-time event received:', e.detail);
+      loadResidentRequests();
+    });
+  </script>
+</body>
+</html>

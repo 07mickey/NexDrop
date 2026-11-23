@@ -1,0 +1,67 @@
+<svg viewBox="0 0 320 320" width="320" height="320" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <path id="topArc" d="M 36,160 A 124,124 0 0,1 284,160" fill="none" />
+    <path id="bottomArc" d="M 36,160 A 124,124 0 0,0 284,160" fill="none" />
+    <linearGradient id="boxGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="100%" stop-color="#f8fafc" />
+    </linearGradient>
+  </defs>
+
+  <!-- Arched Top Text: NEXDROP -->
+  <text font-family="'Space Grotesk', system-ui, sans-serif" font-weight="700" font-size="32" fill="#3B82F6" letter-spacing="9">
+    <textPath href="#topArc" startOffset="50%" text-anchor="middle">NEXDROP</textPath>
+  </text>
+
+  <!-- Central Graphic: 4 Isometric Parcel Boxes with Blue Tape & Drop Arrows -->
+  <g transform="translate(40, 40)">
+    <!-- BOX 1: Top Center (Back) -->
+    <path d="M120 40 L155 58 L120 76 L85 58 Z" fill="url(#boxGrad)" stroke="#334155" stroke-width="3.2" stroke-linejoin="round" />
+    <path d="M102.5 49 L114 55 L137.5 43 L126 37 Z" fill="#2563EB" />
+    <path d="M85 58 L120 76 L120 108 L85 90 Z" fill="#f1f5f9" stroke="#334155" stroke-width="3.2" stroke-linejoin="round" />
+    <path d="M120 76 L155 58 L155 90 L120 108 Z" fill="#e2e8f0" stroke="#334155" stroke-width="3.2" stroke-linejoin="round" />
+
+    <!-- BOX 2: Left (Front-Left) -->
+    <path d="M80 78 L115 96 L80 114 L45 96 Z" fill="url(#boxGrad)" stroke="#334155" stroke-width="3.2" stroke-linejoin="round" />
+    <path d="M62.5 87 L74 93 L97.5 81 L86 75 Z" fill="#2563EB" />
+    <path d="M45 96 L80 114 L80 142 L45 124 Z" fill="#f1f5f9" stroke="#334155" stroke-width="3.2" stroke-linejoin="round" />
+    <path d="M80 114 L115 96 L115 124 L80 142 Z" fill="#e2e8f0" stroke="#334155" stroke-width="3.2" stroke-linejoin="round" />
+
+    <!-- BOX 3: Right (Front-Right) -->
+    <path d="M160 82 L192 98 L160 114 L128 98 Z" fill="url(#boxGrad)" stroke="#334155" stroke-width="3.2" stroke-linejoin="round" />
+    <path d="M144 90 L154 95 L176 84 L166 79 Z" fill="#2563EB" />
+    <path d="M128 98 L160 114 L160 138 L128 122 Z" fill="#f1f5f9" stroke="#334155" stroke-width="3.2" stroke-linejoin="round" />
+    <path d="M160 114 L192 98 L192 122 L160 138 Z" fill="#e2e8f0" stroke="#334155" stroke-width="3.2" stroke-linejoin="round" />
+
+    <!-- BOX 4: Small Center-Front -->
+    <path d="M120 102 L145 115 L120 128 L95 115 Z" fill="url(#boxGrad)" stroke="#334155" stroke-width="3" stroke-linejoin="round" />
+    <path d="M107.5 108.5 L116 113 L132.5 104.5 L124 100 Z" fill="#2563EB" />
+    <path d="M95 115 L120 128 L120 150 L95 137 Z" fill="#f1f5f9" stroke="#334155" stroke-width="3" stroke-linejoin="round" />
+    <path d="M120 128 L145 115 L145 137 L120 150 Z" fill="#e2e8f0" stroke="#334155" stroke-width="3" stroke-linejoin="round" />
+
+    <!-- DROP ARROWS (Downwards) -->
+    <g stroke="#475569" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Arrow 1 (Left Box) -->
+      <path d="M48 126 L68 136 L68 178" />
+      <polyline points="62,170 68,180 74,170" fill="none" />
+
+      <!-- Arrow 2 (Center Left) -->
+      <path d="M102 141 L95 145 L95 204" />
+      <polyline points="89,196 95,206 101,196" fill="none" />
+
+      <!-- Arrow 3 (Center Right) -->
+      <path d="M138 141 L145 145 L145 204" />
+      <polyline points="139,196 145,206 151,196" fill="none" />
+
+      <!-- Arrow 4 (Right Box) -->
+      <path d="M188 124 L175 131 L175 174" />
+      <polyline points="169,166 175,176 181,166" fill="none" />
+    </g>
+  </g>
+
+  <!-- Arched Bottom Text: SMART APARTMENT DELIVERY -->
+  <text font-family="'Inter', system-ui, sans-serif" font-weight="600" font-size="14.5" fill="#475569" letter-spacing="5">
+    <textPath href="#bottomArc" startOffset="50%" text-anchor="middle">SMART APARTMENT DELIVERY</textPath>
+  </text>
+</svg>
+

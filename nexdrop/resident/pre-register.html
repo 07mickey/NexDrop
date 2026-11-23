@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEXDROP — Pre-Register Upcoming Delivery</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/app-shell.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <style>
+    .nd-toggle-group {
+      display: flex;
+      gap: 12px;
+      margin-top: 8px;
+    }
+    .nd-toggle-pill {
+      flex: 1;
+      padding: 12px 16px;
+      border: 1.5px solid var(--nd-color-soft-sand);
+      border-radius: var(--nd-radius-md);
+      background: var(--nd-color-cream);
+      color: var(--nd-color-charcoal);
+      font-weight: 600;
+      font-size: 0.95rem;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.2s ease;
+    }
+    .nd-toggle-pill.active {
+      background: var(--nd-color-deep-forest);
+      border-color: var(--nd-color-deep-forest);
+      color: var(--nd-color-warm-cream, #F5F0E5);
+    }
+    .nd-otp-security-box {
+      background: #FDFBF7;
+      border: 1.5px solid var(--nd-color-soft-sand);
+      border-radius: var(--nd-radius-md);
+      padding: 20px;
+      margin-top: 16px;
+    }
+  </style>
+</head>
+<body class="nd-app-layout">
+
+  <header class="nd-topbar">
+    <div class="nd-topbar-left">
+      <a href="../index.html" class="nd-brand-link">
+        <span class="nd-brand-dot"></span>
+        NexDrop
+      </a>
+      <div class="nd-topbar-divider"></div>
+      <div class="nd-community-badge">
+        <span class="nd-community-name">The Grove Residences</span>
+        <span class="nd-community-subtext">The Living Lobby / Prototype community</span>
+      </div>
+    </div>
+    <div class="nd-topbar-right">
+      <span class="nd-date-display" id="currentDateDisplay">TODAY</span>
+      <span class="nd-role-pill-badge" id="residentUnitBadge">RESIDENT</span>
+    </div>
+  </header>
+
+  <aside class="nd-sidebar">
+    <div class="nd-sidebar-header">
+      <div class="nd-sidebar-property">THE GROVE</div>
+      <div class="nd-sidebar-property-sub">Residences ⌄</div>
+    </div>
+
+    <div class="nd-nav-group-label">WORKSPACE</div>
+    <nav class="nd-sidebar-nav">
+      <a href="dashboard.html" class="nd-nav-item">
+        <span>Overview</span>
+      </a>
+      <a href="parcels.html" class="nd-nav-item">
+        <span>Parcels</span>
+      </a>
+      <a href="requests.html" class="nd-nav-item">
+        <span>Deliveries</span>
+      </a>
+      <a href="notifications.html" class="nd-nav-item">
+        <span>Activity</span>
+      </a>
+      <a href="pre-register.html" class="nd-nav-item active">
+        <span>Pre-Register</span>
+      </a>
+      <a href="profile.html" class="nd-nav-item">
+        <span>My Flat</span>
+      </a>
+    </nav>
+
+    <div class="nd-sidebar-footer">
+      <a href="dashboard.html" class="nd-switch-role-btn">
+        <span>← Back to overview</span>
+      </a>
+    </div>
+  </aside>
+
+  <main class="nd-main-wrapper">
+    <div class="nd-workspace-header">
+      <div class="nd-workspace-category">02 / RESIDENT PORTAL</div>
+      <h1 class="nd-workspace-title">Pre-Register Delivery.</h1>
+      <p class="nd-workspace-subtitle">Register incoming parcels and control whether reception staff can request your delivery OTP.</p>
+    </div>
+
+    <div class="nd-workspace-grid">
+      <div class="nd-workspace-primary">
+        <div class="nd-card">
+          <form id="preRegisterForm">
+            <!-- Delivery Company -->
+            <div class="nd-form-group">
+              <label class="nd-label" for="courierSelect">DELIVERY COMPANY / COURIER <span style="color: #b91c1c;">*</span></label>
+              <select id="courierSelect" class="nd-select" required>
+                <option value="Amazon Logistics">Amazon Logistics</option>
+                <option value="Flipkart / Ekart">Flipkart / Ekart</option>
+                <option value="Blue Dart">Blue Dart</option>
+                <option value="Delhivery">Delhivery</option>
+                <option value="DTDC">DTDC</option>
+                <option value="Myntra Logistics">Myntra Logistics</option>
+                <option value="Blinkit / Zepto">Blinkit / Zepto</option>
+                <option value="Other Courier">Other Courier</option>
+              </select>
+            </div>
+
+            <!-- Product / Parcel Description -->
+            <div class="nd-form-group">
+              <label class="nd-label" for="itemDescriptionInput">PRODUCT / PARCEL DESCRIPTION <span style="color: #b91c1c;">*</span></label>
+              <input type="text" id="itemDescriptionInput" class="nd-input" placeholder="e.g. Ergonomic Office Chair, Winter Jacket, Electronics" required maxlength="200" />
+            </div>
+
+            <!-- Tracking Number (Optional) -->
+            <div class="nd-form-group">
+              <label class="nd-label" for="trackingInput">TRACKING NUMBER / ORDER ID <span style="font-size: 0.8rem; font-weight: normal; color: var(--nd-color-deep-olive);">(OPTIONAL)</span></label>
+              <input type="text" id="trackingInput" class="nd-input nd-mono" placeholder="e.g. AMZN-90281-IN or leave blank to auto-generate" maxlength="64" />
+            </div>
+
+            <!-- Expected Delivery Date (Optional) -->
+            <div class="nd-form-group">
+              <label class="nd-label" for="expectedDateInput">EXPECTED DELIVERY DATE <span style="font-size: 0.8rem; font-weight: normal; color: var(--nd-color-deep-olive);">(OPTIONAL)</span></label>
+              <input type="date" id="expectedDateInput" class="nd-input" />
+            </div>
+
+            <!-- Additional Delivery Instructions (Optional) -->
+            <div class="nd-form-group">
+              <label class="nd-label" for="instructionsInput">DELIVERY INSTRUCTIONS <span style="font-size: 0.8rem; font-weight: normal; color: var(--nd-color-deep-olive);">(OPTIONAL)</span></label>
+              <input type="text" id="instructionsInput" class="nd-input" placeholder="e.g. Please hold in parcel vault until 6 PM; fragile contents" maxlength="500" />
+            </div>
+
+            <!-- OTP Requirement Toggle -->
+            <div class="nd-form-group" style="margin-top: 24px;">
+              <label class="nd-label">DOES THIS DELIVERY REQUIRE AN OTP? <span style="color: #b91c1c;">*</span></label>
+              <div class="nd-toggle-group">
+                <button type="button" class="nd-toggle-pill" id="toggleOtpNo" data-val="NO">
+                  No OTP Required
+                </button>
+                <button type="button" class="nd-toggle-pill active" id="toggleOtpYes" data-val="YES">
+                  Yes, OTP Required
+                </button>
+              </div>
+            </div>
+
+            <!-- Conditional OTP Input Section -->
+            <div id="otpInputSection" class="nd-otp-security-box">
+              <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+                <span class="nd-label" style="margin-bottom: 0;">DELIVERY OTP CODE</span>
+                <span class="nd-badge nd-badge-info">AES-256-GCM Encrypted</span>
+              </div>
+              <p style="font-size: 0.85rem; color: var(--nd-color-deep-olive); margin-bottom: 14px; line-height: 1.5;">
+                Enter the delivery PIN from your shopping app (e.g. Amazon, Flipkart). 
+                <strong>Reception staff CANNOT see this OTP.</strong> When courier arrives, staff must request access, and you must approve it on your portal before they can reveal it once.
+              </p>
+              <input type="text" id="otpValueInput" class="nd-input nd-mono" maxlength="20" placeholder="Enter delivery PIN / OTP (e.g. 849201)" />
+            </div>
+
+            <!-- No-OTP Explanatory Box -->
+            <div id="noOtpSection" style="display: none; background: #F8F9FA; border: 1.5px dashed var(--nd-color-soft-sand); border-radius: var(--nd-radius-md); padding: 16px; margin-top: 16px;">
+              <p style="font-size: 0.85rem; color: var(--nd-color-deep-olive); margin: 0; line-height: 1.5;">
+                ✓ <strong>No OTP Required:</strong> Front desk reception will directly check in and securely store your parcel in the holding vault upon courier arrival without requiring an OTP authorization workflow.
+              </p>
+            </div>
+
+            <!-- Status / Alert Message -->
+            <div id="preRegStatusMsg" style="display: none; padding: 14px; border-radius: 8px; margin: 20px 0; font-size: 0.9rem;"></div>
+
+            <!-- Submit Button -->
+            <button type="submit" id="submitPreRegBtn" class="nd-btn nd-btn-primary nd-btn-lg" style="width: 100%; margin-top: 24px;">
+              Pre-Register Parcel <span class="nd-arrow">↗</span>
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Security Guidance Sidebar -->
+      <div class="nd-workspace-secondary">
+        <div class="nd-card" style="margin-bottom: 20px;">
+          <div class="nd-section-tag">RESIDENT ACCESS CONTROL</div>
+          <h3 style="font-family: var(--nd-font-display); font-size: 1.15rem; margin-top: 6px;">Zero Default Access</h3>
+          <p style="font-size: 0.85rem; color: var(--nd-color-deep-olive); margin-top: 10px; line-height: 1.6;">
+            Reception staff never have unrestricted or persistent access to your delivery PINs.
+          </p>
+          <ul style="font-size: 0.85rem; color: var(--nd-color-deep-olive); padding-left: 18px; margin-top: 10px; line-height: 1.6;">
+            <li><strong>Encrypted at rest:</strong> Authenticated AES-256-GCM encryption with unique IV.</li>
+            <li><strong>Resident approval:</strong> Staff must request access; you decide whether to approve.</li>
+            <li><strong>Single-use reveal:</strong> Once revealed, the grant is atomically consumed and cannot be viewed again.</li>
+            <li><strong>Re-request protected:</strong> If staff needs to view it again, they must submit a fresh request requiring your approval.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script type="module">
+    import { enforceRoleAccess } from '../js/core/auth.js';
+    import { NexDropAPI } from '../js/core/api.js';
+
+    enforceRoleAccess(['RESIDENT', 'ADMIN']);
+
+    const user = NexDropAPI.auth.getCurrentUser();
+    if (user) {
+      const badge = document.getElementById('residentUnitBadge');
+      if (badge && user.unitNumber) {
+        badge.innerText = `UNIT ${user.unitNumber}`;
+      }
+    }
+
+    const dateDisplay = document.getElementById('currentDateDisplay');
+    if (dateDisplay) {
+      dateDisplay.innerText = new Date().toLocaleDateString('en-IN', {
+        weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'
+      }).toUpperCase();
+    }
+
+    // OTP Toggle Handling
+    let isOtpRequired = true;
+    const toggleYes = document.getElementById('toggleOtpYes');
+    const toggleNo = document.getElementById('toggleOtpNo');
+    const otpSection = document.getElementById('otpInputSection');
+    const noOtpSection = document.getElementById('noOtpSection');
+    const otpInput = document.getElementById('otpValueInput');
+
+    function setOtpRequired(required) {
+      isOtpRequired = required;
+      if (required) {
+        toggleYes.classList.add('active');
+        toggleNo.classList.remove('active');
+        otpSection.style.display = 'block';
+        noOtpSection.style.display = 'none';
+        otpInput.setAttribute('required', 'required');
+      } else {
+        toggleNo.classList.add('active');
+        toggleYes.classList.remove('active');
+        otpSection.style.display = 'none';
+        noOtpSection.style.display = 'block';
+        otpInput.removeAttribute('required');
+        otpInput.value = '';
+      }
+    }
+
+    toggleYes.addEventListener('click', () => setOtpRequired(true));
+    toggleNo.addEventListener('click', () => setOtpRequired(false));
+
+    // Form submission
+    const form = document.getElementById('preRegisterForm');
+    const msg = document.getElementById('preRegStatusMsg');
+    const btn = document.getElementById('submitPreRegBtn');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      btn.disabled = true;
+      btn.innerText = 'Registering parcel...';
+      msg.style.display = 'none';
+
+      const courier = document.getElementById('courierSelect').value;
+      const description = document.getElementById('itemDescriptionInput').value.trim();
+      const tracking = document.getElementById('trackingInput').value.trim();
+      const expectedDate = document.getElementById('expectedDateInput').value || null;
+      const instructions = document.getElementById('instructionsInput').value.trim() || null;
+      const otpValue = otpInput.value.trim();
+
+      if (isOtpRequired && !otpValue) {
+        msg.style.display = 'block';
+        msg.style.background = '#FEE2E2';
+        msg.style.color = '#991B1B';
+        msg.innerText = 'Please enter the delivery OTP or toggle "No OTP Required".';
+        btn.disabled = false;
+        btn.innerHTML = `Pre-Register Parcel <span class="nd-arrow">↗</span>`;
+        return;
+      }
+
+      try {
+        const payload = {
+          courierPartner: courier,
+          itemDescription: description,
+          trackingNumber: tracking || undefined,
+          expectedDate: expectedDate,
+          deliveryInstructions: instructions,
+          isOtpRequired: isOtpRequired,
+          otpValue: isOtpRequired ? otpValue : undefined
+        };
+
+        const res = await NexDropAPI.parcels.requestParcel(payload);
+
+        msg.style.display = 'block';
+        msg.style.background = 'rgba(104,116,71,0.18)';
+        msg.style.color = 'var(--nd-color-olive-green)';
+        msg.innerHTML = `<strong>Parcel Registered!</strong> Tracking: <code>${res.trackingNumber}</code>. ${isOtpRequired ? 'OTP protected with resident-controlled access.' : 'Direct intake authorized.'} Redirecting...`;
+
+        setTimeout(() => {
+          window.location.href = 'parcels.html';
+        }, 1500);
+      } catch (err) {
+        msg.style.display = 'block';
+        msg.style.background = '#FEE2E2';
+        msg.style.color = '#991B1B';
+        msg.innerText = err.message || 'Failed to pre-register parcel. Please try again.';
+        btn.disabled = false;
+        btn.innerHTML = `Pre-Register Parcel <span class="nd-arrow">↗</span>`;
+      }
+    });
+  </script>
+</body>
+</html>

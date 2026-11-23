@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEXDROP — Parcel Details & Step Tracking</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/app-shell.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/watermelon-timeline.css">
+</head>
+<body class="nd-app-layout">
+
+  <header class="nd-topbar">
+    <div class="nd-topbar-left">
+      <a href="../index.html" class="nd-brand-link">
+        <span class="nd-brand-dot"></span>
+        NexDrop
+      </a>
+      <div class="nd-topbar-divider"></div>
+      <div class="nd-community-badge">
+        <span class="nd-community-name">The Grove Residences</span>
+        <span class="nd-community-subtext">The Living Lobby / Prototype community</span>
+      </div>
+    </div>
+    <div class="nd-topbar-right">
+      <span class="nd-date-display">SUN, 22 NOV 2026</span>
+      <span class="nd-role-pill-badge">A-402</span>
+    </div>
+  </header>
+
+  <aside class="nd-sidebar">
+    <div class="nd-sidebar-header">
+      <div class="nd-sidebar-property">THE GROVE</div>
+      <div class="nd-sidebar-property-sub">Residences ⌄</div>
+    </div>
+
+    <div class="nd-nav-group-label">WORKSPACE</div>
+    <nav class="nd-sidebar-nav">
+      <a href="dashboard.html" class="nd-nav-item">
+        <span>Overview</span>
+      </a>
+      <a href="parcels.html" class="nd-nav-item active">
+        <span>Parcels</span>
+      </a>
+      <a href="requests.html" class="nd-nav-item">
+        <span>Deliveries</span>
+      </a>
+      <a href="notifications.html" class="nd-nav-item">
+        <span>Activity</span>
+      </a>
+      <a href="pre-register.html" class="nd-nav-item">
+        <span>Pre-Register</span>
+      </a>
+    </nav>
+
+    <div class="nd-sidebar-footer">
+      <a href="dashboard.html" class="nd-switch-role-btn">
+        <span>← Back to overview</span>
+      </a>
+    </div>
+  </aside>
+
+  <main class="nd-main-wrapper">
+    <div class="nd-workspace-header">
+      <div class="nd-workspace-category">PARCEL STEP TRACKING / TOWER A</div>
+      <h1 class="nd-workspace-title" id="parcelHeadline">Almost home.</h1>
+      <p class="nd-workspace-subtitle" id="parcelSubtitle">NX-24081 · Amazon Home essentials</p>
+    </div>
+
+    <div class="nd-workspace-grid">
+      <!-- Left Column: Handover OTP, Journey Timeline -->
+      <div class="nd-workspace-primary">
+
+        <!-- 1. Handover OTP Card (PDF Page 12, 14, 22) -->
+        <div class="nd-otp-card" id="otpCard">
+          <span class="nd-section-tag">NEXDROP HANDOVER OTP</span>
+          <h2 style="font-family: var(--nd-font-display); font-size: 1.5rem; margin-top: 4px;">Share only when your parcel is at your door.</h2>
+
+          <div class="nd-otp-digits-container" id="otpDigitsContainer">
+            <div class="nd-otp-digit">8</div>
+            <div class="nd-otp-digit">4</div>
+            <div class="nd-otp-digit">2</div>
+            <div class="nd-otp-digit">9</div>
+          </div>
+
+          <p class="nd-otp-helper">
+            Give this 4-digit PIN to runner <strong>Ramesh Kumar</strong> upon doorstep arrival.<br>
+            This ensures your package is only handed over into your verified hands.
+          </p>
+
+          <div style="margin-top: var(--nd-space-4); display: flex; align-items: center; justify-content: center; gap: 8px;">
+            <span class="nd-badge nd-badge-success">● Active Handover Window</span>
+            <span class="nd-mono" style="font-size: 0.8rem; color: var(--nd-color-deep-olive);">Expires on delivery</span>
+          </div>
+        </div>
+
+        <!-- 2. Chronological Parcel Journey (PDF Page 19 / Watermelon Timeline) -->
+        <div class="nd-card">
+          <div class="nd-card-header" style="margin-bottom: var(--nd-space-4);">
+            <div>
+              <h3 class="nd-card-title">Every step, accounted for.</h3>
+              <p class="nd-card-subtitle" style="font-size: 0.82rem; color: var(--nd-color-deep-olive); margin-top: 4px;">
+                Watermelon-inspired vertical timeline backed by live MySQL 8.4 audit records
+              </p>
+            </div>
+            <span class="nd-badge nd-badge-info" id="statusBadge">On the way</span>
+          </div>
+
+          <div id="historyTimeline"></div>
+        </div>
+
+      </div>
+
+      <!-- Right Column: Tower Wayfinding & Stop Details -->
+      <div class="nd-workspace-secondary">
+
+        <!-- Wayfinding Tower -->
+        <div class="nd-tower-card">
+          <div id="detailsTowerWayfinding"></div>
+        </div>
+
+        <!-- Parcel Meta Card -->
+        <div class="nd-card" style="margin-top: var(--nd-space-6);">
+          <div class="nd-section-tag">DELIVERY MANIFEST</div>
+          <table style="width: 100%; font-size: 0.85rem; border-collapse: collapse; margin-top: 8px;">
+            <tr>
+              <td style="padding: 6px 0; color: var(--nd-color-sage-olive); font-family: var(--nd-font-mono);">TRACKING</td>
+              <td style="padding: 6px 0; font-weight: 700; text-align: right;" class="nd-mono" id="metaTracking">NX-24081</td>
+            </tr>
+            <tr>
+              <td style="padding: 6px 0; color: var(--nd-color-sage-olive); font-family: var(--nd-font-mono);">PLATFORM</td>
+              <td style="padding: 6px 0; font-weight: 600; text-align: right;" id="metaPlatform">Amazon</td>
+            </tr>
+            <tr>
+              <td style="padding: 6px 0; color: var(--nd-color-sage-olive); font-family: var(--nd-font-mono);">STORAGE</td>
+              <td style="padding: 6px 0; font-weight: 600; text-align: right;" id="metaStorage">Shelf A-12</td>
+            </tr>
+            <tr>
+              <td style="padding: 6px 0; color: var(--nd-color-sage-olive); font-family: var(--nd-font-mono);">RUNNER</td>
+              <td style="padding: 6px 0; font-weight: 600; text-align: right;" id="metaRunner">Ramesh Kumar (R-03)</td>
+            </tr>
+          </table>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <script type="module">
+    import { TowerWayfinding } from '../js/components/tower-wayfinding.js';
+    import { WatermelonTimeline } from '../js/components/watermelon-timeline.js';
+    import { enforceRoleAccess } from '../js/core/auth.js';
+    import { NexDropAPI } from '../js/core/api.js';
+
+    enforceRoleAccess(['RESIDENT']);
+
+    // Initialize Tower Wayfinding
+    new TowerWayfinding('#detailsTowerWayfinding', { highlightedFloor: 4, activeTag: 'Floor 04 / A-402 (Active Stop)' });
+
+    // Read parcel ID from query param
+    const urlParams = new URLSearchParams(window.location.search);
+    const parcelId = urlParams.get('id') || '235';
+
+    // Initialize Watermelon Vertical Timeline with real Spring Boot API data
+    const timeline = new WatermelonTimeline('#historyTimeline', {
+      parcelId,
+      societyId: 1,
+      showFilterTabs: true,
+      showPendingMilestones: true,
+      initialExpandLatest: true
+    });
+
+    async function loadParcelDetails() {
+      try {
+        const parcel = await NexDropAPI.parcels.getById(parcelId);
+        if (parcel) {
+          document.getElementById('parcelSubtitle').innerText = `${parcel.trackingNumber || `NX-${parcel.id}`} · ${parcel.platform || 'Courier'} ${parcel.notes || ''}`;
+          document.getElementById('metaTracking').innerText = parcel.trackingNumber || `NX-${parcel.id}`;
+          document.getElementById('metaPlatform').innerText = parcel.platform || 'Courier';
+          document.getElementById('metaStorage').innerText = parcel.shelfLocation || 'Shelf A-12';
+          document.getElementById('statusBadge').innerText = parcel.status.replace(/_/g, ' ');
+
+          // If delivered, update headline and show verified state
+          if (parcel.status === 'DELIVERED_TO_DOORSTEP' || parcel.status === 'DELIVERED') {
+            document.getElementById('parcelHeadline').innerText = 'Home. Safely.';
+            document.getElementById('otpCard').innerHTML = `
+              <div style="font-size: 2.5rem; margin-bottom: 8px;">✓</div>
+              <h2 style="font-family: var(--nd-font-display); font-size: 1.5rem; color: var(--nd-color-olive-green);">HANDOVER VERIFIED</h2>
+              <p style="font-size: 0.9rem; color: var(--nd-color-deep-olive); margin-top: 8px;">
+                Received safely by resident. Handover verified with secure NEXDROP OTP.
+              </p>
+            `;
+          }
+        }
+      } catch (err) {
+        console.warn('Backend details fallback used:', err.message);
+      }
+    }
+
+    loadParcelDetails();
+  </script>
+</body>
+</html>

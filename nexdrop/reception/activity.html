@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEXDROP — Reception Activity & Intake Audit Log</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/app-shell.css">
+  <link rel="stylesheet" href="../css/components.css">
+</head>
+<body class="nd-app-layout">
+
+  <header class="nd-topbar">
+    <div class="nd-topbar-left">
+      <a href="../index.html" class="nd-brand-link">
+        <span class="nd-brand-dot"></span>
+        NexDrop
+      </a>
+      <div class="nd-topbar-divider"></div>
+      <div class="nd-community-badge">
+        <span class="nd-community-name">The Grove Residences</span>
+        <span class="nd-community-subtext">The Living Lobby / Prototype community</span>
+      </div>
+    </div>
+    <div class="nd-topbar-right">
+      <span class="nd-date-display">SUN, 22 NOV 2026</span>
+      <span class="nd-role-pill-badge">FD</span>
+    </div>
+  </header>
+
+  <aside class="nd-sidebar">
+    <div class="nd-sidebar-header">
+      <div class="nd-sidebar-property">THE GROVE</div>
+      <div class="nd-sidebar-property-sub">Residences ⌄</div>
+    </div>
+
+    <div class="nd-nav-group-label">WORKSPACE</div>
+    <nav class="nd-sidebar-nav">
+      <a href="dashboard.html" class="nd-nav-item">
+        <span>Overview</span>
+      </a>
+      <a href="parcels.html" class="nd-nav-item">
+        <span>Parcels</span>
+      </a>
+      <a href="receive-parcel.html" class="nd-nav-item">
+        <span>Intake Desk</span>
+      </a>
+      <a href="delivery-management.html" class="nd-nav-item">
+        <span>Dispatch Queue</span>
+      </a>
+      <a href="activity.html" class="nd-nav-item active">
+        <span>Activity Log</span>
+      </a>
+    </nav>
+
+    <div class="nd-sidebar-footer">
+      <a href="dashboard.html" class="nd-switch-role-btn">
+        <span>← Back to parcel desk</span>
+      </a>
+    </div>
+  </aside>
+
+  <main class="nd-main-wrapper">
+    <div class="nd-workspace-header">
+      <div class="nd-workspace-category">01 / RECEPTION</div>
+      <h1 class="nd-workspace-title">Front Desk Activity.</h1>
+      <p class="nd-workspace-subtitle">Immutable audit trail of courier arrivals, OTP verifications, and dispatches.</p>
+    </div>
+
+    <div class="nd-card" style="max-width: 800px;">
+      <div class="nd-loop-feed">
+        <div class="nd-loop-item active">
+          <span class="nd-loop-time">Today, 11:44 AM</span>
+          <p class="nd-loop-text"><strong>Vault shelf allocation:</strong> NX-24081 stored in Shelf A-12 by staff Anita Sharma.</p>
+        </div>
+        <div class="nd-loop-item active">
+          <span class="nd-loop-time">Today, 11:42 AM</span>
+          <p class="nd-loop-text"><strong>Courier intake verified:</strong> Amazon logistics courier OTP verified at gate.</p>
+        </div>
+        <div class="nd-loop-item active">
+          <span class="nd-loop-time">Today, 10:56 AM</span>
+          <p class="nd-loop-text"><strong>Myntra parcel intake:</strong> NX-24080 received and stored in Shelf B-04.</p>
+        </div>
+        <div class="nd-loop-item">
+          <span class="nd-loop-time">Today, 10:18 AM</span>
+          <p class="nd-loop-text"><strong>Dispatch confirmed:</strong> Runner Ramesh Kumar assigned to Flat 304 delivery.</p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script type="module">
+    import { enforceRoleAccess } from '../js/core/auth.js';
+    enforceRoleAccess(['RECEPTION', 'ADMIN']);
+  </script>
+</body>
+</html>

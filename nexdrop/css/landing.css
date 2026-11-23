@@ -1,0 +1,578 @@
+/* ============================================================================
+   NEXDROP LANDING PAGE STYLES — PDF MASTER BLUEPRINT (Page 1)
+   ============================================================================ */
+
+/* Top Navigation Bar */
+.nd-nav-bar {
+  position: sticky;
+  top: 0;
+  height: 72px;
+  background: rgba(245, 240, 229, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--nd-color-soft-sand);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--nd-space-10);
+  z-index: 1000;
+}
+
+.nd-nav-logo {
+  font-family: var(--nd-font-display);
+  font-size: 1.45rem;
+  font-weight: 800;
+  color: var(--nd-color-midnight-evergreen);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+}
+
+.nd-nav-logo::before {
+  content: '';
+  display: inline-block;
+  width: 36px;
+  height: 38px;
+  background: url('../assets/images/nexdrop-logo-icon.png') no-repeat center center / contain;
+  flex-shrink: 0;
+}
+
+.nd-nav-logo .nd-brand-dot {
+  display: none;
+}
+
+.nd-nav-links {
+  display: flex;
+  align-items: center;
+  gap: var(--nd-space-8);
+  list-style: none;
+}
+
+.nd-nav-link {
+  font-size: 0.92rem;
+  font-weight: 500;
+  color: var(--nd-color-deep-olive);
+  text-decoration: none;
+  transition: var(--nd-transition);
+}
+
+.nd-nav-link:hover {
+  color: var(--nd-color-olive-green);
+}
+
+.nd-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--nd-space-4);
+}
+
+/* ==========================================
+   HERO SECTION (PDF Page 1 Top)
+   ========================================== */
+.nd-hero-section {
+  padding: var(--nd-space-12) var(--nd-space-10) var(--nd-space-8);
+  max-width: 1360px;
+  margin: 0 auto;
+}
+
+.nd-hero-pill-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--nd-space-6);
+}
+
+.nd-hero-tag {
+  font-family: var(--nd-font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--nd-color-deep-olive);
+  background: rgba(11, 36, 24, 0.08);
+  padding: 6px 14px;
+  border-radius: var(--nd-radius-full);
+  border: 1px solid rgba(11, 36, 24, 0.2);
+  font-weight: 600;
+}
+
+.nd-hero-location-pill {
+  font-family: var(--nd-font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--nd-color-deep-olive);
+  display: flex;
+  align-items: center;
+  gap: var(--nd-space-2);
+}
+
+.nd-hero-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: var(--nd-space-10);
+  align-items: center;
+  margin-bottom: var(--nd-space-10);
+}
+
+.nd-hero-headline {
+  font-family: var(--nd-font-display);
+  font-size: clamp(2.75rem, 5vw, 4.25rem);
+  font-weight: 700;
+  color: var(--nd-color-charcoal);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  margin-bottom: var(--nd-space-4);
+}
+
+.nd-hero-subhead {
+  font-size: 1.15rem;
+  color: var(--nd-color-deep-olive);
+  line-height: 1.6;
+  max-width: 520px;
+  margin-bottom: var(--nd-space-8);
+}
+
+.nd-hero-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--nd-space-4);
+  flex-wrap: wrap;
+  margin-bottom: var(--nd-space-8);
+}
+
+/* 4-Stage Mini Grid in Hero */
+.nd-stage-matrix {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--nd-space-3);
+  padding: var(--nd-space-4);
+  background: var(--nd-color-white);
+  border: 1px solid var(--nd-color-soft-sand);
+  border-radius: var(--nd-radius-lg);
+  box-shadow: var(--nd-shadow-sm);
+}
+
+.nd-stage-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--nd-space-2);
+}
+
+.nd-stage-num {
+  font-family: var(--nd-font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  color: var(--nd-color-sage-olive);
+  font-weight: 600;
+}
+
+.nd-stage-label {
+  font-family: var(--nd-font-sans);
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--nd-color-charcoal);
+}
+
+/* Hero Visual Card & Isometric Tower Illustration */
+.nd-hero-visual-card {
+  background: var(--nd-color-midnight-evergreen);
+  border-radius: var(--nd-radius-xl);
+  overflow: hidden;
+  position: relative;
+  min-height: 480px;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--nd-shadow-lg);
+  border: 1px solid rgba(229, 221, 201, 0.2);
+}
+
+.nd-hero-visual-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--nd-space-6) var(--nd-space-4);
+  flex: 1;
+  position: relative;
+  background: radial-gradient(circle at center, rgba(163, 167, 122, 0.16) 0%, transparent 72%);
+  min-height: 440px;
+}
+
+.nd-hero-building-img {
+  width: auto;
+  max-width: 90%;
+  max-height: 420px;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 16px 32px rgba(0, 0, 0, 0.45));
+  animation: ndFadeSlideIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  transition: transform 0.3s ease;
+}
+
+.nd-hero-building-img:hover {
+  transform: translateY(-4px) scale(1.02);
+}
+
+/* Floating Architectural Callouts */
+.nd-hero-callout {
+  position: absolute;
+  background: rgba(11, 36, 24, 0.92);
+  border: 1px solid rgba(229, 221, 201, 0.35);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-radius: var(--nd-radius-md);
+  padding: 6px 12px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  animation: ndFadeSlideIn 0.8s ease forwards;
+  z-index: 2;
+}
+
+.nd-callout-top {
+  top: 15%;
+  right: 6%;
+}
+
+.nd-callout-bottom {
+  bottom: 14%;
+  left: 6%;
+}
+
+.nd-callout-badge {
+  font-family: var(--nd-font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  color: var(--nd-color-sage-olive);
+  font-weight: 700;
+}
+
+.nd-callout-text {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--nd-color-cream);
+}
+
+#heroCanvasContainer {
+  display: none;
+}
+
+.nd-hero-visual-bar {
+  padding: var(--nd-space-4) var(--nd-space-6);
+  background: rgba(11, 36, 24, 0.85);
+  border-top: 1px solid rgba(229, 221, 201, 0.15);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--nd-color-cream);
+  font-family: var(--nd-font-mono);
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+}
+
+/* ==========================================
+   MANIFESTO BANNER (PDF Page 1 Middle)
+   ========================================== */
+.nd-manifesto-section {
+  padding: var(--nd-space-12) var(--nd-space-10);
+  background: var(--nd-color-white);
+  border-top: 1px solid var(--nd-color-soft-sand);
+  border-bottom: 1px solid var(--nd-color-soft-sand);
+}
+
+.nd-manifesto-inner {
+  max-width: 1360px;
+  margin: 0 auto;
+}
+
+.nd-manifesto-title {
+  font-family: var(--nd-font-display);
+  font-size: 2.25rem;
+  font-weight: 700;
+  color: var(--nd-color-charcoal);
+  margin-bottom: var(--nd-space-8);
+}
+
+.nd-manifesto-pillars {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--nd-space-8);
+}
+
+.nd-pillar-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nd-space-2);
+  border-top: 2px solid var(--nd-color-soft-sand);
+  padding-top: var(--nd-space-4);
+}
+
+.nd-pillar-num {
+  font-family: var(--nd-font-mono);
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--nd-color-olive-green);
+}
+
+.nd-pillar-text {
+  font-family: var(--nd-font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--nd-color-charcoal);
+}
+
+/* ==========================================
+   THE JOURNEY 4-STEP CARDS (PDF Page 1)
+   ========================================== */
+.nd-journey-section {
+  padding: var(--nd-space-16) var(--nd-space-10);
+  max-width: 1360px;
+  margin: 0 auto;
+}
+
+.nd-section-tag {
+  font-family: var(--nd-font-mono);
+  font-size: 0.78rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--nd-color-olive-green);
+  font-weight: 700;
+  margin-bottom: var(--nd-space-2);
+}
+
+.nd-section-headline {
+  font-family: var(--nd-font-display);
+  font-size: 2.5rem;
+  font-weight: 700;
+  color: var(--nd-color-charcoal);
+  margin-bottom: var(--nd-space-3);
+  letter-spacing: -0.02em;
+}
+
+.nd-section-subhead {
+  font-size: 1.1rem;
+  color: var(--nd-color-deep-olive);
+  max-width: 620px;
+  margin-bottom: var(--nd-space-10);
+}
+
+.nd-journey-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--nd-space-6);
+}
+
+.nd-journey-card {
+  background: var(--nd-color-white);
+  border: 1px solid var(--nd-color-soft-sand);
+  border-radius: var(--nd-radius-lg);
+  padding: var(--nd-space-6);
+  display: flex;
+  flex-direction: column;
+  transition: var(--nd-transition);
+}
+
+.nd-journey-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--nd-shadow-md);
+  border-color: var(--nd-color-olive-green);
+}
+
+.nd-journey-num {
+  font-family: var(--nd-font-mono);
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--nd-color-olive-green);
+  margin-bottom: var(--nd-space-4);
+}
+
+.nd-journey-title {
+  font-family: var(--nd-font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--nd-color-charcoal);
+  margin-bottom: var(--nd-space-2);
+}
+
+.nd-journey-desc {
+  font-size: 0.92rem;
+  color: var(--nd-color-deep-olive);
+  line-height: 1.6;
+}
+
+/* ==========================================
+   THE COMMUNITY INDEX (PDF Page 1)
+   ========================================== */
+.nd-community-index-section {
+  padding: var(--nd-space-16) var(--nd-space-10);
+  background: var(--nd-color-white);
+  border-top: 1px solid var(--nd-color-soft-sand);
+}
+
+.nd-index-container {
+  max-width: 1360px;
+  margin: 0 auto;
+}
+
+.nd-index-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nd-space-4);
+  margin-top: var(--nd-space-8);
+}
+
+.nd-index-row {
+  background: var(--nd-color-cream);
+  border: 1px solid var(--nd-color-soft-sand);
+  border-radius: var(--nd-radius-lg);
+  padding: var(--nd-space-6) var(--nd-space-8);
+  display: grid;
+  grid-template-columns: 80px 240px 1fr auto;
+  align-items: center;
+  gap: var(--nd-space-6);
+  text-decoration: none;
+  transition: var(--nd-transition);
+}
+
+.nd-index-row:hover {
+  background: #FFFFFF;
+  border-color: var(--nd-color-olive-green);
+  transform: translateX(4px);
+  box-shadow: var(--nd-shadow-md);
+}
+
+.nd-index-row-num {
+  font-family: var(--nd-font-mono);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--nd-color-olive-green);
+}
+
+.nd-index-row-role {
+  font-family: var(--nd-font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--nd-color-charcoal);
+}
+
+.nd-index-row-desc {
+  font-size: 0.95rem;
+  color: var(--nd-color-deep-olive);
+}
+
+/* ==========================================
+   TRUST & OTP HANDOVER (PDF Page 1)
+   ========================================== */
+.nd-trust-section {
+  padding: var(--nd-space-16) var(--nd-space-10);
+  max-width: 1360px;
+  margin: 0 auto;
+}
+
+.nd-trust-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--nd-space-10);
+  align-items: center;
+}
+
+.nd-trust-card {
+  background: var(--nd-color-deep-olive);
+  color: var(--nd-color-cream);
+  border-radius: var(--nd-radius-xl);
+  padding: var(--nd-space-10);
+  box-shadow: var(--nd-shadow-lg);
+}
+
+.nd-trust-card-title {
+  font-family: var(--nd-font-mono);
+  font-size: 0.78rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--nd-color-soft-sand);
+  margin-bottom: var(--nd-space-2);
+}
+
+.nd-trust-card-headline {
+  font-family: var(--nd-font-display);
+  font-size: 1.85rem;
+  font-weight: 700;
+  color: #FFFFFF;
+  margin-bottom: var(--nd-space-6);
+}
+
+/* ==========================================
+   FAQ & ACCORDION (PDF Page 1 Bottom)
+   ========================================== */
+.nd-faq-section {
+  padding: var(--nd-space-16) var(--nd-space-10);
+  background: var(--nd-color-white);
+  border-top: 1px solid var(--nd-color-soft-sand);
+}
+
+.nd-faq-container {
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.nd-faq-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--nd-space-4);
+  margin-top: var(--nd-space-8);
+}
+
+.nd-faq-item {
+  border: 1px solid var(--nd-color-soft-sand);
+  border-radius: var(--nd-radius-md);
+  padding: var(--nd-space-5);
+  background: var(--nd-color-cream);
+}
+
+.nd-faq-question {
+  font-family: var(--nd-font-display);
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--nd-color-charcoal);
+  margin-bottom: var(--nd-space-2);
+}
+
+.nd-faq-answer {
+  font-size: 0.95rem;
+  color: var(--nd-color-deep-olive);
+  line-height: 1.6;
+}
+
+/* Footer */
+.nd-footer {
+  background: var(--nd-color-charcoal);
+  color: var(--nd-color-cream);
+  padding: var(--nd-space-8) var(--nd-space-10);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid rgba(229, 221, 201, 0.2);
+}
+
+.nd-footer-brand {
+  font-family: var(--nd-font-display);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.nd-footer-copy {
+  font-size: 0.85rem;
+  color: var(--nd-color-sage-olive);
+}
+
+@media (max-width: 900px) {
+  .nd-hero-grid, .nd-manifesto-pillars, .nd-journey-grid, .nd-trust-grid {
+    grid-template-columns: 1fr;
+  }
+  .nd-index-row {
+    grid-template-columns: 1fr;
+    gap: var(--nd-space-2);
+  }
+}

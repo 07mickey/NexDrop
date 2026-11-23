@@ -119,7 +119,8 @@ sequenceDiagram
         end
         API->>DB: INSERT into delivery_bookings (idempotency_key_hash, request_payload_hash)
         API->>DB: Batch INSERT into booking_parcels (unit_id matches booking and parcel)
-        API->>DB: INSERT into handover_otps (active_booking_id = booking.id)
+        API->>DB: INSERT into handover_otps (active_booking_id = booking.id, expires_at = calculated_expiry)
+        Note over API: Expiry Calculation Rules:<br/>- Future Slot: expires_at = slot.endTime<br/>- Past Slot: expires_at = NOW + 2h (Grace Period)<br/>- Slotless: expires_at = NOW + 24h<br/>- Explicit: expires_at = requestedExpiry
         API-->>Resident: 201 Created (Booking Confirmed)
     else Concurrent Duplicate Race (DuplicateKeyException)
         Note over API,DB: Transaction 1 rolls back completely! Speculative slot increment undone!
@@ -155,10 +156,13 @@ sequenceDiagram
     Runner->>Resident: Arrives at apartment doorstep
     Resident->>Runner: Provides NexDrop Handover OTP
     Runner->>API: POST /api/v1/delivery-bookings/{id}/verify-handover (handoverOtp, itemOutcomes)
-    API->>DB: Validate OTP hash & attempt counter in handover_otps
-    alt Invalid OTP (3rd failed attempt)
+    API->>DB: Validate OTP hash, expiry (expires_at > NOW), & attempts in handover_otps
+    alt Expired OTP (expires_at <= NOW)
+        API->>DB: Mark status = EXPIRED, active_booking_id = NULL
+        API-->>Runner: 410 Gone ("Handover OTP has expired")
+    else Invalid OTP (3rd failed attempt)
         API->>DB: Lock active handover_otps (status = LOCKED, active_booking_id = NULL)
-        API-->>Runner: 403 Forbidden ("Handover OTP locked due to 3 failed attempts")
+        API-->>Runner: 423 Locked ("Handover OTP locked due to 3 failed attempts")
     else Valid OTP & Handover Verified
         API->>DB: Record in delivery_attempts (assignment_id, booking_id, runner_id, SUCCESSFUL_HANDOVER or PARTIAL_HANDOVER)
         API->>DB: Update booking_parcels item_delivery_status

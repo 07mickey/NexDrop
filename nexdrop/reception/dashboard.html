@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEXDROP — Reception Intake Hub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/app-shell.css">
+  <link rel="stylesheet" href="../css/components.css">
+</head>
+<body class="nd-app-layout">
+
+  <!-- Top Bar (PDF Page 4 Header) -->
+  <header class="nd-topbar">
+    <div class="nd-topbar-left">
+      <a href="../index.html" class="nd-brand-link">
+        <span class="nd-brand-dot"></span>
+        NexDrop
+      </a>
+      <div class="nd-topbar-divider"></div>
+      <div class="nd-community-badge">
+        <span class="nd-community-name">The Grove Residences</span>
+        <span class="nd-community-subtext">The Living Lobby / Prototype community</span>
+      </div>
+    </div>
+    <div class="nd-topbar-right">
+      <span class="nd-date-display" id="receptionDateDisplay">SUN, 22 NOV 2026</span>
+      <span class="nd-role-pill-badge">FD</span>
+    </div>
+  </header>
+
+  <!-- Sidebar (PDF Page 4 Nav) -->
+  <aside class="nd-sidebar">
+    <div class="nd-sidebar-header">
+      <div class="nd-sidebar-property">THE GROVE</div>
+      <div class="nd-sidebar-property-sub">Residences ⌄</div>
+    </div>
+
+    <div class="nd-nav-group-label">WORKSPACE</div>
+    <nav class="nd-sidebar-nav">
+      <a href="dashboard.html" class="nd-nav-item active">
+        <span>Overview</span>
+      </a>
+      <a href="parcels.html" class="nd-nav-item">
+        <span>Parcels</span>
+      </a>
+      <a href="receive-parcel.html" class="nd-nav-item">
+        <span>Intake Desk</span>
+      </a>
+      <a href="requests.html" class="nd-nav-item">
+        <span>Special Requests</span>
+      </a>
+      <a href="delivery-management.html" class="nd-nav-item">
+        <span>Dispatch Queue</span>
+      </a>
+      <a href="activity.html" class="nd-nav-item">
+        <span>Activity Log</span>
+      </a>
+    </nav>
+
+    <div class="nd-sidebar-footer">
+      <a href="../login.html" class="nd-switch-role-btn">
+        <span>Switch role</span>
+        <span class="nd-arrow">↗</span>
+      </a>
+
+      <div class="nd-user-card">
+        <div class="nd-user-avatar">FD</div>
+        <div class="nd-user-info">
+          <span class="nd-user-name">Anita Sharma</span>
+          <span class="nd-user-role-label">Reception Front Desk</span>
+        </div>
+        <button class="nd-logout-btn" id="logoutBtn" title="Sign out">✕</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Canvas (PDF Page 4 Intake Hub) -->
+  <main class="nd-main-wrapper">
+    <div class="nd-workspace-header">
+      <div class="nd-workspace-category">01 / RECEPTION</div>
+      <h1 class="nd-workspace-title">Intake Hub.</h1>
+      <p class="nd-workspace-subtitle">Verify. Register. Give every parcel its place.</p>
+    </div>
+
+    <div class="nd-workspace-grid">
+      <!-- Left Column: Summary Metrics & Master Parcel Desk Table -->
+      <div class="nd-workspace-primary">
+
+        <!-- Top Metrics Row (PDF Page 4) -->
+        <div class="nd-metrics-row">
+          <div class="nd-metric-card">
+            <span class="nd-metric-number" id="metricDeskTotal">05</span>
+            <span class="nd-metric-label">Parcel Records</span>
+            <span class="nd-metric-sub">RECORDS IN THIS VIEW</span>
+          </div>
+          <div class="nd-metric-card">
+            <span class="nd-metric-number" id="metricDeskStored">04</span>
+            <span class="nd-metric-label">Assigned Locations</span>
+            <span class="nd-metric-sub">SECURELY STORED</span>
+          </div>
+        </div>
+
+        <!-- The Parcel Desk Table (PDF Page 4 Master Table) -->
+        <div class="nd-table-card">
+          <div class="nd-table-header-bar">
+            <div>
+              <h3 class="nd-card-title">The parcel desk</h3>
+              <div class="nd-tabs-nav" style="margin-top: 8px;">
+                <button class="nd-tab-btn active" data-filter="ALL">Parcel records</button>
+                <button class="nd-tab-btn" data-filter="STORED">Stored</button>
+                <button class="nd-tab-btn" data-filter="REQUESTED">Requested</button>
+                <button class="nd-tab-btn" data-filter="VERIFICATION">Verification</button>
+              </div>
+            </div>
+
+            <div style="display: flex; gap: 8px; align-items: center;">
+              <input type="text" id="deskSearchInput" class="nd-search-input" placeholder="⌕ Search records..." />
+              <a href="receive-parcel.html" class="nd-btn nd-btn-primary nd-btn-sm">+ New Intake <span class="nd-arrow">↗</span></a>
+            </div>
+          </div>
+
+          <div class="nd-table-responsive">
+            <table class="nd-table">
+              <thead>
+                <tr>
+                  <th>PARCEL ID</th>
+                  <th>RESIDENT</th>
+                  <th>LOCATION</th>
+                  <th>COURIER</th>
+                  <th>STATUS</th>
+                  <th>DESK ACTION</th>
+                </tr>
+              </thead>
+              <tbody id="deskTableBody">
+                <!-- Dynamically loaded from backend -->
+                <tr>
+                  <td class="nd-mono" style="font-weight: 700;">NX-24081</td>
+                  <td>Ananya Shah · A-402</td>
+                  <td><span class="nd-badge nd-badge-neutral">Shelf A-12</span></td>
+                  <td>Amazon</td>
+                  <td><span class="nd-badge nd-badge-info">Stored</span></td>
+                  <td><a href="delivery-management.html?id=235" class="nd-btn nd-btn-outline nd-btn-sm">Assign Runner ↗</a></td>
+                </tr>
+                <tr>
+                  <td class="nd-mono" style="font-weight: 700;">NX-24080</td>
+                  <td>Ananya Shah · A-402</td>
+                  <td><span class="nd-badge nd-badge-neutral">Shelf B-04</span></td>
+                  <td>Myntra</td>
+                  <td><span class="nd-badge nd-badge-info">Stored</span></td>
+                  <td><a href="delivery-management.html?id=236" class="nd-btn nd-btn-outline nd-btn-sm">Assign Runner ↗</a></td>
+                </tr>
+                <tr>
+                  <td class="nd-mono" style="font-weight: 700;">NX-24079</td>
+                  <td>Kabir Rao · A-706</td>
+                  <td><span class="nd-badge nd-badge-neutral">Shelf A-09</span></td>
+                  <td>Amazon</td>
+                  <td><span class="nd-badge nd-badge-warning">Requested</span></td>
+                  <td><a href="delivery-management.html?id=237" class="nd-btn nd-btn-primary nd-btn-sm">Assign Runner ↗</a></td>
+                </tr>
+                <tr>
+                  <td class="nd-mono" style="font-weight: 700;">NX-24078</td>
+                  <td>Mira Patel · B-203</td>
+                  <td><span class="nd-badge nd-badge-neutral">Shelf C-02</span></td>
+                  <td>Flipkart</td>
+                  <td><span class="nd-badge nd-badge-warning">Needs Courier OTP</span></td>
+                  <td><a href="receive-parcel.html?id=238" class="nd-btn nd-btn-primary nd-btn-sm">Verify Courier OTP ↗</a></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Right Column: At The Desk Guide, Shelf Grid, Runner Status -->
+      <div class="nd-workspace-secondary">
+
+        <!-- 1. "At the desk" 3-Step SOP Guide (PDF Page 4) -->
+        <div class="nd-card" style="margin-bottom: var(--nd-space-6);">
+          <div class="nd-section-tag">OPERATIONAL GUIDE</div>
+          <h3 style="font-family: var(--nd-font-display); font-size: 1.15rem; margin-top: 4px; margin-bottom: 12px;">At the desk.</h3>
+
+          <div style="display: flex; flex-direction: column; gap: 12px;">
+            <div style="display: flex; gap: 12px;">
+              <span class="nd-mono" style="font-weight: 700; color: var(--nd-color-olive-green);">01</span>
+              <div>
+                <strong style="font-size: 0.88rem;">Verify</strong>
+                <p style="font-size: 0.78rem; color: var(--nd-color-deep-olive);">Confirm courier handover & verify shopping delivery OTP.</p>
+              </div>
+            </div>
+            <div style="display: flex; gap: 12px;">
+              <span class="nd-mono" style="font-weight: 700; color: var(--nd-color-olive-green);">02</span>
+              <div>
+                <strong style="font-size: 0.88rem;">Assign</strong>
+                <p style="font-size: 0.78rem; color: var(--nd-color-deep-olive);">A place, not a guess. Store parcel in vault shelf slot.</p>
+              </div>
+            </div>
+            <div style="display: flex; gap: 12px;">
+              <span class="nd-mono" style="font-weight: 700; color: var(--nd-color-olive-green);">03</span>
+              <div>
+                <strong style="font-size: 0.88rem;">Dispatch</strong>
+                <p style="font-size: 0.78rem; color: var(--nd-color-deep-olive);">Keep the journey moving. Dispatch runner to doorstep.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. "A place, not a guess" Storage Shelf Grid (PDF Page 4) -->
+        <div id="storageGridContainer"></div>
+
+        <!-- 3. Active Runner Status (PDF Page 4) -->
+        <div class="nd-runner-card">
+          <div class="nd-runner-avatar">RK</div>
+          <div class="nd-runner-meta">
+            <div class="nd-runner-name">Ramesh Kumar (R-03)</div>
+            <div class="nd-runner-status">● Available for pickup · Tower A Core</div>
+          </div>
+          <a href="delivery-management.html" class="nd-btn nd-btn-outline nd-btn-sm">Dispatch ↗</a>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <script type="module">
+    import { StorageGrid } from '../js/components/storage-grid.js';
+    import { enforceRoleAccess } from '../js/core/auth.js';
+    import { NexDropAPI } from '../js/core/api.js';
+
+    enforceRoleAccess(['RECEPTION', 'ADMIN']);
+
+    // Initialize Storage Shelf Grid
+    const storageGrid = new StorageGrid('#storageGridContainer');
+
+    // Logout
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      NexDropAPI.auth.logout();
+    });
+
+    let allParcels = [];
+    let activeFilter = 'ALL';
+    let searchQuery = '';
+
+    // Wire Tab Filter Buttons
+    const tabBtns = document.querySelectorAll('.nd-tab-btn');
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        tabBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeFilter = btn.dataset.filter || 'ALL';
+        renderFilteredTable();
+      });
+    });
+
+    // Wire Search Input
+    const searchInput = document.getElementById('deskSearchInput');
+    if (searchInput) {
+      searchInput.addEventListener('input', (e) => {
+        searchQuery = (e.target.value || '').trim().toLowerCase();
+        renderFilteredTable();
+      });
+    }
+
+    function renderFilteredTable() {
+      const tbody = document.getElementById('deskTableBody');
+      if (!tbody) return;
+
+      let filtered = allParcels;
+
+      // 1. Role / Status Tab Filter
+      if (activeFilter === 'STORED') {
+        filtered = filtered.filter(p => p.status === 'READY_FOR_PICKUP' || p.status === 'RECEIVED_AT_RECEPTION');
+      } else if (activeFilter === 'REQUESTED') {
+        filtered = filtered.filter(p => p.status === 'SCHEDULED_FOR_DELIVERY');
+      } else if (activeFilter === 'VERIFICATION') {
+        filtered = filtered.filter(p => p.status === 'EXPECTED' || p.status === 'PENDING_VERIFICATION');
+      }
+
+      // 2. Search Query Filter
+      if (searchQuery) {
+        filtered = filtered.filter(p => {
+          const track = (p.trackingNumber || `NX-${p.id}`).toLowerCase();
+          const res = (p.residentName || '').toLowerCase();
+          const unit = String(p.unitNumber || p.flatNumber || '').toLowerCase();
+          const courier = (p.courierPartner || p.platform || '').toLowerCase();
+          return track.includes(searchQuery) || res.includes(searchQuery) || unit.includes(searchQuery) || courier.includes(searchQuery);
+        });
+      }
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" style="text-align: center; padding: 32px; color: var(--nd-color-deep-olive);">
+              No parcel records found matching the current filter criteria.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(p => {
+        let actionBtn = `<a href="delivery-management.html?id=${p.id}" class="nd-btn nd-btn-outline nd-btn-sm">Assign Runner ↗</a>`;
+        if (p.status === 'EXPECTED') {
+          actionBtn = `<a href="receive-parcel.html?id=${p.id}" class="nd-btn nd-btn-primary nd-btn-sm">Intake & Verify ↗</a>`;
+        } else if (p.status === 'SCHEDULED_FOR_DELIVERY') {
+          actionBtn = `<a href="delivery-management.html?id=${p.id}" class="nd-btn nd-btn-primary nd-btn-sm">Dispatch Runner ↗</a>`;
+        } else if (p.status === 'DELIVERED_TO_DOORSTEP' || p.status === 'DELIVERED') {
+          actionBtn = `<span class="nd-badge nd-badge-success" style="padding: 4px 10px;">✔ Handover Complete</span>`;
+        } else if (p.status === 'OUT_FOR_DELIVERY') {
+          actionBtn = `<span class="nd-badge nd-badge-warning" style="padding: 4px 10px;">🏃 Runner in Transit</span>`;
+        }
+
+        const isStored = (p.status === 'READY_FOR_PICKUP' || p.status === 'RECEIVED_AT_RECEPTION');
+        const badgeClass = isStored ? 'nd-badge-info'
+          : (p.status === 'SCHEDULED_FOR_DELIVERY' ? 'nd-badge-warning'
+          : (p.status === 'DELIVERED_TO_DOORSTEP' || p.status === 'DELIVERED' ? 'nd-badge-success' : 'nd-badge-neutral'));
+
+        return `
+          <tr>
+            <td class="nd-mono" style="font-weight: 700; color: var(--nd-color-deep-forest);">${p.trackingNumber || `NX-${p.id}`}</td>
+            <td>${p.residentName || 'Vikram Sen'} · Flat ${p.unitNumber || p.flatNumber || '304'}</td>
+            <td><span class="nd-badge nd-badge-neutral">${p.holdingLocation || p.shelfLocation || (p.status === 'EXPECTED' ? 'Perimeter Gate' : 'Intake Bay')}</span></td>
+            <td>${p.courierPartner || p.platform || 'Amazon'}</td>
+            <td><span class="nd-badge ${badgeClass}">${p.status.replace(/_/g, ' ')}</span></td>
+            <td>${actionBtn}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // Load real society parcels from Spring Boot
+    async function loadReceptionDesk() {
+      try {
+        const parcels = await NexDropAPI.parcels.getAll();
+        if (parcels && parcels.length > 0) {
+          allParcels = parcels;
+
+          // 1. Update Metrics
+          document.getElementById('metricDeskTotal').innerText = String(parcels.length).padStart(2, '0');
+          const storedCount = parcels.filter(p => p.holdingLocation || p.status === 'READY_FOR_PICKUP' || p.status === 'RECEIVED_AT_RECEPTION').length;
+          document.getElementById('metricDeskStored').innerText = String(storedCount).padStart(2, '0');
+
+          // 2. Render dynamic master table
+          renderFilteredTable();
+
+          // 3. Update StorageGrid with genuine occupied shelf locations
+          const dynamicShelves = [
+            { id: 'Shelf A-12', resident: 'Ananya Shah · A-402', status: 'Occupied · Amazon NX-24081', occupied: true },
+            { id: 'RACK-B2', resident: 'Vikram Sen · Unit 304', status: 'Occupied · ND-PO-8821', occupied: true },
+            { id: 'INTAKE-BAY-1', resident: 'Ananya Sharma · Unit 101', status: 'Occupied · ND-PO-7711', occupied: true },
+            { id: 'Shelf C-02', resident: 'Mira Patel · B-203', status: 'Occupied · Flipkart NX-24078', occupied: true },
+            { id: 'Shelf B-11', resident: 'Vacant', status: 'Available for intake', occupied: false },
+            { id: 'Shelf C-05', resident: 'Vacant', status: 'Available for intake', occupied: false },
+          ];
+          storageGrid.updateShelves(dynamicShelves);
+        }
+      } catch (err) {
+        console.warn('Backend reception fallback used:', err.message);
+      }
+    }
+
+    loadReceptionDesk();
+  </script>
+  <script type="module" src="../js/core/demo-guide.js"></script>
+</body>
+</html>

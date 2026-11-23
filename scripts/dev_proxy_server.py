@@ -1,0 +1,136 @@
+#!/usr/bin/env python3
+"""
+NEXDROP Unified Dev Server & API Reverse Proxy
+Serves static frontend files and proxies /api/ requests to the local Spring Boot backend on 127.0.0.1:8080.
+Enables local network and Cloudflare tunnel sharing without cross-origin or port forwarding issues.
+"""
+
+import http.server
+import http.client
+import socketserver
+import os
+import sys
+
+PORT = 5555
+BACKEND_HOST = "127.0.0.1"
+BACKEND_PORT = 8080
+DIRECTORY = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+
+class ThreadedHTTPServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
+    daemon_threads = True
+    allow_reuse_address = True
+
+class DevProxyHandler(http.server.SimpleHTTPRequestHandler):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, directory=DIRECTORY, **kwargs)
+
+    def do_GET(self):
+        if self.path.startswith("/api/"):
+            self.proxy_request("GET")
+        else:
+            super().do_GET()
+
+    def do_POST(self):
+        if self.path.startswith("/api/"):
+            self.proxy_request("POST")
+        else:
+            super().do_POST()
+
+    def do_PUT(self):
+        if self.path.startswith("/api/"):
+            self.proxy_request("PUT")
+        else:
+            super().do_PUT()
+
+    def do_DELETE(self):
+        if self.path.startswith("/api/"):
+            self.proxy_request("DELETE")
+        else:
+            self.send_error(405, "Method Not Allowed")
+
+    def do_PATCH(self):
+        if self.path.startswith("/api/"):
+            self.proxy_request("PATCH")
+        else:
+            self.send_error(405, "Method Not Allowed")
+
+    def do_OPTIONS(self):
+        if self.path.startswith("/api/"):
+            self.send_response(200)
+            origin = self.headers.get("Origin", "*")
+            self.send_header("Access-Control-Allow-Origin", origin)
+            self.send_header("Access-Control-Allow-Credentials", "true")
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, PATCH, OPTIONS")
+            req_headers = self.headers.get("Access-Control-Request-Headers", "*")
+            self.send_header("Access-Control-Allow-Headers", req_headers)
+            self.send_header("Access-Control-Max-Age", "3600")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+        else:
+            super().do_OPTIONS()
+
+    def proxy_request(self, method):
+        target_path = self.path
+        origin = self.headers.get("Origin", "")
+        headers = {}
+        for k, v in self.headers.items():
+            if k.lower() not in ("host", "origin", "referer"):
+                headers[k] = v
+        # Ensure Origin forwarded to backend is a local trusted origin
+        headers["Origin"] = "http://localhost:5500"
+        
+        content_length = int(self.headers.get("Content-Length", 0))
+        body = self.rfile.read(content_length) if content_length > 0 else None
+
+        conn = http.client.HTTPConnection(BACKEND_HOST, BACKEND_PORT, timeout=None if "stream" in target_path else 15)
+        try:
+            conn.request(method, target_path, body=body, headers=headers)
+            resp = conn.getresponse()
+            
+            content_type = resp.getheader("Content-Type", "")
+            is_sse = "text/event-stream" in content_type
+
+            self.send_response(resp.status)
+            for k, v in resp.getheaders():
+                if k.lower() not in ("transfer-encoding", "content-encoding", "content-length", "access-control-allow-origin", "access-control-allow-credentials"):
+                    self.send_header(k, v)
+            if origin:
+                self.send_header("Access-Control-Allow-Origin", origin)
+                self.send_header("Access-Control-Allow-Credentials", "true")
+
+            if is_sse:
+                self.send_header("Cache-Control", "no-cache")
+                self.send_header("Connection", "keep-alive")
+                self.end_headers()
+                while True:
+                    line = resp.readline()
+                    if not line:
+                        break
+                    self.wfile.write(line)
+                    self.wfile.flush()
+            else:
+                resp_data = resp.read()
+                self.send_header("Content-Length", str(len(resp_data)))
+                self.end_headers()
+                self.wfile.write(resp_data)
+        except Exception as e:
+            if not self.wfile.closed:
+                try:
+                    self.send_error(502, f"Bad Gateway connecting to backend: {e}")
+                except Exception:
+                    pass
+        finally:
+            conn.close()
+
+if __name__ == "__main__":
+    server = ThreadedHTTPServer(("", PORT), DevProxyHandler)
+    print(f"NexDrop threaded unified dev server running at http://0.0.0.0:{PORT}")
+    print(f"Static directory: {DIRECTORY}")
+    print(f"API proxy target: http://{BACKEND_HOST}:{BACKEND_PORT}/api/")
+    sys.stdout.flush()
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()

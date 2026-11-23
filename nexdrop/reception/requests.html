@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEXDROP — Special Handling Requests Inbox</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/app-shell.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <style>
+    .nd-stats-banner {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .nd-stat-box {
+      background: #FFFFFF;
+      border: 1px solid var(--nd-color-soft-sand);
+      border-radius: var(--nd-radius-md);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .nd-stat-num {
+      font-size: 1.8rem;
+      font-family: var(--nd-font-display);
+      font-weight: 700;
+      color: var(--nd-color-midnight-evergreen);
+    }
+    .nd-stat-label {
+      font-size: 0.78rem;
+      font-family: var(--nd-font-mono);
+      color: #666;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .nd-inbox-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--nd-color-soft-sand);
+      padding-bottom: 12px;
+      overflow-x: auto;
+    }
+    .nd-tab-btn {
+      background: var(--nd-color-cream);
+      border: 1px solid var(--nd-color-soft-sand);
+      color: var(--nd-color-charcoal);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+    }
+    .nd-tab-btn:hover {
+      border-color: var(--nd-color-midnight-evergreen);
+    }
+    .nd-tab-btn.active {
+      background: var(--nd-color-midnight-evergreen);
+      color: #FFFFFF;
+      border-color: var(--nd-color-midnight-evergreen);
+    }
+    .nd-tab-count {
+      background: rgba(255,255,255,0.25);
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+    }
+    .nd-tab-btn:not(.active) .nd-tab-count {
+      background: var(--nd-color-soft-sand);
+      color: var(--nd-color-charcoal);
+    }
+    .nd-status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .nd-status-PENDING { background: #FEF3C7; color: #92400E; border: 1px solid #FCD34D; }
+    .nd-status-ACCEPTED { background: rgba(140, 166, 152, 0.2); color: var(--nd-color-midnight-evergreen); border: 1px solid var(--nd-color-sage-olive); }
+    .nd-status-IN_PROGRESS { background: #E0E7FF; color: #3730A3; border: 1px solid #C7D2FE; }
+    .nd-status-COMPLETED { background: rgba(11, 36, 24, 0.12); color: var(--nd-color-midnight-evergreen); border: 1px solid var(--nd-color-midnight-evergreen); }
+    .nd-status-REJECTED { background: rgba(220, 38, 38, 0.1); color: #DC2626; border: 1px solid rgba(220, 38, 38, 0.3); }
+    .nd-status-CANCELLED { background: #F3F4F6; color: #6B7280; border: 1px solid #E5E7EB; }
+
+    .nd-priority-tag {
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--nd-color-cream);
+      border: 1px solid var(--nd-color-soft-sand);
+    }
+    .nd-priority-URGENT {
+      background: #FEE2E2;
+      color: #B91C1C;
+      border-color: #FCA5A5;
+    }
+    .nd-modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(11, 36, 24, 0.65);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+    .nd-modal {
+      background: #FFFFFF;
+      border-radius: var(--nd-radius-lg);
+      padding: 24px;
+      max-width: 520px;
+      width: 90%;
+      max-height: 85vh;
+      overflow-y: auto;
+      border: 1px solid var(--nd-color-soft-sand);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+    }
+    .nd-timeline {
+      position: relative;
+      padding-left: 24px;
+      margin-top: 16px;
+    }
+    .nd-timeline::before {
+      content: '';
+      position: absolute;
+      left: 8px;
+      top: 4px;
+      bottom: 4px;
+      width: 2px;
+      background: var(--nd-color-soft-sand);
+    }
+    .nd-timeline-item {
+      position: relative;
+      margin-bottom: 16px;
+    }
+    .nd-timeline-point {
+      position: absolute;
+      left: -20px;
+      top: 4px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--nd-color-midnight-evergreen);
+      border: 2px solid #FFFFFF;
+    }
+  </style>
+</head>
+<body class="nd-app-layout">
+
+  <header class="nd-topbar">
+    <div class="nd-topbar-left">
+      <a href="../index.html" class="nd-brand-link">
+        <span class="nd-brand-dot"></span>
+        NexDrop
+      </a>
+      <div class="nd-topbar-divider"></div>
+      <div class="nd-community-badge">
+        <span class="nd-community-name">The Grove Residences</span>
+        <span class="nd-community-subtext">The Living Lobby · Front Desk Operations</span>
+      </div>
+    </div>
+    <div class="nd-topbar-right">
+      <span class="nd-date-display" id="todayDateDisplay">MON, 23 NOV 2026</span>
+      <span class="nd-role-pill-badge" id="staffRoleBadge">RECEPTION</span>
+      <button id="logoutBtn" style="background:none; border:none; font-family:var(--nd-font-mono); font-size:0.8rem; color:var(--nd-color-charcoal); cursor:pointer; text-decoration:underline;">Sign Out</button>
+    </div>
+  </header>
+
+  <aside class="nd-sidebar">
+    <div class="nd-sidebar-header">
+      <div class="nd-sidebar-property">THE GROVE</div>
+      <div class="nd-sidebar-property-sub">Residences ⌄</div>
+    </div>
+
+    <div class="nd-nav-group-label">WORKSPACE</div>
+    <nav class="nd-sidebar-nav">
+      <a href="dashboard.html" class="nd-nav-item">
+        <span>Overview</span>
+      </a>
+      <a href="parcels.html" class="nd-nav-item">
+        <span>Parcels</span>
+      </a>
+      <a href="receive-parcel.html" class="nd-nav-item">
+        <span>Intake Desk</span>
+      </a>
+      <a href="requests.html" class="nd-nav-item active">
+        <span>Special Requests</span>
+      </a>
+      <a href="delivery-management.html" class="nd-nav-item">
+        <span>Dispatch Queue</span>
+      </a>
+      <a href="activity.html" class="nd-nav-item">
+        <span>Activity Log</span>
+      </a>
+    </nav>
+
+    <div class="nd-sidebar-footer">
+      <a href="dashboard.html" class="nd-switch-role-btn">
+        <span>← Back to Parcel Desk</span>
+      </a>
+    </div>
+  </aside>
+
+  <main class="nd-main-wrapper">
+    <div class="nd-workspace-header">
+      <div class="nd-workspace-category">01 / RECEPTION WORKSPACE</div>
+      <h1 class="nd-workspace-title">Special Handling Requests Inbox.</h1>
+      <p class="nd-workspace-subtitle">Review, accept, action, and complete resident special care requests for fragile, heavy, cold, or high-value items.</p>
+    </div>
+
+    <!-- Stats Banner -->
+    <div class="nd-stats-banner">
+      <div class="nd-stat-box">
+        <span class="nd-stat-label">Pending Action</span>
+        <span class="nd-stat-num" id="statPendingCount">0</span>
+      </div>
+      <div class="nd-stat-box">
+        <span class="nd-stat-label">Active (Accepted / Handling)</span>
+        <span class="nd-stat-num" id="statActiveCount">0</span>
+      </div>
+      <div class="nd-stat-box">
+        <span class="nd-stat-label">Urgent Priority</span>
+        <span class="nd-stat-num" id="statUrgentCount" style="color:#B91C1C;">0</span>
+      </div>
+      <div class="nd-stat-box">
+        <span class="nd-stat-label">Total Society Requests</span>
+        <span class="nd-stat-num" id="statTotalCount">0</span>
+      </div>
+    </div>
+
+    <!-- Tabs Filter -->
+    <div class="nd-inbox-tabs">
+      <button class="nd-tab-btn active" data-status="ALL">
+        All <span class="nd-tab-count" id="countAll">0</span>
+      </button>
+      <button class="nd-tab-btn" data-status="PENDING">
+        Pending <span class="nd-tab-count" id="countPending">0</span>
+      </button>
+      <button class="nd-tab-btn" data-status="ACCEPTED">
+        Accepted <span class="nd-tab-count" id="countAccepted">0</span>
+      </button>
+      <button class="nd-tab-btn" data-status="IN_PROGRESS">
+        In Progress <span class="nd-tab-count" id="countInProgress">0</span>
+      </button>
+      <button class="nd-tab-btn" data-status="COMPLETED">
+        Completed <span class="nd-tab-count" id="countCompleted">0</span>
+      </button>
+      <button class="nd-tab-btn" data-status="REJECTED">
+        Declined <span class="nd-tab-count" id="countRejected">0</span>
+      </button>
+    </div>
+
+    <!-- Requests Table / List -->
+    <div class="nd-table-card">
+      <div class="nd-table-responsive">
+        <table class="nd-table">
+          <thead>
+            <tr>
+              <th>REF</th>
+              <th>RESIDENT & FLAT</th>
+              <th>CATEGORY & PRIORITY</th>
+              <th>PARCEL</th>
+              <th>INSTRUCTIONS & NOTES</th>
+              <th>STATUS</th>
+              <th>ACTIONS</th>
+            </tr>
+          </thead>
+          <tbody id="inboxTableBody">
+            <tr>
+              <td colspan="7" style="text-align:center; padding:32px; color:#888;">
+                Loading reception inbox...
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <!-- Action Modal (Accept / Reject / Complete / Start) -->
+  <div id="actionModal" class="nd-modal-overlay">
+    <div class="nd-modal">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:14px;">
+        <div>
+          <h3 id="actionModalTitle" style="font-size:1.15rem; font-weight:700; color:var(--nd-color-midnight-evergreen); margin:0;">Update Request</h3>
+          <div id="actionModalSub" style="font-size:0.8rem; color:#666; font-family:var(--nd-font-mono);">#SR-000</div>
+        </div>
+        <button id="closeActionModalBtn" style="background:none; border:none; font-size:1.4rem; cursor:pointer; color:#888;">&times;</button>
+      </div>
+
+      <form id="actionForm">
+        <input type="hidden" id="actionRequestId" />
+        <input type="hidden" id="actionTargetStatus" />
+
+        <div class="nd-form-group" id="rejectionReasonGroup" style="display:none;">
+          <label class="nd-label" for="rejectionReasonInput">REJECTION REASON (MANDATORY) *</label>
+          <textarea id="rejectionReasonInput" class="nd-textarea" rows="3" placeholder="Explain clearly why this request cannot be fulfilled (e.g. 'Perimeter refrigeration units at capacity')."></textarea>
+        </div>
+
+        <div class="nd-form-group" id="staffNotesGroup">
+          <label class="nd-label" for="staffNotesInput">STAFF DESK NOTES (OPTIONAL)</label>
+          <textarea id="staffNotesInput" class="nd-textarea" rows="3" placeholder="Add handling notes for residents and other staff members (e.g. 'Stored on bottom shelf of cold vault')."></textarea>
+        </div>
+
+        <div id="actionModalAlert" style="display:none; padding:10px 14px; border-radius:6px; margin-bottom:14px; font-size:0.85rem;"></div>
+
+        <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px;">
+          <button type="button" id="cancelActionBtn" class="nd-btn nd-btn-secondary nd-btn-sm">Cancel</button>
+          <button type="submit" id="confirmActionBtn" class="nd-btn nd-btn-primary nd-btn-sm">Confirm Update ↗</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- History / Timeline Modal -->
+  <div id="historyModal" class="nd-modal-overlay">
+    <div class="nd-modal">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:14px;">
+        <div>
+          <h3 id="historyModalTitle" style="font-size:1.1rem; font-weight:700; color:var(--nd-color-midnight-evergreen); margin:0;">Request Audit Timeline</h3>
+          <div id="historyModalSub" style="font-size:0.8rem; color:#666; font-family:var(--nd-font-mono);">#SR-000</div>
+        </div>
+        <button id="closeHistoryModalBtn" style="background:none; border:none; font-size:1.4rem; cursor:pointer; color:#888;">&times;</button>
+      </div>
+      <div id="historyModalContent" class="nd-timeline"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { enforceRoleAccess, getCurrentUser, logout } from '../js/core/auth.js';
+    import { NexDropAPI } from '../js/core/api.js';
+    import { initSseStream } from '../js/core/sse.js';
+
+    enforceRoleAccess(['RECEPTION', 'ADMIN', 'RUNNER']);
+
+    const user = getCurrentUser();
+    if (user && user.role) {
+      document.getElementById('staffRoleBadge').innerText = user.role;
+    }
+
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      logout();
+    });
+
+    let allRequests = [];
+    let currentFilterStatus = 'ALL';
+
+    // Load Inbox Requests
+    async function loadInbox() {
+      const tbody = document.getElementById('inboxTableBody');
+      try {
+        allRequests = await NexDropAPI.specialRequests.listReceptionInbox(null);
+        updateStats();
+        renderTable();
+      } catch (err) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7" style="text-align:center; padding:32px; color:#B91C1C; background:#FEE2E2;">
+              Failed to load reception inbox: ${escapeHtml(err.message)}
+            </td>
+          </tr>
+        `;
+      }
+    }
+
+    function updateStats() {
+      const pending = allRequests.filter(r => r.status === 'PENDING').length;
+      const active = allRequests.filter(r => ['ACCEPTED', 'IN_PROGRESS'].includes(r.status)).length;
+      const urgent = allRequests.filter(r => r.priority === 'URGENT' && !['COMPLETED', 'CANCELLED', 'REJECTED'].includes(r.status)).length;
+      const accepted = allRequests.filter(r => r.status === 'ACCEPTED').length;
+      const inProgress = allRequests.filter(r => r.status === 'IN_PROGRESS').length;
+      const completed = allRequests.filter(r => r.status === 'COMPLETED').length;
+      const rejected = allRequests.filter(r => r.status === 'REJECTED').length;
+
+      document.getElementById('statPendingCount').innerText = pending;
+      document.getElementById('statActiveCount').innerText = active;
+      document.getElementById('statUrgentCount').innerText = urgent;
+      document.getElementById('statTotalCount').innerText = allRequests.length;
+
+      document.getElementById('countAll').innerText = allRequests.length;
+      document.getElementById('countPending').innerText = pending;
+      document.getElementById('countAccepted').innerText = accepted;
+      document.getElementById('countInProgress').innerText = inProgress;
+      document.getElementById('countCompleted').innerText = completed;
+      document.getElementById('countRejected').innerText = rejected;
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById('inboxTableBody');
+      let filtered = allRequests;
+      if (currentFilterStatus !== 'ALL') {
+        filtered = allRequests.filter(r => r.status === currentFilterStatus);
+      }
+
+      if (!filtered || filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7" style="text-align:center; padding:48px; color:#777;">
+              <div style="font-size:1.8rem; margin-bottom:8px;">✅</div>
+              <div style="font-weight:600; color:var(--nd-color-midnight-evergreen);">No requests in this queue</div>
+              <div style="font-size:0.82rem; margin-top:4px;">All resident special requests have been actioned.</div>
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(req => {
+        const dateStr = req.createdAt ? new Date(req.createdAt).toLocaleString('en-IN', {
+          day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
+        }) : 'Recent';
+
+        return `
+          <tr id="req-row-${req.id}">
+            <td class="nd-mono" style="font-weight:700; color:var(--nd-color-midnight-evergreen);">
+              #SR-${req.id}
+            </td>
+            <td>
+              <div style="font-weight:600; font-size:0.9rem;">${escapeHtml(req.residentName || 'Resident')}</div>
+              <div style="font-size:0.78rem; color:#666; font-family:var(--nd-font-mono);">Flat ${escapeHtml(req.unitNumber || 'Unit')}</div>
+            </td>
+            <td>
+              <div style="font-weight:600; font-size:0.86rem; color:var(--nd-color-midnight-evergreen); margin-bottom:3px;">
+                ${escapeHtml(req.categoryDisplayName || req.category)}
+              </div>
+              <span class="nd-priority-tag nd-priority-${req.priority}">${req.priority}</span>
+            </td>
+            <td>
+              ${req.parcelTrackingNumber ? `
+                <div class="nd-mono" style="font-size:0.82rem; font-weight:600; color:var(--nd-color-midnight-evergreen);">
+                  ${escapeHtml(req.parcelTrackingNumber)}
+                </div>
+                <div style="font-size:0.75rem; color:#666;">${escapeHtml(req.courierPartner || 'Courier')}</div>
+              ` : `
+                <span style="font-size:0.78rem; color:#888; font-style:italic;">General Desk</span>
+              `}
+            </td>
+            <td style="max-width:260px;">
+              <div style="font-size:0.84rem; line-height:1.35; color:var(--nd-color-charcoal); margin-bottom:4px;">
+                ${escapeHtml(req.description)}
+              </div>
+              ${req.staffNotes ? `
+                <div style="font-size:0.75rem; color:#444; background:rgba(11,36,24,0.06); padding:4px 8px; border-radius:4px; margin-top:4px;">
+                  <strong>Note:</strong> ${escapeHtml(req.staffNotes)}
+                </div>
+              ` : ''}
+              ${req.rejectionReason ? `
+                <div style="font-size:0.75rem; color:#B91C1C; background:#FEE2E2; padding:4px 8px; border-radius:4px; margin-top:4px;">
+                  <strong>Declined:</strong> ${escapeHtml(req.rejectionReason)}
+                </div>
+              ` : ''}
+            </td>
+            <td>
+              <span class="nd-status-badge nd-status-${req.status}">${req.status.replace('_', ' ')}</span>
+              <div style="font-size:0.72rem; color:#888; font-family:var(--nd-font-mono); margin-top:4px;">${dateStr}</div>
+            </td>
+            <td>
+              <div style="display:flex; flex-direction:column; gap:6px;">
+                ${req.status === 'PENDING' ? `
+                  <button class="nd-btn nd-btn-primary nd-btn-sm action-btn" data-id="${req.id}" data-action="ACCEPTED" style="padding:4px 10px; font-size:0.75rem;">
+                    Accept ↗
+                  </button>
+                  <button class="nd-btn nd-btn-sm action-btn" data-id="${req.id}" data-action="REJECTED" style="padding:4px 10px; font-size:0.75rem; color:#DC2626; border-color:#FCA5A5; background:#FFF;">
+                    Decline
+                  </button>
+                ` : ''}
+
+                ${req.status === 'ACCEPTED' ? `
+                  <button class="nd-btn nd-btn-primary nd-btn-sm action-btn" data-id="${req.id}" data-action="IN_PROGRESS" style="padding:4px 10px; font-size:0.75rem;">
+                    Start Handling
+                  </button>
+                  <button class="nd-btn nd-btn-secondary nd-btn-sm action-btn" data-id="${req.id}" data-action="COMPLETED" style="padding:4px 10px; font-size:0.75rem;">
+                    Complete
+                  </button>
+                ` : ''}
+
+                ${req.status === 'IN_PROGRESS' ? `
+                  <button class="nd-btn nd-btn-primary nd-btn-sm action-btn" data-id="${req.id}" data-action="COMPLETED" style="padding:4px 10px; font-size:0.75rem;">
+                    Mark Completed ✓
+                  </button>
+                ` : ''}
+
+                <button class="nd-btn nd-btn-secondary nd-btn-sm history-btn" data-id="${req.id}" style="padding:3px 8px; font-size:0.72rem;">
+                  Timeline
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      // Wire Action & Timeline Buttons
+      tbody.querySelectorAll('.action-btn').forEach(btn => {
+        btn.addEventListener('click', () => openActionModal(btn.dataset.id, btn.dataset.action));
+      });
+
+      tbody.querySelectorAll('.history-btn').forEach(btn => {
+        btn.addEventListener('click', () => openHistoryModal(btn.dataset.id));
+      });
+    }
+
+    // Tab Filtering
+    document.querySelectorAll('.nd-tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.nd-tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentFilterStatus = btn.dataset.status;
+        renderTable();
+      });
+    });
+
+    // Action Modal Logic
+    const actionModal = document.getElementById('actionModal');
+    const actionForm = document.getElementById('actionForm');
+    const actionAlert = document.getElementById('actionModalAlert');
+
+    function openActionModal(requestId, targetStatus) {
+      document.getElementById('actionRequestId').value = requestId;
+      document.getElementById('actionTargetStatus').value = targetStatus;
+      document.getElementById('actionModalSub').innerText = `#SR-${requestId}`;
+      actionAlert.style.display = 'none';
+
+      const rejectionGroup = document.getElementById('rejectionReasonGroup');
+      const rejectionInput = document.getElementById('rejectionReasonInput');
+      const confirmBtn = document.getElementById('confirmActionBtn');
+      const title = document.getElementById('actionModalTitle');
+
+      rejectionInput.value = '';
+      document.getElementById('staffNotesInput').value = '';
+
+      if (targetStatus === 'REJECTED') {
+        title.innerText = 'Decline Special Request';
+        rejectionGroup.style.display = 'block';
+        rejectionInput.required = true;
+        confirmBtn.innerText = 'Decline Request';
+        confirmBtn.style.background = '#DC2626';
+      } else if (targetStatus === 'ACCEPTED') {
+        title.innerText = 'Accept Special Request';
+        rejectionGroup.style.display = 'none';
+        rejectionInput.required = false;
+        confirmBtn.innerText = 'Accept Request';
+        confirmBtn.style.background = 'var(--nd-color-midnight-evergreen)';
+      } else if (targetStatus === 'IN_PROGRESS') {
+        title.innerText = 'Start Handling Request';
+        rejectionGroup.style.display = 'none';
+        rejectionInput.required = false;
+        confirmBtn.innerText = 'Start Handling';
+        confirmBtn.style.background = 'var(--nd-color-midnight-evergreen)';
+      } else if (targetStatus === 'COMPLETED') {
+        title.innerText = 'Mark Request Completed';
+        rejectionGroup.style.display = 'none';
+        rejectionInput.required = false;
+        confirmBtn.innerText = 'Complete Request';
+        confirmBtn.style.background = 'var(--nd-color-midnight-evergreen)';
+      }
+
+      actionModal.style.display = 'flex';
+    }
+
+    actionForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const requestId = document.getElementById('actionRequestId').value;
+      const targetStatus = document.getElementById('actionTargetStatus').value;
+      const rejectionReason = document.getElementById('rejectionReasonInput').value.trim();
+      const staffNotes = document.getElementById('staffNotesInput').value.trim();
+      const confirmBtn = document.getElementById('confirmActionBtn');
+
+      confirmBtn.disabled = true;
+      confirmBtn.innerText = 'Updating...';
+      actionAlert.style.display = 'none';
+
+      try {
+        await NexDropAPI.specialRequests.updateStatus(requestId, {
+          status: targetStatus,
+          rejectionReason: rejectionReason || null,
+          staffNotes: staffNotes || null
+        });
+
+        actionModal.style.display = 'none';
+        await loadInbox();
+      } catch (err) {
+        actionAlert.style.display = 'block';
+        actionAlert.style.background = '#FEE2E2';
+        actionAlert.style.color = '#B91C1C';
+        actionAlert.innerText = err.message || 'Failed to update request status.';
+      } finally {
+        confirmBtn.disabled = false;
+      }
+    });
+
+    document.getElementById('cancelActionBtn').addEventListener('click', () => {
+      actionModal.style.display = 'none';
+    });
+    document.getElementById('closeActionModalBtn').addEventListener('click', () => {
+      actionModal.style.display = 'none';
+    });
+
+    // History Modal Logic
+    const historyModal = document.getElementById('historyModal');
+    const historyContent = document.getElementById('historyModalContent');
+
+    async function openHistoryModal(requestId) {
+      document.getElementById('historyModalTitle').innerText = `Request #SR-${requestId} History`;
+      document.getElementById('historyModalSub').innerText = `Full state transition log`;
+      historyContent.innerHTML = `<div style="color:#777;">Loading audit log...</div>`;
+      historyModal.style.display = 'flex';
+
+      try {
+        const history = await NexDropAPI.specialRequests.getHistory(requestId);
+        if (!history || history.length === 0) {
+          historyContent.innerHTML = `<div style="color:#777;">No history recorded yet.</div>`;
+          return;
+        }
+
+        historyContent.innerHTML = history.map(item => {
+          const date = new Date(item.createdAt).toLocaleString('en-IN', {
+            day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
+          });
+          return `
+            <div class="nd-timeline-item">
+              <div class="nd-timeline-point"></div>
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span class="nd-status-badge nd-status-${item.newStatus}" style="font-size:0.7rem;">${item.newStatus}</span>
+                <span style="font-size:0.72rem; color:#888; font-family:var(--nd-font-mono);">${date}</span>
+              </div>
+              <div style="font-size:0.82rem; color:#444; margin-top:4px;">
+                <strong>${item.actorName || 'Staff'}</strong> (${item.actorRole})
+              </div>
+              ${item.notes ? `<div style="font-size:0.8rem; color:#666; background:#F9F9F9; padding:6px 10px; border-radius:4px; margin-top:4px;">${escapeHtml(item.notes)}</div>` : ''}
+            </div>
+          `;
+        }).join('');
+      } catch (err) {
+        historyContent.innerHTML = `<div style="color:#DC2626;">Error: ${err.message}</div>`;
+      }
+    }
+
+    document.getElementById('closeHistoryModalBtn').addEventListener('click', () => {
+      historyModal.style.display = 'none';
+    });
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    // Initial Load
+    loadInbox();
+
+    // Real-Time SSE Updates
+    initSseStream();
+    window.addEventListener('nexdrop:notification', (e) => {
+      console.log('[Reception Inbox] Real-time event received:', e.detail);
+      loadInbox();
+    });
+  </script>
+</body>
+</html>

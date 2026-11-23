@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEXDROP — Resident Profile & Flat Details</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/app-shell.css">
+  <link rel="stylesheet" href="../css/components.css">
+</head>
+<body class="nd-app-layout">
+
+  <header class="nd-topbar">
+    <div class="nd-topbar-left">
+      <a href="../index.html" class="nd-brand-link">
+        <span class="nd-brand-dot"></span>
+        NexDrop
+      </a>
+      <div class="nd-topbar-divider"></div>
+      <div class="nd-community-badge">
+        <span class="nd-community-name">The Grove Residences</span>
+        <span class="nd-community-subtext">The Living Lobby / Prototype community</span>
+      </div>
+    </div>
+    <div class="nd-topbar-right">
+      <span class="nd-date-display">SUN, 22 NOV 2026</span>
+      <span class="nd-role-pill-badge">A-402</span>
+    </div>
+  </header>
+
+  <aside class="nd-sidebar">
+    <div class="nd-sidebar-header">
+      <div class="nd-sidebar-property">THE GROVE</div>
+      <div class="nd-sidebar-property-sub">Residences ⌄</div>
+    </div>
+
+    <div class="nd-nav-group-label">WORKSPACE</div>
+    <nav class="nd-sidebar-nav">
+      <a href="dashboard.html" class="nd-nav-item">
+        <span>Overview</span>
+      </a>
+      <a href="parcels.html" class="nd-nav-item">
+        <span>Parcels</span>
+      </a>
+      <a href="requests.html" class="nd-nav-item">
+        <span>Deliveries</span>
+      </a>
+      <a href="notifications.html" class="nd-nav-item">
+        <span>Activity</span>
+      </a>
+      <a href="pre-register.html" class="nd-nav-item">
+        <span>Pre-Register</span>
+      </a>
+      <a href="profile.html" class="nd-nav-item active">
+        <span>My Flat</span>
+      </a>
+    </nav>
+
+    <div class="nd-sidebar-footer">
+      <a href="dashboard.html" class="nd-switch-role-btn">
+        <span>← Back to overview</span>
+      </a>
+    </div>
+  </aside>
+
+  <main class="nd-main-wrapper">
+    <div class="nd-workspace-header">
+      <div class="nd-workspace-category">02 / RESIDENT PORTAL</div>
+      <h1 class="nd-workspace-title">My Flat Details.</h1>
+      <p class="nd-workspace-subtitle">Apartment A-402 · Tower A · The Grove Residences</p>
+    </div>
+
+    <div class="nd-card" style="max-width: 720px;">
+      <div class="nd-card-header">
+        <h3 class="nd-card-title">Authorized Household Members</h3>
+        <span class="nd-badge nd-badge-success">Account Active</span>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 16px; margin-top: 12px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px; background: var(--nd-color-cream); border-radius: 8px;">
+          <div>
+            <strong>Vikram Sen</strong>
+            <div style="font-size: 0.8rem; color: var(--nd-color-deep-olive);">Primary Resident · +919200000002</div>
+          </div>
+          <span class="nd-badge nd-badge-info">Owner</span>
+        </div>
+
+        <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px; background: var(--nd-color-cream); border-radius: 8px;">
+          <div>
+            <strong>Ananya Shah</strong>
+            <div style="font-size: 0.8rem; color: var(--nd-color-deep-olive);">Authorized Co-Resident · ananya.shah@example.com</div>
+          </div>
+          <span class="nd-badge nd-badge-neutral">Household</span>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script type="module">
+    import { enforceRoleAccess } from '../js/core/auth.js';
+    enforceRoleAccess(['RESIDENT']);
+  </script>
+</body>
+</html>

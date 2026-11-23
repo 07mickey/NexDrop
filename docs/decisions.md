@@ -200,3 +200,16 @@ This document records the architectural and engineering decisions for **NexDrop 
 - **Consequences**: Cancellation endpoints must verify row-count transitions.
 - **Date**: 2026-11-06
 - **Status**: PROPOSED
+
+---
+
+### ADR-019: Handover OTP Expiration Lifecycle Policy & Grace Period
+- **Decision**: Adopt the official 4-part expiration resolution policy for Handover OTPs:
+  - **Rule A (Future Slot)**: If the scheduled delivery slot end time is in the future, `expires_at = slot.slotDate + slot.endTime`.
+  - **Rule B (Past Slot / Grace Period)**: If the scheduled slot end time has already elapsed (e.g. late delivery runs or off-hours intake), `expires_at = NOW() + 2 hours` as the approved grace period.
+  - **Rule C (Slotless Booking / Self-Pickup)**: If the booking has no delivery slot (`slot_id IS NULL`), `expires_at = NOW() + 24 hours`.
+  - **Rule D (Explicit Expiry)**: If an authorized operation explicitly supplies a requested expiry, that timestamp is honored directly.
+- **Reason**: Prevents Handover OTPs from being generated pre-expired when delivery runs are delayed past the scheduled slot window or during evening intake, while maintaining strict bounded expiration and 3-attempt lockout security.
+- **Consequences**: Runners can complete doorstep delivery during evening delays without premature HTTP 410 rejection. Terminal bookings (`CANCELLED`, `COMPLETED`, `FAILED`) reject OTP generation.
+- **Date**: 2026-11-14
+- **Status**: ACCEPTED

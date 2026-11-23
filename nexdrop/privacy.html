@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEXDROP — Privacy Policy</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/landing.css">
+</head>
+<body>
+  <header class="nd-nav-bar">
+    <a href="index.html" class="nd-nav-logo">
+      <span class="nd-brand-dot"></span>
+      NexDrop
+    </a>
+    <div class="nd-nav-actions">
+      <a href="index.html" class="nd-btn nd-btn-outline nd-btn-sm">← Back to home</a>
+      <a href="login.html" class="nd-btn nd-btn-primary nd-btn-sm">Sign in <span class="nd-arrow">↗</span></a>
+    </div>
+  </header>
+
+  <main style="max-width: 860px; margin: 64px auto; padding: 0 24px;">
+    <span class="nd-section-tag">PRIVACY ARCHITECTURE</span>
+    <h1 class="nd-section-headline" style="margin-top: 8px;">Privacy by Design</h1>
+    <div class="nd-card" style="margin-top: 24px; line-height: 1.7; color: var(--nd-color-deep-olive);">
+      <p>NEXDROP treats resident privacy as an engineering invariant, not a policy checkbox.</p>
+      <h3 style="color: var(--nd-color-charcoal); margin: 20px 0 8px;">1. AES-256-GCM Encryption</h3>
+      <p>All delegated shopping delivery OTPs are encrypted at rest using military-grade AES-256-GCM with authenticated tags and ephemeral IVs. Plaintext OTPs never touch disk or telemetry logs.</p>
+      <h3 style="color: var(--nd-color-charcoal); margin: 20px 0 8px;">2. Role-Based Data Minimization</h3>
+      <p>Delivery runners only see the apartment number and recipient name needed to make the physical delivery, without access to private phone numbers or shopping credentials.</p>
+    </div>
+  </main>
+
+  <footer class="nd-footer" style="margin-top: 120px;">
+    <div class="nd-footer-brand">NexDrop</div>
+    <div class="nd-footer-copy">Smart communities. Seamless deliveries. Privacy by design · © 2026 NEXDROP</div>
+  </footer>
+</body>
+</html>

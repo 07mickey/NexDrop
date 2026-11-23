@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEXDROP — Runner Active Queue</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/app-shell.css">
+  <link rel="stylesheet" href="../css/components.css">
+</head>
+<body class="nd-app-layout">
+
+  <header class="nd-topbar">
+    <div class="nd-topbar-left">
+      <a href="../index.html" class="nd-brand-link">
+        <span class="nd-brand-dot"></span>
+        NexDrop
+      </a>
+      <div class="nd-topbar-divider"></div>
+      <div class="nd-community-badge">
+        <span class="nd-community-name">The Grove Residences</span>
+        <span class="nd-community-subtext">The Living Lobby / Prototype community</span>
+      </div>
+    </div>
+    <div class="nd-topbar-right">
+      <span class="nd-date-display">SUN, 22 NOV 2026</span>
+      <span class="nd-role-pill-badge">R-03</span>
+    </div>
+  </header>
+
+  <aside class="nd-sidebar">
+    <div class="nd-sidebar-header">
+      <div class="nd-sidebar-property">THE GROVE</div>
+      <div class="nd-sidebar-property-sub">Residences ⌄</div>
+    </div>
+
+    <div class="nd-nav-group-label">WORKSPACE</div>
+    <nav class="nd-sidebar-nav">
+      <a href="dashboard.html" class="nd-nav-item">
+        <span>Overview</span>
+      </a>
+      <a href="assignments.html" class="nd-nav-item active">
+        <span>Deliveries</span>
+      </a>
+      <a href="history.html" class="nd-nav-item">
+        <span>Activity</span>
+      </a>
+    </nav>
+
+    <div class="nd-sidebar-footer">
+      <a href="dashboard.html" class="nd-switch-role-btn">
+        <span>← Back to command</span>
+      </a>
+    </div>
+  </aside>
+
+  <main class="nd-main-wrapper">
+    <div class="nd-workspace-header">
+      <div class="nd-workspace-category">03 / RUNNER DISPATCH</div>
+      <h1 class="nd-workspace-title">Active Queue.</h1>
+      <p class="nd-workspace-subtitle">Doorstep delivery stops assigned to Ramesh Kumar (R-03).</p>
+    </div>
+
+    <div class="nd-table-card">
+      <div class="nd-table-responsive">
+        <table class="nd-table">
+          <thead>
+            <tr>
+              <th>STOP</th>
+              <th>PARCEL ID</th>
+              <th>DESTINATION</th>
+              <th>RECIPIENT</th>
+              <th>STATUS</th>
+              <th>ACTION</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="nd-badge nd-badge-info" style="font-size: 0.9rem;">Floor 05</span></td>
+              <td class="nd-mono" style="font-weight: 700;">NX-24077</td>
+              <td>Flat A-502 · Tower A</td>
+              <td>Dev Mehta</td>
+              <td><span class="nd-badge nd-badge-success">Collected</span></td>
+              <td><a href="complete-delivery.html?id=237" class="nd-btn nd-btn-primary nd-btn-sm">Deliver with OTP ↗</a></td>
+            </tr>
+            <tr>
+              <td><span class="nd-badge nd-badge-neutral" style="font-size: 0.9rem;">Floor 07</span></td>
+              <td class="nd-mono" style="font-weight: 700;">NX-24079</td>
+              <td>Flat A-706 · Tower A</td>
+              <td>Kabir Rao</td>
+              <td><span class="nd-badge nd-badge-warning">Ready to Collect</span></td>
+              <td><a href="complete-delivery.html?id=239" class="nd-btn nd-btn-outline nd-btn-sm">View details ↗</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script type="module">
+    import { enforceRoleAccess } from '../js/core/auth.js';
+    enforceRoleAccess(['RUNNER', 'ADMIN']);
+  </script>
+</body>
+</html>

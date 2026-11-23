@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEXDROP — Facility Administrator Overview</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/app-shell.css">
+  <link rel="stylesheet" href="../css/components.css">
+</head>
+<body class="nd-app-layout">
+
+  <!-- Top Bar (PDF Page 6 Header) -->
+  <header class="nd-topbar">
+    <div class="nd-topbar-left">
+      <a href="../index.html" class="nd-brand-link">
+        <span class="nd-brand-dot"></span>
+        NexDrop
+      </a>
+      <div class="nd-topbar-divider"></div>
+      <div class="nd-community-badge">
+        <span class="nd-community-name">The Grove Residences</span>
+        <span class="nd-community-subtext">The Living Lobby / Prototype community</span>
+      </div>
+    </div>
+    <div class="nd-topbar-right">
+      <span class="nd-date-display">SUN, 22 NOV 2026</span>
+      <span class="nd-role-pill-badge">AD</span>
+    </div>
+  </header>
+
+  <!-- Sidebar (PDF Page 6 Nav) -->
+  <aside class="nd-sidebar">
+    <div class="nd-sidebar-header">
+      <div class="nd-sidebar-property">THE GROVE</div>
+      <div class="nd-sidebar-property-sub">Residences ⌄</div>
+    </div>
+
+    <div class="nd-nav-group-label">WORKSPACE</div>
+    <nav class="nd-sidebar-nav">
+      <a href="dashboard.html" class="nd-nav-item active">
+        <span>Overview</span>
+      </a>
+      <a href="parcels.html" class="nd-nav-item">
+        <span>Parcels</span>
+      </a>
+      <a href="delivery-personnel.html" class="nd-nav-item">
+        <span>Runners</span>
+      </a>
+      <a href="reception-staff.html" class="nd-nav-item">
+        <span>Reception Staff</span>
+      </a>
+      <a href="reports.html" class="nd-nav-item">
+        <span>Reports</span>
+      </a>
+      <a href="complaints.html" class="nd-nav-item">
+        <span>Feedback</span>
+      </a>
+    </nav>
+
+    <div class="nd-sidebar-footer">
+      <a href="../login.html" class="nd-switch-role-btn">
+        <span>Switch role</span>
+        <span class="nd-arrow">↗</span>
+      </a>
+
+      <div class="nd-user-card">
+        <div class="nd-user-avatar">PM</div>
+        <div class="nd-user-info">
+          <span class="nd-user-name">Priya Nair</span>
+          <span class="nd-user-role-label">Society Administrator</span>
+        </div>
+        <button class="nd-logout-btn" id="logoutBtn" title="Sign out">✕</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Canvas (PDF Page 6 Admin Overview) -->
+  <main class="nd-main-wrapper">
+    <div class="nd-workspace-header">
+      <div class="nd-workspace-category">04 / ADMINISTRATOR</div>
+      <h1 class="nd-workspace-title">Facility Overview.</h1>
+      <p class="nd-workspace-subtitle">THE GROVE RESIDENCES / BENGALURU</p>
+    </div>
+
+    <!-- 4 Operational Metrics Cards (PDF Page 6) -->
+    <div class="nd-metrics-row">
+      <div class="nd-metric-card">
+        <span class="nd-metric-number" id="adminTotalParcels">05</span>
+        <span class="nd-metric-label">Total Parcels Today</span>
+        <span class="nd-metric-sub">SOCIETY INTAKE VOLUME</span>
+      </div>
+      <div class="nd-metric-card">
+        <span class="nd-metric-number" id="adminSecureStorage">04</span>
+        <span class="nd-metric-label">In Secure Storage</span>
+        <span class="nd-metric-sub">VAULT OCCUPANCY</span>
+      </div>
+      <div class="nd-metric-card">
+        <span class="nd-metric-number" id="adminOutForDelivery">01</span>
+        <span class="nd-metric-label">Out for Delivery</span>
+        <span class="nd-metric-sub">ACTIVE RUNNERS</span>
+      </div>
+      <div class="nd-metric-card">
+        <span class="nd-metric-number" id="adminHandedOver">03</span>
+        <span class="nd-metric-label">Handed Over Safely</span>
+        <span class="nd-metric-sub">OTP VERIFIED</span>
+      </div>
+    </div>
+
+    <div class="nd-workspace-grid">
+      <!-- Left Column: Live Society Activity & Telemetry -->
+      <div class="nd-workspace-primary">
+        <div class="nd-table-card">
+          <div class="nd-card-header">
+            <h3 class="nd-card-title">Live Society Activity</h3>
+            <span class="nd-badge nd-badge-success">● Telemetry Online</span>
+          </div>
+
+          <div class="nd-loop-feed" id="adminLiveActivity">
+            <div class="nd-loop-item active">
+              <span class="nd-loop-time">Today, 12:09 PM</span>
+              <p class="nd-loop-text"><strong>Handover verified:</strong> NX-24081 delivered to Vikram Sen / Ananya Shah at A-402 with OTP.</p>
+            </div>
+            <div class="nd-loop-item active">
+              <span class="nd-loop-time">Today, 12:04 PM</span>
+              <p class="nd-loop-text"><strong>Runner dispatch:</strong> Ramesh Kumar (R-03) dispatched for Flat A-402 delivery.</p>
+            </div>
+            <div class="nd-loop-item active">
+              <span class="nd-loop-time">Today, 11:44 AM</span>
+              <p class="nd-loop-text"><strong>Vault storage allocated:</strong> Shelf A-12 assigned for Amazon parcel NX-24081.</p>
+            </div>
+            <div class="nd-loop-item active">
+              <span class="nd-loop-time">Today, 11:42 AM</span>
+              <p class="nd-loop-text"><strong>Gate intake verified:</strong> Amazon logistics courier OTP verified by reception.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Ground Floor Wayfinding Schematic (PDF Page 6, 49) -->
+      <div class="nd-workspace-secondary">
+        <div class="nd-card">
+          <div class="nd-section-tag">GROUND FLOOR SCHEMATIC</div>
+          <h3 style="font-family: var(--nd-font-display); font-size: 1.15rem; margin-top: 4px; margin-bottom: 12px;">
+            The Living Lobby
+          </h3>
+          <p style="font-size: 0.82rem; color: var(--nd-color-deep-olive); margin-bottom: 16px;">
+            Reception desk, secure vault storage, and transit into Tower A.
+          </p>
+
+          <!-- Architectural SVG Schematic (PDF Page 49) -->
+          <div style="background: var(--nd-color-cream); border: 1.5px solid var(--nd-color-soft-sand); border-radius: var(--nd-radius-md); padding: 20px; text-align: center;">
+            <svg viewBox="0 0 300 180" width="100%" height="160" style="display: block; margin: 0 auto;">
+              <!-- Border of lobby -->
+              <rect x="10" y="10" width="280" height="160" rx="8" fill="#F5F0E5" stroke="#0B2418" stroke-width="2" />
+              <!-- Reception Desk Area -->
+              <rect x="25" y="25" width="100" height="60" rx="4" fill="#0B2418" opacity="0.18" stroke="#0B2418" stroke-width="1.5" />
+              <text x="75" y="60" font-family="Space Grotesk" font-size="10" font-weight="700" fill="#302F27" text-anchor="middle">RECEPTION</text>
+
+              <!-- Vault Secure Storage Area -->
+              <rect x="140" y="25" width="135" height="60" rx="4" fill="#0B2418" opacity="0.15" stroke="#0B2418" stroke-width="1.5" />
+              <text x="207" y="60" font-family="Space Grotesk" font-size="10" font-weight="700" fill="#302F27" text-anchor="middle">SECURE STORAGE</text>
+
+              <!-- Courier Arrival Entrance -->
+              <rect x="25" y="110" width="100" height="45" rx="4" fill="#164E35" opacity="0.25" stroke="#164E35" stroke-width="1" />
+              <text x="75" y="137" font-family="Space Grotesk" font-size="9" font-weight="600" fill="#302F27" text-anchor="middle">COURIER ARRIVAL</text>
+
+              <!-- Lift Core -->
+              <rect x="160" y="110" width="115" height="45" rx="4" fill="#0B2418" opacity="0.2" stroke="#0B2418" stroke-width="1.5" />
+              <text x="217" y="137" font-family="Space Grotesk" font-size="10" font-weight="700" fill="#302F27" text-anchor="middle">LIFT CORE TOWER A</text>
+            </svg>
+            <div style="font-family: var(--nd-font-mono); font-size: 0.72rem; color: var(--nd-color-deep-olive); margin-top: 10px; letter-spacing: 0.05em;">
+              ARRIVAL → RECEPTION → STORAGE → LIFT
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script type="module">
+    import { enforceRoleAccess } from '../js/core/auth.js';
+    import { NexDropAPI } from '../js/core/api.js';
+
+    enforceRoleAccess(['ADMIN']);
+
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      NexDropAPI.auth.logout();
+    });
+
+    async function loadAdminData() {
+      try {
+        const parcels = await NexDropAPI.parcels.getAll();
+        if (parcels) {
+          document.getElementById('adminTotalParcels').innerText = String(parcels.length).padStart(2, '0');
+          const stored = parcels.filter(p => p.status === 'RECEIVED_AT_RECEPTION').length;
+          document.getElementById('adminSecureStorage').innerText = String(stored).padStart(2, '0');
+          const out = parcels.filter(p => p.status === 'OUT_FOR_DELIVERY' || p.status === 'BOOKED').length;
+          document.getElementById('adminOutForDelivery').innerText = String(out).padStart(2, '0');
+          const del = parcels.filter(p => p.status === 'DELIVERED_TO_DOORSTEP').length;
+          document.getElementById('adminHandedOver').innerText = String(del).padStart(2, '0');
+        }
+      } catch (err) {
+        console.warn('Backend admin fallback used:', err.message);
+      }
+    }
+
+    loadAdminData();
+  </script>
+  <script type="module" src="../js/core/demo-guide.js"></script>
+</body>
+</html>
