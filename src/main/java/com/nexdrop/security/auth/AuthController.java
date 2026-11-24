@@ -70,6 +70,41 @@ public class AuthController {
         return ResponseEntity.ok(authService.login(scopedRequest, resolveClientIp(httpRequest)));
     }
 
+    @PostMapping("/register")
+    @Operation(summary = "Resident Registration", description = "Allows residents to register an account in their society, always assigning RESIDENT role")
+    public ResponseEntity<UserProfileResponse> registerResident(
+            @Valid @RequestBody com.nexdrop.security.auth.dto.ResidentRegistrationRequest request,
+            jakarta.servlet.http.HttpServletRequest httpRequest) {
+        UserProfileResponse profile = authService.registerResident(request, resolveClientIp(httpRequest));
+        return ResponseEntity.status(org.springframework.http.HttpStatus.CREATED).body(profile);
+    }
+
+    @PostMapping("/bootstrap/admin")
+    @Operation(summary = "Initial Admin Bootstrap", description = "Secure one-time bootstrap to create the first society administrator account")
+    public ResponseEntity<UserProfileResponse> bootstrapAdmin(
+            @Valid @RequestBody com.nexdrop.security.auth.dto.AdminBootstrapRequest request,
+            @RequestHeader(value = "X-Bootstrap-Secret", required = false) String secretHeader,
+            jakarta.servlet.http.HttpServletRequest httpRequest) {
+        UserProfileResponse profile = authService.bootstrapAdmin(request, secretHeader, resolveClientIp(httpRequest));
+        return ResponseEntity.status(org.springframework.http.HttpStatus.CREATED).body(profile);
+    }
+
+    @GetMapping("/invitation-details")
+    @Operation(summary = "Get Staff Invitation Details", description = "Inspects single-use staff activation token for verification")
+    public ResponseEntity<com.nexdrop.security.auth.dto.InvitationDetailsResponse> getInvitationDetails(
+            @RequestParam("token") String token) {
+        return ResponseEntity.ok(authService.getInvitationDetails(token));
+    }
+
+    @PostMapping("/activate-account")
+    @Operation(summary = "Activate Staff Account", description = "Activates a staff member account and establishes their password using a single-use token")
+    public ResponseEntity<UserProfileResponse> activateAccount(
+            @Valid @RequestBody com.nexdrop.security.auth.dto.ActivateAccountRequest request,
+            jakarta.servlet.http.HttpServletRequest httpRequest) {
+        UserProfileResponse profile = authService.activateStaffAccount(request, resolveClientIp(httpRequest));
+        return ResponseEntity.ok(profile);
+    }
+
     private String resolveClientIp(jakarta.servlet.http.HttpServletRequest request) {
         if (request == null) {
             return "127.0.0.1";

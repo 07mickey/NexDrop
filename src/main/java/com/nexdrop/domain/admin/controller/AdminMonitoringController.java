@@ -86,17 +86,91 @@ public class AdminMonitoringController {
         return ResponseEntity.status(HttpStatus.CREATED).body(staff);
     }
 
-    @PatchMapping("/staff/{userId}/toggle-status")
-    @Operation(summary = "Toggle Staff Status", description = "Activates or deactivates a staff member's account access")
-    public ResponseEntity<StaffUserResponse> toggleStaffStatus(
-            @PathVariable("userId") Long userId,
+    @PostMapping("/staff/invite")
+    @Operation(summary = "Invite Staff Member", description = "Generates a single-use cryptographically secure invitation token and link for staff onboarding")
+    public ResponseEntity<com.nexdrop.domain.admin.dto.StaffInvitationResponse> inviteStaff(
+            @Valid @RequestBody com.nexdrop.domain.admin.dto.InviteStaffRequest request,
+            @RequestParam(value = "societyId", required = false) Long societyId,
+            jakarta.servlet.http.HttpServletRequest httpRequest) {
+        NexDropPrincipal principal = SecurityUtils.getCurrentPrincipal();
+        Long adminUserId = null;
+        if (principal != null) {
+            SecurityUtils.requireRoles(principal, UserRole.ADMIN);
+            societyId = principal.societyId();
+            adminUserId = principal.userId();
+        }
+        String clientIp = resolveClientIp(httpRequest);
+        com.nexdrop.domain.admin.dto.StaffInvitationResponse response = adminMonitoringService.inviteStaff(societyId, adminUserId, request, clientIp);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
+
+    @GetMapping("/staff/invitations")
+    @Operation(summary = "List Staff Invitations", description = "Lists all pending, activated, revoked, and expired staff invitations")
+    public ResponseEntity<List<com.nexdrop.domain.admin.dto.StaffInvitationResponse>> listInvitations(
             @RequestParam(value = "societyId", required = false) Long societyId) {
         NexDropPrincipal principal = SecurityUtils.getCurrentPrincipal();
         if (principal != null) {
             SecurityUtils.requireRoles(principal, UserRole.ADMIN);
             societyId = principal.societyId();
         }
-        StaffUserResponse staff = adminMonitoringService.toggleStaffStatus(societyId, userId);
+        return ResponseEntity.ok(adminMonitoringService.listInvitations(societyId));
+    }
+
+    @DeleteMapping("/staff/invitations/{id}")
+    @Operation(summary = "Revoke Staff Invitation", description = "Revokes an unused pending staff invitation")
+    public ResponseEntity<com.nexdrop.domain.admin.dto.StaffInvitationResponse> revokeInvitation(
+            @PathVariable("id") Long invitationId,
+            @RequestParam(value = "societyId", required = false) Long societyId,
+            jakarta.servlet.http.HttpServletRequest httpRequest) {
+        NexDropPrincipal principal = SecurityUtils.getCurrentPrincipal();
+        Long adminUserId = null;
+        if (principal != null) {
+            SecurityUtils.requireRoles(principal, UserRole.ADMIN);
+            societyId = principal.societyId();
+            adminUserId = principal.userId();
+        }
+        String clientIp = resolveClientIp(httpRequest);
+        return ResponseEntity.ok(adminMonitoringService.revokeInvitation(societyId, adminUserId, invitationId, clientIp));
+    }
+
+    @GetMapping("/staff/activity")
+    @Operation(summary = "Get Staff Account Activity Log", description = "Retrieves recent audit log entries for staff accounts")
+    public ResponseEntity<List<com.nexdrop.domain.admin.dto.AccountAuditLogResponse>> listStaffActivity(
+            @RequestParam(value = "societyId", required = false) Long societyId) {
+        NexDropPrincipal principal = SecurityUtils.getCurrentPrincipal();
+        if (principal != null) {
+            SecurityUtils.requireRoles(principal, UserRole.ADMIN);
+            societyId = principal.societyId();
+        }
+        return ResponseEntity.ok(adminMonitoringService.listStaffActivity(societyId));
+    }
+
+    @PatchMapping("/staff/{userId}/toggle-status")
+    @Operation(summary = "Toggle Staff Status", description = "Activates or deactivates a staff member's account access")
+    public ResponseEntity<StaffUserResponse> toggleStaffStatus(
+            @PathVariable("userId") Long userId,
+            @RequestParam(value = "societyId", required = false) Long societyId,
+            jakarta.servlet.http.HttpServletRequest httpRequest) {
+        NexDropPrincipal principal = SecurityUtils.getCurrentPrincipal();
+        Long adminUserId = null;
+        if (principal != null) {
+            SecurityUtils.requireRoles(principal, UserRole.ADMIN);
+            societyId = principal.societyId();
+            adminUserId = principal.userId();
+        }
+        String clientIp = resolveClientIp(httpRequest);
+        StaffUserResponse staff = adminMonitoringService.toggleStaffStatus(societyId, adminUserId, userId, clientIp);
         return ResponseEntity.ok(staff);
+    }
+
+    private String resolveClientIp(jakarta.servlet.http.HttpServletRequest request) {
+        if (request == null) {
+            return "127.0.0.1";
+        }
+        String xForwardedFor = request.getHeader("X-Forwarded-For");
+        if (xForwardedFor != null && !xForwardedFor.isBlank()) {
+            return xForwardedFor.split(",")[0].trim();
+        }
+        return request.getRemoteAddr() != null ? request.getRemoteAddr() : "127.0.0.1";
     }
 }

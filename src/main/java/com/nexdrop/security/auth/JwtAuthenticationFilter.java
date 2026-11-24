@@ -27,9 +27,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private static final String BEARER_PREFIX = "Bearer ";
 
     private final JwtTokenService jwtTokenService;
+    private final com.nexdrop.domain.user.repository.UserRepository userRepository;
 
-    public JwtAuthenticationFilter(JwtTokenService jwtTokenService) {
+    public JwtAuthenticationFilter(
+            JwtTokenService jwtTokenService,
+            com.nexdrop.domain.user.repository.UserRepository userRepository) {
         this.jwtTokenService = jwtTokenService;
+        this.userRepository = userRepository;
     }
 
     @Override
@@ -45,13 +49,22 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             try {
                 NexDropPrincipal principal = jwtTokenService.validateAndParseToken(token);
 
-                UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
-                        principal,
-                        null,
-                        List.of(new SimpleGrantedAuthority("ROLE_" + principal.role().name()))
-                );
-                authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-                SecurityContextHolder.getContext().setAuthentication(authentication);
+                // Invalidate tokens for deactivated accounts immediately
+                boolean isUserActive = userRepository.findById(principal.userId())
+                        .map(com.nexdrop.domain.user.model.User::isActive)
+                        .orElse(false);
+
+                if (isUserActive) {
+                    UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
+                            principal,
+                            null,
+                            List.of(new SimpleGrantedAuthority("ROLE_" + principal.role().name()))
+                    );
+                    authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                    SecurityContextHolder.getContext().setAuthentication(authentication);
+                } else {
+                    log.debug("JWT rejected: user {} is deactivated or does not exist", principal.userId());
+                }
 
             } catch (Exception ex) {
                 log.debug("JWT authentication failed on path {}: {}", request.getRequestURI(), ex.getMessage());

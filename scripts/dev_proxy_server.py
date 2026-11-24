@@ -31,6 +31,9 @@ class DevProxyHandler(http.server.SimpleHTTPRequestHandler):
         path_map = {
             "/": "/nexdrop/index.html",
             "/login": "/nexdrop/login.html",
+            "/register": "/nexdrop/signup.html",
+            "/signup": "/nexdrop/signup.html",
+            "/activate-account": "/nexdrop/activate-account.html",
             "/resident/login": "/nexdrop/login.html",
             "/reception/login": "/nexdrop/reception/login.html",
             "/runner/login": "/nexdrop/delivery/login.html",
@@ -41,6 +44,8 @@ class DevProxyHandler(http.server.SimpleHTTPRequestHandler):
             "/runner/dashboard": "/nexdrop/delivery/dashboard.html",
             "/delivery/dashboard": "/nexdrop/delivery/dashboard.html",
             "/admin/dashboard": "/nexdrop/admin/dashboard.html",
+            "/admin/staff": "/nexdrop/admin/staff-management.html",
+            "/admin/staff-management": "/nexdrop/admin/staff-management.html",
         }
         if clean_path in path_map:
             self.path = path_map[clean_path] + query

@@ -21,6 +21,8 @@ public interface ApartmentUnitRepository extends JpaRepository<ApartmentUnit, Lo
 
     Optional<ApartmentUnit> findByBuildingIdAndUnitNumber(Long buildingId, String unitNumber);
 
+    Optional<ApartmentUnit> findBySocietyIdAndUnitNumber(Long societyId, String unitNumber);
+
     Optional<ApartmentUnit> findByIdAndSocietyId(Long id, Long societyId);
 }
 

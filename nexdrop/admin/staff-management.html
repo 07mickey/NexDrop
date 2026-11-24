@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEXDROP — Staff Governance & Invitations</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/app-shell.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <style>
+    .nd-modal-overlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+    .nd-modal-box {
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 32px;
+      width: 100%;
+      max-width: 520px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.25);
+    }
+    .nd-table-wrap {
+      overflow-x: auto;
+      border: 1px solid rgba(0,0,0,0.08);
+      border-radius: 8px;
+      background: #fff;
+    }
+    .nd-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.88rem;
+    }
+    .nd-table th {
+      background: var(--nd-color-cream);
+      padding: 12px 16px;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--nd-color-deep-olive);
+      border-bottom: 1px solid rgba(0,0,0,0.08);
+    }
+    .nd-table td {
+      padding: 14px 16px;
+      border-bottom: 1px solid rgba(0,0,0,0.05);
+      vertical-align: middle;
+    }
+    .nd-table tr:last-child td {
+      border-bottom: none;
+    }
+    .nd-tab-btn {
+      padding: 8px 18px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      cursor: pointer;
+      background: transparent;
+      color: var(--nd-color-deep-olive);
+    }
+    .nd-tab-btn.active {
+      background: var(--nd-color-deep-olive);
+      color: #fff;
+    }
+  </style>
+</head>
+<body class="nd-app-layout">
+
+  <!-- Top Navigation Bar -->
+  <header class="nd-topbar">
+    <div class="nd-topbar-left">
+      <a href="../index.html" class="nd-brand-link">
+        <span class="nd-brand-dot"></span>
+        NexDrop
+      </a>
+      <div class="nd-topbar-divider"></div>
+      <div class="nd-community-badge">
+        <span class="nd-community-name">The Grove Residences</span>
+        <span class="nd-community-subtext">Administration & Governance</span>
+      </div>
+    </div>
+    <div class="nd-topbar-right">
+      <span class="nd-role-pill-badge">ADMIN</span>
+    </div>
+  </header>
+
+  <!-- Sidebar -->
+  <aside class="nd-sidebar">
+    <div class="nd-sidebar-header">
+      <div class="nd-sidebar-property">THE GROVE</div>
+      <div class="nd-sidebar-property-sub">Administration ⌄</div>
+    </div>
+
+    <div class="nd-nav-group-label">WORKSPACE</div>
+    <nav class="nd-sidebar-nav">
+      <a href="dashboard.html" class="nd-nav-item">
+        <span>Overview</span>
+      </a>
+      <a href="parcels.html" class="nd-nav-item">
+        <span>Parcels</span>
+      </a>
+      <a href="staff-management.html" class="nd-nav-item active">
+        <span>Staff Management</span>
+      </a>
+      <a href="delivery-personnel.html" class="nd-nav-item">
+        <span>Runners</span>
+      </a>
+      <a href="reception-staff.html" class="nd-nav-item">
+        <span>Reception Staff</span>
+      </a>
+    </nav>
+
+    <div class="nd-sidebar-footer">
+      <a href="../login.html" class="nd-switch-role-btn" id="logoutBtn">
+        <span>Log out</span>
+      </a>
+    </div>
+  </aside>
+
+  <!-- Main Content Stage -->
+  <main class="nd-main-wrapper" style="max-width: 1100px;">
+    
+    <div class="nd-workspace-header" style="display: flex; align-items: flex-start; justify-content: space-between;">
+      <div>
+        <div class="nd-workspace-category">GOVERNANCE & ACCESS CONTROL</div>
+        <h1 class="nd-workspace-title">Staff Management & Invitations.</h1>
+        <p class="nd-workspace-subtitle">Provision receptionists and runners with secure single-use activation invitations.</p>
+      </div>
+      <div>
+        <button id="openInviteModalBtn" class="nd-card-primary-btn" style="padding: 10px 20px; font-size: 0.9rem; cursor: pointer;">
+          + Invite Staff Member
+        </button>
+      </div>
+    </div>
+
+    <!-- Tab Bar -->
+    <div style="display: flex; gap: 8px; margin-bottom: 24px; border-bottom: 1px solid rgba(0,0,0,0.08); padding-bottom: 12px;">
+      <button class="nd-tab-btn active" id="tabStaffList">Active Staff Roster</button>
+      <button class="nd-tab-btn" id="tabInvitations">Pending Invitations</button>
+      <button class="nd-tab-btn" id="tabActivity">Audit Trail</button>
+    </div>
+
+    <!-- Notification / Alert Bar -->
+    <div id="statusAlert" style="display: none; padding: 12px 16px; border-radius: 6px; margin-bottom: 20px; font-size: 0.88rem;"></div>
+
+    <!-- Section 1: Staff Directory -->
+    <div id="sectionStaffList">
+      <div style="display: flex; gap: 12px; margin-bottom: 16px;">
+        <input type="text" id="staffSearchInput" placeholder="Search by name, phone, or email..." class="nd-card-input" style="flex: 1; padding: 10px 14px; font-size: 0.88rem;" />
+        <select id="staffRoleFilter" class="nd-card-input" style="width: 200px; padding: 10px 14px; font-size: 0.88rem;">
+          <option value="ALL">All Roles</option>
+          <option value="RECEPTION">Reception Staff</option>
+          <option value="RUNNER">Delivery Runner</option>
+          <option value="ADMIN">Administrator</option>
+        </select>
+      </div>
+
+      <div class="nd-table-wrap">
+        <table class="nd-table">
+          <thead>
+            <tr>
+              <th>Staff Member</th>
+              <th>Role</th>
+              <th>Contact</th>
+              <th>Status</th>
+              <th style="text-align: right;">Action</th>
+            </tr>
+          </thead>
+          <tbody id="staffTableBody">
+            <tr>
+              <td colspan="5" style="text-align: center; padding: 32px; color: var(--nd-color-muted);">Loading staff directory...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Section 2: Invitations -->
+    <div id="sectionInvitations" style="display: none;">
+      <div class="nd-table-wrap">
+        <table class="nd-table">
+          <thead>
+            <tr>
+              <th>Invitee</th>
+              <th>Role</th>
+              <th>Expires At</th>
+              <th>Status</th>
+              <th style="text-align: right;">Action</th>
+            </tr>
+          </thead>
+          <tbody id="invitationsTableBody">
+            <tr>
+              <td colspan="5" style="text-align: center; padding: 32px; color: var(--nd-color-muted);">Loading invitations...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Section 3: Audit Trail -->
+    <div id="sectionActivity" style="display: none;">
+      <div class="nd-table-wrap">
+        <table class="nd-table">
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>Action</th>
+              <th>Target Role</th>
+              <th>Details</th>
+              <th>IP Address</th>
+            </tr>
+          </thead>
+          <tbody id="activityTableBody">
+            <tr>
+              <td colspan="5" style="text-align: center; padding: 32px; color: var(--nd-color-muted);">Loading audit logs...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Modal 1: Create Staff Invitation -->
+  <div id="inviteModal" class="nd-modal-overlay" style="display: none;">
+    <div class="nd-modal-box">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <h3 style="margin: 0; font-size: 1.25rem; font-weight: 700;">Invite Staff Member</h3>
+        <button id="closeInviteModalBtn" style="background: none; border: none; font-size: 1.4rem; cursor: pointer; color: var(--nd-color-muted);">&times;</button>
+      </div>
+
+      <p style="font-size: 0.85rem; color: var(--nd-color-muted); margin-bottom: 20px;">
+        Generates a secure, single-use activation token. The invitee will set their own password upon activating.
+      </p>
+
+      <form id="inviteForm">
+        <div style="margin-bottom: 14px;">
+          <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 6px;">Staff Full Name</label>
+          <input type="text" id="inviteNameInput" class="nd-card-input" placeholder="e.g. Ramesh Kumar" required />
+        </div>
+
+        <div style="margin-bottom: 14px;">
+          <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 6px;">Work / Primary Email</label>
+          <input type="email" id="inviteEmailInput" class="nd-card-input" placeholder="e.g. ramesh@po.com" required />
+        </div>
+
+        <div style="margin-bottom: 14px;">
+          <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 6px;">Phone Number</label>
+          <input type="tel" id="invitePhoneInput" class="nd-card-input" placeholder="e.g. +919300000003" required />
+        </div>
+
+        <div style="margin-bottom: 20px;">
+          <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 6px;">Assigned Role</label>
+          <select id="inviteRoleSelect" class="nd-card-input" required>
+            <option value="RECEPTION">Receptionist (Front Desk Intake & OTP)</option>
+            <option value="RUNNER">Delivery Runner (Doorstep Handover)</option>
+          </select>
+        </div>
+
+        <div id="inviteErrorBanner" style="display: none; padding: 10px; background: rgba(220, 38, 38, 0.1); border-radius: 6px; color: #dc2626; font-size: 0.82rem; margin-bottom: 16px;"></div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 10px;">
+          <button type="button" id="cancelInviteBtn" class="nd-card-input" style="width: auto; cursor: pointer; padding: 10px 18px;">Cancel</button>
+          <button type="submit" id="submitInviteBtn" class="nd-card-primary-btn" style="width: auto; cursor: pointer; padding: 10px 22px;">Create Invitation</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 2: One-Time Activation Link Display -->
+  <div id="oneTimeLinkModal" class="nd-modal-overlay" style="display: none;">
+    <div class="nd-modal-box">
+      <div style="text-align: center; margin-bottom: 16px;">
+        <div style="display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 48px; border-radius: 50%; background: rgba(16, 185, 129, 0.1); color: #059669; margin-bottom: 12px;">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <h3 style="margin: 0; font-size: 1.25rem; font-weight: 700;">Invitation Generated</h3>
+        <p style="font-size: 0.85rem; color: var(--nd-color-muted); margin-top: 6px;">
+          Share this single-use activation link with the staff member.
+        </p>
+      </div>
+
+      <div style="background: var(--nd-color-cream); border: 1px solid rgba(0,0,0,0.08); border-radius: 8px; padding: 16px; margin-bottom: 20px;">
+        <div style="font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--nd-color-deep-olive); font-weight: 700; margin-bottom: 6px;">
+          One-Time Activation URL
+        </div>
+        <input type="text" id="oneTimeUrlInput" readonly style="width: 100%; box-sizing: border-box; padding: 8px; font-family: 'IBM Plex Mono', monospace; font-size: 0.8rem; background: #fff; border: 1px solid rgba(0,0,0,0.15); border-radius: 4px;" />
+        <div style="margin-top: 10px; font-size: 0.75rem; color: #b45309; line-height: 1.4;">
+          ⚠ <strong>Security Warning:</strong> This activation link is displayed only once. Plaintext tokens are never stored in the database. Valid for 48 hours.
+        </div>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 10px;">
+        <button type="button" id="copyUrlBtn" class="nd-card-primary-btn" style="cursor: pointer; padding: 10px 18px;">
+          Copy Link
+        </button>
+        <button type="button" id="closeOneTimeModalBtn" class="nd-card-input" style="width: auto; cursor: pointer; padding: 10px 18px;">
+          Done
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { enforceRoleAccess } from '../js/core/auth.js';
+    import { NexDropAPI } from '../js/core/api.js';
+
+    enforceRoleAccess(['ADMIN']);
+
+    let allStaff = [];
+    let allInvitations = [];
+
+    // DOM Elements
+    const tabStaffList = document.getElementById('tabStaffList');
+    const tabInvitations = document.getElementById('tabInvitations');
+    const tabActivity = document.getElementById('tabActivity');
+    const sectionStaffList = document.getElementById('sectionStaffList');
+    const sectionInvitations = document.getElementById('sectionInvitations');
+    const sectionActivity = document.getElementById('sectionActivity');
+    const staffTableBody = document.getElementById('staffTableBody');
+    const invitationsTableBody = document.getElementById('invitationsTableBody');
+    const activityTableBody = document.getElementById('activityTableBody');
+    const staffSearchInput = document.getElementById('staffSearchInput');
+    const staffRoleFilter = document.getElementById('staffRoleFilter');
+    const statusAlert = document.getElementById('statusAlert');
+
+    // Modals
+    const openInviteModalBtn = document.getElementById('openInviteModalBtn');
+    const closeInviteModalBtn = document.getElementById('closeInviteModalBtn');
+    const cancelInviteBtn = document.getElementById('cancelInviteBtn');
+    const inviteModal = document.getElementById('inviteModal');
+    const inviteForm = document.getElementById('inviteForm');
+    const inviteErrorBanner = document.getElementById('inviteErrorBanner');
+    const submitInviteBtn = document.getElementById('submitInviteBtn');
+
+    const oneTimeLinkModal = document.getElementById('oneTimeLinkModal');
+    const oneTimeUrlInput = document.getElementById('oneTimeUrlInput');
+    const copyUrlBtn = document.getElementById('copyUrlBtn');
+    const closeOneTimeModalBtn = document.getElementById('closeOneTimeModalBtn');
+
+    // Tab Navigation
+    tabStaffList.addEventListener('click', () => switchTab('staff'));
+    tabInvitations.addEventListener('click', () => switchTab('invitations'));
+    tabActivity.addEventListener('click', () => switchTab('activity'));
+
+    function switchTab(tab) {
+      tabStaffList.classList.toggle('active', tab === 'staff');
+      tabInvitations.classList.toggle('active', tab === 'invitations');
+      tabActivity.classList.toggle('active', tab === 'activity');
+
+      sectionStaffList.style.display = tab === 'staff' ? 'block' : 'none';
+      sectionInvitations.style.display = tab === 'invitations' ? 'block' : 'none';
+      sectionActivity.style.display = tab === 'activity' ? 'block' : 'none';
+
+      if (tab === 'staff') loadStaff();
+      else if (tab === 'invitations') loadInvitations();
+      else if (tab === 'activity') loadActivity();
+    }
+
+    function showAlert(msg, isError = false) {
+      statusAlert.textContent = msg;
+      statusAlert.style.background = isError ? 'rgba(220, 38, 38, 0.1)' : 'rgba(16, 185, 129, 0.1)';
+      statusAlert.style.color = isError ? '#dc2626' : '#065f46';
+      statusAlert.style.border = isError ? '1px solid rgba(220, 38, 38, 0.3)' : '1px solid rgba(16, 185, 129, 0.3)';
+      statusAlert.style.display = 'block';
+      setTimeout(() => { statusAlert.style.display = 'none'; }, 5000);
+    }
+
+    // Load Staff List
+    async function loadStaff() {
+      try {
+        allStaff = await NexDropAPI.admin.listStaff() || [];
+        renderStaffTable();
+      } catch (err) {
+        staffTableBody.innerHTML = `<tr><td colspan="5" style="color: red; text-align: center; padding: 20px;">Failed to load staff roster: ${err.message}</td></tr>`;
+      }
+    }
+
+    function renderStaffTable() {
+      const search = (staffSearchInput.value || '').toLowerCase().trim();
+      const roleFilter = staffRoleFilter.value;
+
+      const filtered = allStaff.filter(s => {
+        const matchesRole = roleFilter === 'ALL' || s.role === roleFilter;
+        const matchesSearch = !search ||
+          (s.fullName && s.fullName.toLowerCase().includes(search)) ||
+          (s.phoneNumber && s.phoneNumber.toLowerCase().includes(search)) ||
+          (s.email && s.email.toLowerCase().includes(search));
+        return matchesRole && matchesSearch;
+      });
+
+      if (filtered.length === 0) {
+        staffTableBody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 32px; color: var(--nd-color-muted);">No staff members found matching criteria.</td></tr>';
+        return;
+      }
+
+      staffTableBody.innerHTML = filtered.map(s => {
+        const roleBadge = s.role === 'ADMIN' ? 'background: #3b82f6; color: #fff;'
+                        : s.role === 'RECEPTION' ? 'background: #10b981; color: #fff;'
+                        : 'background: #f59e0b; color: #fff;';
+        return `
+          <tr>
+            <td>
+              <strong>${s.fullName}</strong>
+              <div style="font-size: 0.78rem; color: var(--nd-color-muted);">User ID #${s.id}</div>
+            </td>
+            <td>
+              <span class="nd-badge" style="${roleBadge} font-size: 0.75rem; padding: 4px 8px;">${s.role}</span>
+            </td>
+            <td>
+              <div>${s.phoneNumber}</div>
+              <div style="font-size: 0.78rem; color: var(--nd-color-muted);">${s.email || '—'}</div>
+            </td>
+            <td>
+              <span class="nd-badge ${s.isActive ? 'nd-badge-success' : 'nd-badge-neutral'}">
+                ● ${s.isActive ? 'Active' : 'Deactivated'}
+              </span>
+            </td>
+            <td style="text-align: right;">
+              ${s.role !== 'ADMIN' ? `
+                <button class="toggle-status-btn" data-id="${s.id}" style="padding: 6px 12px; font-size: 0.78rem; cursor: pointer; border-radius: 4px; border: 1px solid rgba(0,0,0,0.15); background: #fff;">
+                  ${s.isActive ? 'Deactivate' : 'Activate'}
+                </button>
+              ` : '<span style="color: var(--nd-color-muted); font-size: 0.75rem;">Root Admin</span>'}
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.toggle-status-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const userId = btn.getAttribute('data-id');
+          btn.disabled = true;
+          try {
+            await NexDropAPI.admin.toggleStaffStatus(userId);
+            showAlert('Staff account status updated successfully.');
+            await loadStaff();
+          } catch (err) {
+            showAlert('Failed to update status: ' + err.message, true);
+            btn.disabled = false;
+          }
+        });
+      });
+    }
+
+    staffSearchInput.addEventListener('input', renderStaffTable);
+    staffRoleFilter.addEventListener('change', renderStaffTable);
+
+    // Load Invitations
+    async function loadInvitations() {
+      try {
+        allInvitations = await NexDropAPI.admin.listInvitations() || [];
+        renderInvitationsTable();
+      } catch (err) {
+        invitationsTableBody.innerHTML = `<tr><td colspan="5" style="color: red; text-align: center; padding: 20px;">Failed to load invitations: ${err.message}</td></tr>`;
+      }
+    }
+
+    function renderInvitationsTable() {
+      if (allInvitations.length === 0) {
+        invitationsTableBody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 32px; color: var(--nd-color-muted);">No staff invitations on record.</td></tr>';
+        return;
+      }
+
+      invitationsTableBody.innerHTML = allInvitations.map(inv => {
+        const isPending = inv.status === 'PENDING';
+        const statusClass = inv.status === 'ACTIVATED' ? 'nd-badge-success'
+                          : inv.status === 'PENDING' ? 'nd-badge-warning'
+                          : 'nd-badge-neutral';
+        return `
+          <tr>
+            <td>
+              <strong>${inv.fullName}</strong>
+              <div style="font-size: 0.78rem; color: var(--nd-color-muted);">${inv.email} • ${inv.phoneNumber}</div>
+            </td>
+            <td><span class="nd-badge" style="background: var(--nd-color-cream); font-size: 0.75rem;">${inv.role}</span></td>
+            <td style="font-size: 0.82rem;">${new Date(inv.expiresAt).toLocaleString()}</td>
+            <td>
+              <span class="nd-badge ${statusClass}">
+                ● ${inv.status}
+              </span>
+            </td>
+            <td style="text-align: right;">
+              ${isPending ? `
+                <button class="revoke-invite-btn" data-id="${inv.id}" style="padding: 6px 12px; font-size: 0.78rem; cursor: pointer; border-radius: 4px; border: 1px solid #dc2626; color: #dc2626; background: #fff;">
+                  Revoke
+                </button>
+              ` : '<span style="color: var(--nd-color-muted); font-size: 0.75rem;">—</span>'}
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.revoke-invite-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const inviteId = btn.getAttribute('data-id');
+          if (!confirm('Are you sure you want to revoke this pending staff invitation?')) return;
+          btn.disabled = true;
+          try {
+            await NexDropAPI.admin.revokeInvitation(inviteId);
+            showAlert('Invitation revoked successfully.');
+            await loadInvitations();
+          } catch (err) {
+            showAlert('Failed to revoke invitation: ' + err.message, true);
+            btn.disabled = false;
+          }
+        });
+      });
+    }
+
+    // Load Audit Activity
+    async function loadActivity() {
+      try {
+        const logs = await NexDropAPI.admin.listStaffActivity() || [];
+        if (logs.length === 0) {
+          activityTableBody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 32px; color: var(--nd-color-muted);">No activity recorded yet.</td></tr>';
+          return;
+        }
+
+        activityTableBody.innerHTML = logs.map(l => `
+          <tr>
+            <td style="font-size: 0.8rem; white-space: nowrap;">${new Date(l.createdAt).toLocaleString()}</td>
+            <td><strong>${l.action}</strong></td>
+            <td><span class="nd-badge" style="background: var(--nd-color-cream); font-size: 0.75rem;">${l.role || '—'}</span></td>
+            <td style="font-size: 0.82rem;">${l.details || '—'}</td>
+            <td style="font-size: 0.8rem; font-family: monospace;">${l.ipAddress || '—'}</td>
+          </tr>
+        `).join('');
+      } catch (err) {
+        activityTableBody.innerHTML = `<tr><td colspan="5" style="color: red; text-align: center; padding: 20px;">Failed to load activity logs: ${err.message}</td></tr>`;
+      }
+    }
+
+    // Modal Interaction
+    openInviteModalBtn.addEventListener('click', () => {
+      inviteErrorBanner.style.display = 'none';
+      inviteForm.reset();
+      inviteModal.style.display = 'flex';
+    });
+    closeInviteModalBtn.addEventListener('click', () => { inviteModal.style.display = 'none'; });
+    cancelInviteBtn.addEventListener('click', () => { inviteModal.style.display = 'none'; });
+
+    inviteForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      inviteErrorBanner.style.display = 'none';
+      submitInviteBtn.disabled = true;
+      submitInviteBtn.innerText = 'Creating invitation...';
+
+      try {
+        const payload = {
+          fullName: document.getElementById('inviteNameInput').value.trim(),
+          email: document.getElementById('inviteEmailInput').value.trim(),
+          phoneNumber: document.getElementById('invitePhoneInput').value.trim(),
+          role: document.getElementById('inviteRoleSelect').value
+        };
+
+        const resp = await NexDropAPI.admin.inviteStaff(payload);
+        inviteModal.style.display = 'none';
+
+        // Display One-Time Link Modal
+        const fullLink = window.location.origin + resp.activationLink;
+        oneTimeUrlInput.value = fullLink;
+        oneTimeLinkModal.style.display = 'flex';
+
+        await loadStaff();
+      } catch (err) {
+        inviteErrorBanner.textContent = err.message || 'Failed to create staff invitation.';
+        inviteErrorBanner.style.display = 'block';
+      } finally {
+        submitInviteBtn.disabled = false;
+        submitInviteBtn.innerText = 'Create Invitation';
+      }
+    });
+
+    copyUrlBtn.addEventListener('click', () => {
+      oneTimeUrlInput.select();
+      navigator.clipboard.writeText(oneTimeUrlInput.value).then(() => {
+        copyUrlBtn.innerText = 'Copied!';
+        setTimeout(() => { copyUrlBtn.innerText = 'Copy Link'; }, 2000);
+      });
+    });
+
+    closeOneTimeModalBtn.addEventListener('click', () => {
+      oneTimeLinkModal.style.display = 'none';
+    });
+
+    // Initial load
+    loadStaff();
+  </script>
+</body>
+</html>

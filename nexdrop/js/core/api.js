@@ -174,6 +174,33 @@ export const NexDropAPI = {
       return this.loginRole('ADMIN', phoneNumber, password, societyId);
     },
 
+    async registerResident(payload) {
+      return await apiRequest('/auth/register', {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      });
+    },
+
+    async bootstrapAdmin(payload, secret = null) {
+      const headers = secret ? { 'X-Bootstrap-Secret': secret } : {};
+      return await apiRequest('/auth/bootstrap/admin', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(payload)
+      });
+    },
+
+    async getInvitationDetails(token) {
+      return await apiRequest(`/auth/invitation-details?token=${encodeURIComponent(token)}`);
+    },
+
+    async activateAccount(token, password) {
+      return await apiRequest('/auth/activate-account', {
+        method: 'POST',
+        body: JSON.stringify({ token, password })
+      });
+    },
+
     async getProfile() {
       const user = await apiRequest('/auth/me');
       if (user) {
@@ -515,6 +542,35 @@ export const NexDropAPI = {
         method: 'POST',
         body: JSON.stringify(payload)
       });
+    },
+
+    async inviteStaff(payload, societyId = null) {
+      let q = '/admin/staff/invite';
+      if (societyId) q += `?societyId=${societyId}`;
+      return await apiRequest(q, {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      });
+    },
+
+    async listInvitations(societyId = null) {
+      let q = '/admin/staff/invitations';
+      if (societyId) q += `?societyId=${societyId}`;
+      return await apiRequest(q);
+    },
+
+    async revokeInvitation(invitationId, societyId = null) {
+      let q = `/admin/staff/invitations/${invitationId}`;
+      if (societyId) q += `?societyId=${societyId}`;
+      return await apiRequest(q, {
+        method: 'DELETE'
+      });
+    },
+
+    async listStaffActivity(societyId = null) {
+      let q = '/admin/staff/activity';
+      if (societyId) q += `?societyId=${societyId}`;
+      return await apiRequest(q);
     },
 
     async toggleStaffStatus(userId) {

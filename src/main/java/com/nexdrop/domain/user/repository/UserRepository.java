@@ -25,6 +25,12 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     List<User> findBySocietyIdAndRole(Long societyId, UserRole role);
 
+    long countByRole(UserRole role);
+
+    long countBySocietyIdAndRole(Long societyId, UserRole role);
+
+    boolean existsBySocietyIdAndEmail(Long societyId, String email);
+
     @org.springframework.data.jpa.repository.Query("SELECT u FROM User u LEFT JOIN FETCH u.unit un LEFT JOIN FETCH un.building WHERE u.society.id = :societyId AND u.role = :role")
     List<User> findResidentsWithUnitAndBuilding(@org.springframework.data.repository.query.Param("societyId") Long societyId, @org.springframework.data.repository.query.Param("role") UserRole role);
 

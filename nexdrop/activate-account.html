@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEXDROP — Staff Account Activation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/auth.css">
+</head>
+<body>
+
+  <div class="nd-cinema-login-wrap">
+    
+    <header class="nd-cinema-header">
+      <div class="nd-cinema-nav-left">
+        <a href="index.html" class="nd-cinema-logo-link" title="NEXDROP Home">
+          <img src="assets/images/nexdrop-logo-icon-light.png" alt="NEXDROP Logo" class="nd-cinema-logo-img" width="32" height="34" />
+          <span class="nd-cinema-brand">NEXDROP</span>
+        </a>
+        <span class="nd-cinema-sep">/</span>
+        <span class="nd-cinema-tag">STAFF ONBOARDING</span>
+      </div>
+      
+      <div class="nd-cinema-nav-right">
+        <a href="index.html" class="nd-cinema-back-btn">&larr; Back to Home</a>
+      </div>
+    </header>
+
+    <main class="nd-cinema-stage">
+      
+      <div class="nd-cinema-typography" aria-hidden="true">
+        <div class="nd-cinema-giant-brand">NEXDROP</div>
+        <div class="nd-cinema-giant-sub">
+          <span>ACTIVATION</span>
+          <span class="nd-cinema-year">[PORTAL]</span>
+        </div>
+      </div>
+
+      <div class="nd-cinema-hero-visual">
+        <img src="assets/images/grove-tower-transparent.png" 
+             alt="The Grove Residences Luxury Architectural Tower" 
+             class="nd-cinema-building-img" 
+             width="576" 
+             height="1024" />
+      </div>
+
+      <div class="nd-cinema-editorial-left">
+        <div class="nd-cinema-meta-block">
+          <span class="meta-overline">STAFF ACCESS PROTOCOL &mdash;</span>
+          <h2 class="meta-tagline">Secure credential establishment.</h2>
+          <p class="meta-description">Single-use activation tokens ensure that team credentials are set directly and securely by authorized personnel.</p>
+        </div>
+      </div>
+
+      <aside class="nd-cinema-auth-panel">
+        <div class="nd-cinema-auth-card" style="max-width: 440px;">
+          
+          <div class="nd-card-brand-row">
+            <img src="assets/images/nexdrop-logo.png" alt="NEXDROP" class="nd-card-brand-img" width="130" height="48" />
+          </div>
+
+          <!-- Loading State -->
+          <div id="activationLoading" style="text-align: center; padding: 40px 0;">
+            <div style="font-size: 1.1rem; color: var(--nd-color-deep-olive); font-weight: 600;">Verifying invitation token...</div>
+            <div style="font-size: 0.85rem; color: var(--nd-color-muted); margin-top: 8px;">Please wait while we validate your activation link.</div>
+          </div>
+
+          <!-- Error State -->
+          <div id="activationError" style="display: none; padding: 20px 0;">
+            <div style="padding: 16px; background: rgba(220, 38, 38, 0.08); border: 1px solid rgba(220, 38, 38, 0.3); border-radius: 8px; color: #dc2626; font-size: 0.9rem; line-height: 1.5;" id="activationErrorMsg">
+              Invalid or expired invitation token.
+            </div>
+            <div style="margin-top: 24px; text-align: center;">
+              <a href="index.html" class="nd-card-primary-btn" style="text-decoration: none; display: inline-block;">Return to Home</a>
+            </div>
+          </div>
+
+          <!-- Active Form Container -->
+          <div id="activationFormContainer" style="display: none;">
+            <h2 class="nd-card-heading">Set your password</h2>
+            <p class="nd-card-subhead" id="invitationSubhead">Welcome to the team. Please establish your login credentials.</p>
+
+            <div id="invitationBadge" style="margin-bottom: 20px; padding: 12px 14px; background: var(--nd-color-cream); border-radius: 8px; font-size: 0.85rem; border: 1px solid rgba(0,0,0,0.06);">
+              <div><strong id="inviteeName"></strong></div>
+              <div style="color: var(--nd-color-deep-olive); font-size: 0.8rem; margin-top: 2px;" id="inviteeRoleInfo"></div>
+            </div>
+
+            <form id="activationForm">
+              <div class="nd-input-group">
+                <div class="nd-input-wrap has-toggle">
+                  <span class="nd-input-icon">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+                  </span>
+                  <input type="password" id="actPasswordInput" class="nd-card-input" placeholder="New Password (min 8 chars, letter & number)" required autocomplete="new-password" />
+                  <button type="button" class="nd-card-pwd-toggle" id="actPwdToggleBtn" aria-label="Toggle password visibility">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                  </button>
+                </div>
+              </div>
+
+              <div class="nd-input-group">
+                <div class="nd-input-wrap">
+                  <span class="nd-input-icon">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+                  </span>
+                  <input type="password" id="actConfirmPasswordInput" class="nd-card-input" placeholder="Confirm Password" required autocomplete="new-password" />
+                </div>
+              </div>
+
+              <div id="actErrorBanner" style="display: none; padding: 12px; background: rgba(220, 38, 38, 0.1); border: 1px solid rgba(220, 38, 38, 0.3); border-radius: 6px; color: #dc2626; font-size: 0.85rem; margin-bottom: 16px;"></div>
+              <div id="actSuccessBanner" style="display: none; padding: 12px; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 6px; color: #065f46; font-size: 0.85rem; margin-bottom: 16px;"></div>
+
+              <button type="submit" id="actSubmitBtn" class="nd-card-primary-btn">
+                Activate Account &rarr;
+              </button>
+            </form>
+          </div>
+
+        </div>
+      </aside>
+
+    </main>
+  </div>
+
+  <script type="module">
+    import { NexDropAPI } from './js/core/api.js';
+
+    const params = new URLSearchParams(window.location.search);
+    const token = params.get('token');
+
+    const loadingEl = document.getElementById('activationLoading');
+    const errorEl = document.getElementById('activationError');
+    const errorMsgEl = document.getElementById('activationErrorMsg');
+    const formContainer = document.getElementById('activationFormContainer');
+    const inviteeName = document.getElementById('inviteeName');
+    const inviteeRoleInfo = document.getElementById('inviteeRoleInfo');
+    const activationForm = document.getElementById('activationForm');
+    const actPasswordInput = document.getElementById('actPasswordInput');
+    const actConfirmPasswordInput = document.getElementById('actConfirmPasswordInput');
+    const actSubmitBtn = document.getElementById('actSubmitBtn');
+    const actErrorBanner = document.getElementById('actErrorBanner');
+    const actSuccessBanner = document.getElementById('actSuccessBanner');
+    const actPwdToggleBtn = document.getElementById('actPwdToggleBtn');
+
+    if (actPwdToggleBtn && actPasswordInput) {
+      actPwdToggleBtn.addEventListener('click', () => {
+        const isPwd = actPasswordInput.type === 'password';
+        actPasswordInput.type = isPwd ? 'text' : 'password';
+      });
+    }
+
+    let assignedRole = null;
+
+    async function init() {
+      if (!token || !token.trim()) {
+        loadingEl.style.display = 'none';
+        errorMsgEl.innerHTML = '<strong>No activation token provided.</strong> Please check the link shared by your society administrator.';
+        errorEl.style.display = 'block';
+        return;
+      }
+
+      try {
+        const details = await NexDropAPI.auth.getInvitationDetails(token.trim());
+        loadingEl.style.display = 'none';
+
+        assignedRole = details.role;
+        inviteeName.textContent = details.fullName;
+        inviteeRoleInfo.textContent = `${details.role} Account • ${details.societyName} • ${details.email}`;
+        formContainer.style.display = 'block';
+      } catch (err) {
+        loadingEl.style.display = 'none';
+        errorMsgEl.innerHTML = `<strong>Activation unavailable:</strong> ${err.message || 'The token is invalid, expired, or has already been used.'}`;
+        errorEl.style.display = 'block';
+      }
+    }
+
+    activationForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      actErrorBanner.style.display = 'none';
+      actSuccessBanner.style.display = 'none';
+
+      const pwd = actPasswordInput.value;
+      const confirmPwd = actConfirmPasswordInput.value;
+
+      if (pwd !== confirmPwd) {
+        actErrorBanner.textContent = 'Passwords do not match.';
+        actErrorBanner.style.display = 'block';
+        return;
+      }
+
+      if (pwd.length < 8) {
+        actErrorBanner.textContent = 'Password must be at least 8 characters long.';
+        actErrorBanner.style.display = 'block';
+        return;
+      }
+
+      actSubmitBtn.disabled = true;
+      actSubmitBtn.innerText = 'Activating account...';
+
+      try {
+        await NexDropAPI.auth.activateAccount(token.trim(), pwd);
+
+        actSuccessBanner.innerHTML = '<strong>Account activated!</strong> Your password has been set. Redirecting to your login portal...';
+        actSuccessBanner.style.display = 'block';
+
+        let targetLogin = 'login.html';
+        if (assignedRole === 'RECEPTION') targetLogin = 'reception/login.html';
+        else if (assignedRole === 'RUNNER') targetLogin = 'delivery/login.html';
+        else if (assignedRole === 'ADMIN') targetLogin = 'admin/login.html';
+
+        setTimeout(() => {
+          window.location.href = targetLogin;
+        }, 1500);
+      } catch (err) {
+        actErrorBanner.textContent = err.message || 'Activation failed. Please try again.';
+        actErrorBanner.style.display = 'block';
+        actSubmitBtn.disabled = false;
+        actSubmitBtn.innerText = 'Activate Account \u2192';
+      }
+    });
+
+    init();
+  </script>
+</body>
+</html>
