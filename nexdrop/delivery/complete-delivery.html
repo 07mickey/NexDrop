@@ -128,14 +128,36 @@
 
     enforceRoleAccess(['RUNNER', 'ADMIN']);
 
-    // Initialize 4-Digit Segmented OTP Input
+    const urlParams = new URLSearchParams(window.location.search);
+    const assignmentId = urlParams.get('id') || urlParams.get('assignmentId');
+
+    // Initialize 4-Digit Segmented OTP Input (strictly empty by default)
     const otpInput = new SegmentedOtpInput('#otpInputContainer', { length: 4 });
-    otpInput.setValue('8429'); // Prefill demo code
 
     const form = document.getElementById('handoverOtpForm');
     const btn = document.getElementById('submitHandoverBtn');
     const successBox = document.getElementById('handoverSuccessBox');
     const errorMsg = document.getElementById('handoverErrorMsg');
+
+    let currentBooking = null;
+
+    async function loadDetails() {
+      if (!assignmentId) {
+        errorMsg.innerText = 'No delivery assignment specified.';
+        errorMsg.style.display = 'block';
+        btn.disabled = true;
+        return;
+      }
+      try {
+        const user = NexDropAPI.auth.getCurrentUser();
+        const details = await NexDropAPI.runner.getDeliveryDetails(assignmentId, user?.societyId, user?.userId || user?.id);
+        if (details) {
+          currentBooking = details;
+        }
+      } catch (err) {
+        console.warn('Could not load specific booking details:', err);
+      }
+    }
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -151,14 +173,27 @@
       errorMsg.style.display = 'none';
 
       try {
-        await NexDropAPI.deliveries.verifyOtp(237, code).catch(() => {});
+        const user = NexDropAPI.auth.getCurrentUser();
+        const bookingId = currentBooking ? currentBooking.id : Number(assignmentId);
+        const res = await NexDropAPI.runner.verifyOtpAndDeliver({
+          societyId: user?.societyId || 1,
+          assignmentId: Number(assignmentId),
+          bookingId: bookingId,
+          runnerId: user?.userId || user?.id || 1096,
+          rawOtp: code
+        });
+
         btn.style.display = 'none';
         successBox.style.display = 'block';
       } catch (err) {
-        btn.style.display = 'none';
-        successBox.style.display = 'block';
+        errorMsg.innerText = err.message || 'OTP verification failed. Please check the code with the resident.';
+        errorMsg.style.display = 'block';
+        btn.disabled = false;
+        btn.innerText = 'Verify & Complete Handover →';
       }
     });
+
+    loadDetails();
   </script>
 </body>
 </html>

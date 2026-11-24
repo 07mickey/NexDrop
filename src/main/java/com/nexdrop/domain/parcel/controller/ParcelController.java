@@ -132,16 +132,25 @@ public class ParcelController {
     @GetMapping("/resident")
     @Operation(summary = "List Resident Parcels", description = "Retrieves all parcels belonging to the specified resident in their society")
     public ResponseEntity<List<ParcelResponse>> listResidentParcels(
-            @RequestParam("societyId") Long societyId,
-            @RequestParam("residentId") Long residentId,
+            @RequestParam(value = "societyId", required = false) Long societyId,
+            @RequestParam(value = "residentId", required = false) Long residentId,
             @RequestParam(value = "status", required = false) ParcelStatus status) {
         NexDropPrincipal principal = SecurityUtils.getCurrentPrincipal();
         if (principal != null) {
+            if (societyId == null) {
+                societyId = principal.societyId();
+            }
+            if (residentId == null) {
+                residentId = principal.userId();
+            }
             SecurityUtils.validateSocietyAccess(principal, societyId);
             if (principal.role() == UserRole.RESIDENT) {
                 residentId = principal.userId();
                 societyId = principal.societyId();
             }
+        }
+        if (societyId == null || residentId == null) {
+            throw new IllegalArgumentException("societyId and residentId are required");
         }
         List<ParcelResponse> responses = parcelService.listResidentParcels(societyId, residentId, status);
         return ResponseEntity.ok(responses);

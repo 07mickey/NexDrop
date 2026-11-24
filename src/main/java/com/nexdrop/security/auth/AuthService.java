@@ -74,6 +74,12 @@ public class AuthService {
                 throw new DisabledException("User account is inactive. Please contact your society administrator.");
             }
 
+            if (request.expectedRole() != null && user.getRole() != request.expectedRole()) {
+                throw new org.springframework.security.access.AccessDeniedException(
+                        "Access denied: Account role " + user.getRole() + " is not authorized for the " + request.expectedRole() + " portal."
+                );
+            }
+
             // Successful authentication clears phone failure count
             loginRateLimiter.recordSuccess(clientIp, phone);
 

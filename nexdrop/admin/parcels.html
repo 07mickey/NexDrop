@@ -103,20 +103,24 @@
 
     async function loadTable() {
       try {
-        const parcels = await NexDropAPI.parcels.getAll();
+        const parcels = await NexDropAPI.admin.listParcels();
         const tbody = document.getElementById('adminParcelsTbody');
+        if (!parcels || parcels.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 24px; color: var(--nd-color-muted);">No parcels found in society records.</td></tr>';
+          return;
+        }
         tbody.innerHTML = parcels.map(p => `
           <tr>
             <td class="nd-mono" style="font-weight: 700;">${p.trackingNumber || `NX-${p.id}`}</td>
-            <td>${p.residentName || 'Vikram Sen'}</td>
-            <td>Flat ${p.flatNumber || '304'}</td>
-            <td>${p.platform || 'Courier'}</td>
-            <td><span class="nd-badge nd-badge-neutral">${p.shelfLocation || 'Shelf A-12'}</span></td>
-            <td><span class="nd-badge ${p.status === 'DELIVERED_TO_DOORSTEP' ? 'nd-badge-success' : 'nd-badge-info'}">${p.status.replace(/_/g, ' ')}</span></td>
+            <td>${p.residentName || 'Resident'}</td>
+            <td>Unit ${p.unitNumber || p.flatNumber || '—'}</td>
+            <td>${p.courierPartner || p.platform || 'Carrier'}</td>
+            <td><span class="nd-badge nd-badge-neutral">${p.holdingLocation || 'Bay —'}</span></td>
+            <td><span class="nd-badge ${p.status === 'DELIVERED_TO_DOORSTEP' || p.status === 'COLLECTED_AT_RECEPTION' ? 'nd-badge-success' : 'nd-badge-info'}">${(p.status || '').replace(/_/g, ' ')}</span></td>
           </tr>
         `).join('');
       } catch (e) {
-        console.warn('Backend fallback:', e.message);
+        console.warn('Backend parcels loading error:', e.message);
       }
     }
 

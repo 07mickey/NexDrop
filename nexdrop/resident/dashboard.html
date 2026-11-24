@@ -272,13 +272,13 @@
     // Sync profile info
     const user = NexDropAPI.auth.getCurrentUser();
     if (user) {
-      document.getElementById('userName').innerText = user.name || 'Ananya Shah';
-      document.getElementById('greetingTitle').innerText = `Good afternoon, ${user.name ? user.name.split(' ')[0] : 'Ananya'}.`;
-      document.getElementById('userAvatar').innerText = user.name ? user.name.split(' ').map(n=>n[0]).join('') : 'AS';
-      if (user.flatNumber) {
-        document.getElementById('unitPillBadge').innerText = user.flatNumber;
-        document.getElementById('userUnitMeta').innerText = `${user.name.toUpperCase()} / ${user.flatNumber} / TOWER A`;
-      }
+      const displayName = user.fullName || user.name || 'Resident';
+      const unit = user.unitNumber || user.flatNumber || 'A-402';
+      document.getElementById('userName').innerText = displayName;
+      document.getElementById('greetingTitle').innerText = `Good day, ${displayName.split(' ')[0]}.`;
+      document.getElementById('userAvatar').innerText = displayName.split(' ').map(n=>n[0]).join('').slice(0, 2).toUpperCase();
+      if (document.getElementById('unitPillBadge')) document.getElementById('unitPillBadge').innerText = unit;
+      document.getElementById('userUnitMeta').innerText = `${displayName.toUpperCase()} / ${unit} / TOWER A`;
     }
 
     // Initialize Tower Wayfinding
@@ -333,6 +333,5 @@
 
     loadResidentParcels();
   </script>
-  <script type="module" src="../js/core/demo-guide.js"></script>
 </body>
 </html>

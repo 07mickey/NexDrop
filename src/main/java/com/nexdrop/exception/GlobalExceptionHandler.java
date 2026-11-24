@@ -124,7 +124,7 @@ public class GlobalExceptionHandler {
         ErrorResponse response = new ErrorResponse(
             HttpStatus.FORBIDDEN.value(),
             HttpStatus.FORBIDDEN.getReasonPhrase(),
-            "Access denied: Insufficient permissions for this resource",
+            (ex.getMessage() != null && !ex.getMessage().isBlank()) ? ex.getMessage() : "Access denied: Insufficient permissions for this resource",
             request.getRequestURI()
         );
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(response);

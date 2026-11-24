@@ -34,6 +34,42 @@ public class AuthController {
         return ResponseEntity.ok(response);
     }
 
+    @PostMapping("/resident/login")
+    @Operation(summary = "Resident Login", description = "Authenticates resident via phone number and password, enforcing RESIDENT role")
+    public ResponseEntity<LoginResponse> residentLogin(
+            @Valid @RequestBody LoginRequest request,
+            jakarta.servlet.http.HttpServletRequest httpRequest) {
+        LoginRequest scopedRequest = new LoginRequest(request.phoneNumber(), request.password(), request.societyId(), com.nexdrop.domain.user.model.UserRole.RESIDENT);
+        return ResponseEntity.ok(authService.login(scopedRequest, resolveClientIp(httpRequest)));
+    }
+
+    @PostMapping("/reception/login")
+    @Operation(summary = "Reception Login", description = "Authenticates reception staff via phone number and password, enforcing RECEPTION role")
+    public ResponseEntity<LoginResponse> receptionLogin(
+            @Valid @RequestBody LoginRequest request,
+            jakarta.servlet.http.HttpServletRequest httpRequest) {
+        LoginRequest scopedRequest = new LoginRequest(request.phoneNumber(), request.password(), request.societyId(), com.nexdrop.domain.user.model.UserRole.RECEPTION);
+        return ResponseEntity.ok(authService.login(scopedRequest, resolveClientIp(httpRequest)));
+    }
+
+    @PostMapping("/runner/login")
+    @Operation(summary = "Runner Login", description = "Authenticates delivery runner via phone number and password, enforcing RUNNER role")
+    public ResponseEntity<LoginResponse> runnerLogin(
+            @Valid @RequestBody LoginRequest request,
+            jakarta.servlet.http.HttpServletRequest httpRequest) {
+        LoginRequest scopedRequest = new LoginRequest(request.phoneNumber(), request.password(), request.societyId(), com.nexdrop.domain.user.model.UserRole.RUNNER);
+        return ResponseEntity.ok(authService.login(scopedRequest, resolveClientIp(httpRequest)));
+    }
+
+    @PostMapping("/admin/login")
+    @Operation(summary = "Admin Login", description = "Authenticates administrator via phone number and password, enforcing ADMIN role")
+    public ResponseEntity<LoginResponse> adminLogin(
+            @Valid @RequestBody LoginRequest request,
+            jakarta.servlet.http.HttpServletRequest httpRequest) {
+        LoginRequest scopedRequest = new LoginRequest(request.phoneNumber(), request.password(), request.societyId(), com.nexdrop.domain.user.model.UserRole.ADMIN);
+        return ResponseEntity.ok(authService.login(scopedRequest, resolveClientIp(httpRequest)));
+    }
+
     private String resolveClientIp(jakarta.servlet.http.HttpServletRequest request) {
         if (request == null) {
             return "127.0.0.1";

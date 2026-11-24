@@ -194,23 +194,19 @@
 
     async function loadAdminData() {
       try {
-        const parcels = await NexDropAPI.parcels.getAll();
-        if (parcels) {
-          document.getElementById('adminTotalParcels').innerText = String(parcels.length).padStart(2, '0');
-          const stored = parcels.filter(p => p.status === 'RECEIVED_AT_RECEPTION').length;
-          document.getElementById('adminSecureStorage').innerText = String(stored).padStart(2, '0');
-          const out = parcels.filter(p => p.status === 'OUT_FOR_DELIVERY' || p.status === 'BOOKED').length;
-          document.getElementById('adminOutForDelivery').innerText = String(out).padStart(2, '0');
-          const del = parcels.filter(p => p.status === 'DELIVERED_TO_DOORSTEP').length;
-          document.getElementById('adminHandedOver').innerText = String(del).padStart(2, '0');
+        const stats = await NexDropAPI.admin.getStats();
+        if (stats) {
+          document.getElementById('adminTotalParcels').innerText = String(stats.totalParcels || 0).padStart(2, '0');
+          document.getElementById('adminSecureStorage').innerText = String(stats.storedParcels || 0).padStart(2, '0');
+          document.getElementById('adminOutForDelivery').innerText = String(stats.outForDeliveryParcels || 0).padStart(2, '0');
+          document.getElementById('adminHandedOver').innerText = String(stats.deliveredParcels || 0).padStart(2, '0');
         }
       } catch (err) {
-        console.warn('Backend admin fallback used:', err.message);
+        console.warn('Failed to load admin stats:', err.message);
       }
     }
 
     loadAdminData();
   </script>
-  <script type="module" src="../js/core/demo-guide.js"></script>
 </body>
 </html>

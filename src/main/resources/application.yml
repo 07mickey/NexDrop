@@ -6,7 +6,7 @@ spring:
     name: nexdrop
 
   profiles:
-    default: ${SPRING_PROFILES_ACTIVE:demo}
+    default: ${SPRING_PROFILES_ACTIVE:standard}
 
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:mysql://127.0.0.1:3307/nexdrop_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}

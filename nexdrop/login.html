@@ -87,19 +87,8 @@
 
           <!-- Sign In Container -->
           <div id="signInContainer">
-            <h2 class="nd-card-heading" id="authTitle">Sign in</h2>
-            <p class="nd-card-subhead" id="authSubhead">Join NEXDROP and be part of something bigger.</p>
-
-            <!-- Role Selector Pills -->
-            <div class="nd-card-role-selector">
-              <span class="nd-card-role-label">QUICK ROLE ACCESS</span>
-              <div class="nd-card-role-pills" id="roleGrid">
-                <button type="button" class="nd-role-pill-btn selected" data-role="RESIDENT">👤 Resident</button>
-                <button type="button" class="nd-role-pill-btn" data-role="RECEPTION">🛎️ Reception</button>
-                <button type="button" class="nd-role-pill-btn" data-role="RUNNER">🏃 Runner</button>
-                <button type="button" class="nd-role-pill-btn" data-role="ADMIN">📊 Admin</button>
-              </div>
-            </div>
+            <h2 class="nd-card-heading" id="authTitle">Resident Sign in</h2>
+            <p class="nd-card-subhead" id="authSubhead">Access your personal deliveries and arrival notifications.</p>
 
             <!-- Login Form -->
             <form id="loginForm">
@@ -108,7 +97,7 @@
                   <span class="nd-input-icon">
                     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
                   </span>
-                  <input type="text" id="phoneInput" class="nd-card-input" placeholder="Email address or Phone" value="+919200000002" required autocomplete="username" />
+                  <input type="text" id="phoneInput" class="nd-card-input" placeholder="Registered Phone Number" required autocomplete="username" />
                 </div>
               </div>
 
@@ -117,36 +106,33 @@
                   <span class="nd-input-icon">
                     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
                   </span>
-                  <input type="password" id="passwordInput" class="nd-card-input" placeholder="Password" value="ResidentPass123!" required autocomplete="current-password" />
+                  <input type="password" id="passwordInput" class="nd-card-input" placeholder="Password" required autocomplete="current-password" />
                   <button type="button" class="nd-card-pwd-toggle" id="pwdToggleBtn" aria-label="Toggle password visibility">
                     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                   </button>
                 </div>
               </div>
 
-              <div class="nd-card-demo-hint">
-                <span class="hint-dot"></span>
-                <span>Demo mode active &bull; credentials auto-filled</span>
-              </div>
-
               <div id="loginErrorBanner" class="nd-card-error-banner" style="display: none;"></div>
 
               <button type="submit" id="submitBtn" class="nd-card-primary-btn">
-                Sign in as resident &rarr;
-              </button>
-
-              <div class="nd-card-divider">
-                <span>or</span>
-              </div>
-
-              <button type="button" class="nd-card-google-btn" id="googleDemoBtn">
-                <svg viewBox="0 0 24 24" width="18" height="18"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
-                <span>Continue with Google</span>
+                Sign in to Resident Portal &rarr;
               </button>
 
               <div class="nd-card-terms-row">
                 <input type="checkbox" id="termsCheckLogin" class="nd-card-checkbox" checked />
                 <label for="termsCheckLogin">I agree to the <a href="terms.html">Terms of Service</a> and <a href="privacy.html">Privacy Policy</a>.</label>
+              </div>
+
+              <div class="nd-card-portal-links" style="margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--nd-color-sand, #E6E1D8); font-size: 0.8rem; text-align: center; color: var(--nd-color-muted, #726E65);">
+                <span>Staff or Management?</span>
+                <div style="margin-top: 6px; display: flex; justify-content: center; gap: 8px; flex-wrap: wrap;">
+                  <a href="reception/login.html" style="color: var(--nd-color-forest-green, #1B382B); font-weight: 600; text-decoration: none;">Reception Desk</a>
+                  <span>&bull;</span>
+                  <a href="delivery/login.html" style="color: var(--nd-color-forest-green, #1B382B); font-weight: 600; text-decoration: none;">Runner Portal</a>
+                  <span>&bull;</span>
+                  <a href="admin/login.html" style="color: var(--nd-color-forest-green, #1B382B); font-weight: 600; text-decoration: none;">Administration</a>
+                </div>
               </div>
             </form>
           </div>
@@ -225,22 +211,14 @@
   </div>
 
   <script type="module">
-    import { BACKEND_DEMO_CREDENTIALS, navigateToRolePortal } from './js/core/auth.js';
     import { NexDropAPI } from './js/core/api.js';
 
-    // Role Switching Logic
-    let activeRole = 'RESIDENT';
-    const rolePills = document.querySelectorAll('.nd-role-pill-btn, .nd-role-card');
     const phoneInput = document.getElementById('phoneInput');
     const passwordInput = document.getElementById('passwordInput');
     const submitBtn = document.getElementById('submitBtn');
     const errorBanner = document.getElementById('loginErrorBanner');
     const pwdToggleBtn = document.getElementById('pwdToggleBtn');
-    const signupPwdToggleBtn = document.getElementById('signupPwdToggleBtn');
-    const signupPasswordInput = document.getElementById('signupPasswordInput');
-    const googleDemoBtn = document.getElementById('googleDemoBtn');
 
-    // Password visibility toggles
     if (pwdToggleBtn && passwordInput) {
       pwdToggleBtn.addEventListener('click', () => {
         const isPassword = passwordInput.type === 'password';
@@ -248,149 +226,29 @@
       });
     }
 
-    if (signupPwdToggleBtn && signupPasswordInput) {
-      signupPwdToggleBtn.addEventListener('click', () => {
-        const isPassword = signupPasswordInput.type === 'password';
-        signupPasswordInput.type = isPassword ? 'text' : 'password';
-      });
-    }
-
-    // Quick Google Demo Sign-in
-    if (googleDemoBtn) {
-      googleDemoBtn.addEventListener('click', () => {
-        phoneInput.value = '+919200000002';
-        passwordInput.value = 'ResidentPass123!';
-        selectRole('RESIDENT');
-        submitBtn.click();
-      });
-    }
-
-    function selectRole(roleKey) {
-      activeRole = roleKey;
-      rolePills.forEach(pill => {
-        pill.classList.toggle('selected', pill.dataset.role === roleKey);
-      });
-
-      const creds = BACKEND_DEMO_CREDENTIALS[roleKey];
-      if (creds) {
-        phoneInput.value = creds.phone;
-        passwordInput.value = creds.password;
-      }
-
-      const roleLabels = {
-        RESIDENT: 'resident',
-        RECEPTION: 'reception',
-        RUNNER: 'runner',
-        ADMIN: 'administrator'
-      };
-      submitBtn.innerHTML = `Sign in as ${roleLabels[roleKey]} &rarr;`;
-    }
-
-    rolePills.forEach(pill => {
-      pill.addEventListener('click', () => {
-        selectRole(pill.dataset.role);
-      });
-    });
-
-    // Mode Switcher (Sign In vs Sign Up - matching Image 2 top-right link)
-    const topSwitchLink = document.getElementById('topSwitchLink');
-    const topPromptText = document.getElementById('topPromptText');
-    const signInContainer = document.getElementById('signInContainer');
-    const signUpContainer = document.getElementById('signUpContainer');
-
-    function setAuthMode(mode) {
-      if (mode === 'signup') {
-        signInContainer.style.display = 'none';
-        signUpContainer.style.display = 'block';
-        if (topPromptText) topPromptText.innerText = 'Already have an account?';
-        if (topSwitchLink) {
-          topSwitchLink.innerText = 'Sign in';
-          topSwitchLink.href = '#signin';
-        }
-      } else {
-        signInContainer.style.display = 'block';
-        signUpContainer.style.display = 'none';
-        if (topPromptText) topPromptText.innerText = 'Need an account?';
-        if (topSwitchLink) {
-          topSwitchLink.innerText = 'Sign up';
-          topSwitchLink.href = '#signup';
-        }
-        selectRole(activeRole);
-      }
-    }
-
-    if (topSwitchLink) {
-      topSwitchLink.addEventListener('click', (e) => {
-        e.preventDefault();
-        const currentMode = signUpContainer.style.display === 'block' ? 'signin' : 'signup';
-        setAuthMode(currentMode);
-        window.location.hash = currentMode === 'signup' ? '#signup' : '#signin';
-      });
-    }
-
-    if (window.location.hash === '#signup') {
-      setAuthMode('signup');
-    }
-    window.addEventListener('hashchange', () => {
-      if (window.location.hash === '#signup') setAuthMode('signup');
-      else if (window.location.hash === '#signin' || !window.location.hash) setAuthMode('signin');
-    });
-
-    // Sign Up form submit handler
-    const signupForm = document.getElementById('signupForm');
-    const signupSubmitBtn = document.getElementById('signupSubmitBtn');
-    const signupSuccessBanner = document.getElementById('signupSuccessBanner');
-
-    signupForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      signupSubmitBtn.disabled = true;
-      signupSubmitBtn.innerText = 'Creating account...';
-      signupSuccessBanner.style.display = 'none';
-
-      setTimeout(() => {
-        signupSuccessBanner.innerHTML = '<strong>Welcome to The Grove Residences!</strong> Flat A-402 registered. Entering resident workspace...';
-        signupSuccessBanner.style.display = 'block';
-        setTimeout(async () => {
-          try {
-            await NexDropAPI.auth.login('+919200000002', 'ResidentPass123!');
-            navigateToRolePortal('RESIDENT');
-          } catch {
-            navigateToRolePortal('RESIDENT');
-          }
-        }, 800);
-      }, 600);
-    });
-
-    // Check query params for pre-selected role (e.g. login.html?role=RECEPTION)
-    const urlParams = new URLSearchParams(window.location.search);
-    const requestedRole = urlParams.get('role');
-    if (requestedRole && BACKEND_DEMO_CREDENTIALS[requestedRole]) {
-      selectRole(requestedRole);
-    }
-
-    // Submit handler
+    // Submit handler - strictly authenticates via resident endpoint
     const loginForm = document.getElementById('loginForm');
     loginForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       errorBanner.style.display = 'none';
       submitBtn.disabled = true;
-      submitBtn.innerText = 'Connecting...';
+      submitBtn.innerText = 'Authenticating...';
 
       try {
         const phone = phoneInput.value.trim();
         const password = passwordInput.value;
-        const res = await NexDropAPI.auth.login(phone, password);
-        const userRole = res.role || res.user?.role || activeRole;
-        if (res && (res.token || res.accessToken)) {
-          navigateToRolePortal(userRole);
+        const res = await NexDropAPI.auth.residentLogin(phone, password);
+        
+        if (res && res.accessToken) {
+          window.location.href = 'resident/dashboard.html';
         } else {
           throw new Error('Authentication failed');
         }
       } catch (err) {
-        errorBanner.innerText = err.message || 'Login failed. Please verify Spring Boot is running.';
+        errorBanner.innerText = err.message || 'Login failed. Please verify your resident credentials.';
         errorBanner.style.display = 'block';
         submitBtn.disabled = false;
-        selectRole(activeRole);
+        submitBtn.innerText = 'Sign in to Resident Portal →';
       }
     });
   </script>

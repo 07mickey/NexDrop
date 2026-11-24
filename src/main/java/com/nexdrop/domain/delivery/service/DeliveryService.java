@@ -4,11 +4,15 @@ import com.nexdrop.domain.delivery.dto.*;
 import com.nexdrop.domain.delivery.exception.*;
 import com.nexdrop.domain.delivery.model.*;
 import com.nexdrop.domain.delivery.repository.*;
+import com.nexdrop.domain.notification.model.NotificationType;
+import com.nexdrop.domain.notification.service.NotificationService;
 import com.nexdrop.domain.parcel.dto.ParcelResponse;
 import com.nexdrop.domain.parcel.exception.ParcelAccessDeniedException;
 import com.nexdrop.domain.parcel.model.DeliveryRestriction;
 import com.nexdrop.domain.parcel.model.Parcel;
+import com.nexdrop.domain.parcel.model.ParcelHistory;
 import com.nexdrop.domain.parcel.model.ParcelStatus;
+import com.nexdrop.domain.parcel.repository.ParcelHistoryRepository;
 import com.nexdrop.domain.parcel.repository.ParcelRepository;
 import com.nexdrop.domain.user.model.Society;
 import com.nexdrop.domain.user.model.User;
@@ -16,6 +20,7 @@ import com.nexdrop.domain.user.model.UserRole;
 import com.nexdrop.domain.user.repository.SocietyRepository;
 import com.nexdrop.domain.user.repository.UserRepository;
 import com.nexdrop.exception.ResourceNotFoundException;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,6 +28,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.*;
 
 /**
@@ -42,6 +48,8 @@ public class DeliveryService {
     private final DeliveryAttemptRepository deliveryAttemptRepository;
     private final HandoverOtpRepository handoverOtpRepository;
     private final ParcelRepository parcelRepository;
+    private final ParcelHistoryRepository parcelHistoryRepository;
+    private final NotificationService notificationService;
 
     private final BookingOrchestratorService bookingOrchestratorService;
     private final BookingCancellationService bookingCancellationService;
@@ -60,6 +68,8 @@ public class DeliveryService {
             DeliveryAttemptRepository deliveryAttemptRepository,
             HandoverOtpRepository handoverOtpRepository,
             ParcelRepository parcelRepository,
+            ParcelHistoryRepository parcelHistoryRepository,
+            @Autowired(required = false) NotificationService notificationService,
             BookingOrchestratorService bookingOrchestratorService,
             BookingCancellationService bookingCancellationService,
             RunnerAssignmentService runnerAssignmentService,
@@ -75,6 +85,8 @@ public class DeliveryService {
         this.deliveryAttemptRepository = deliveryAttemptRepository;
         this.handoverOtpRepository = handoverOtpRepository;
         this.parcelRepository = parcelRepository;
+        this.parcelHistoryRepository = parcelHistoryRepository;
+        this.notificationService = notificationService;
         this.bookingOrchestratorService = bookingOrchestratorService;
         this.bookingCancellationService = bookingCancellationService;
         this.runnerAssignmentService = runnerAssignmentService;
@@ -345,6 +357,97 @@ public class DeliveryService {
         return combined.stream()
                 .map(DeliveryAssignmentResponse::fromEntity)
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<DeliveryAssignmentResponse> listRunnerHistory(Long societyId, Long runnerId) {
+        findSociety(societyId);
+        User runner = findUser(runnerId, societyId);
+        if (runner.getRole() != UserRole.RUNNER) {
+            throw new IllegalArgumentException("User " + runnerId + " is not a runner");
+        }
+
+        List<DeliveryAssignment> all = deliveryAssignmentRepository
+                .findBySocietyIdAndRunnerIdOrderByAssignedAtDesc(societyId, runnerId);
+
+        return all.stream()
+                .filter(a -> a.getStatus() == AssignmentStatus.COMPLETED
+                        || a.getStatus() == AssignmentStatus.REASSIGNED)
+                .map(DeliveryAssignmentResponse::fromEntity)
+                .toList();
+    }
+
+    @Transactional
+    public DeliveryAssignmentResponse confirmRunnerPickup(Long assignmentId, Long societyId, Long runnerId) {
+        findSociety(societyId);
+        User runner = findUser(runnerId, societyId);
+        if (runner.getRole() != UserRole.RUNNER) {
+            throw new IllegalArgumentException("User " + runnerId + " is not a runner");
+        }
+
+        DeliveryAssignment assignment = deliveryAssignmentRepository.findByIdAndSocietyId(assignmentId, societyId)
+                .orElseThrow(() -> new DeliveryAssignmentNotFoundException("Assignment not found: " + assignmentId));
+
+        if (!assignment.getRunner().getId().equals(runnerId)) {
+            throw new ParcelAccessDeniedException("Runner " + runnerId + " is not assigned to assignment " + assignmentId);
+        }
+
+        if (assignment.getStatus() != AssignmentStatus.ASSIGNED) {
+            if (assignment.getStatus() == AssignmentStatus.ACCEPTED) {
+                return DeliveryAssignmentResponse.fromEntity(assignment);
+            }
+            throw new IllegalStateException("Assignment " + assignmentId + " cannot be picked up from status: " + assignment.getStatus());
+        }
+
+        assignment.setStatus(AssignmentStatus.ACCEPTED);
+        DeliveryBooking booking = assignment.getBooking();
+        if (booking.getDispatchedAt() == null) {
+            booking.setDispatchedAt(LocalDateTime.now());
+        }
+        if (booking.getStatus() != BookingStatus.DISPATCHED) {
+            booking.setStatus(BookingStatus.DISPATCHED);
+        }
+
+        List<BookingParcel> bookingParcels = bookingParcelRepository.findBySocietyIdAndBookingIdWithParcel(societyId, booking.getId());
+        for (BookingParcel bp : bookingParcels) {
+            Parcel parcel = bp.getParcel();
+            if (parcel.getStatus() != ParcelStatus.OUT_FOR_DELIVERY) {
+                ParcelStatus fromStatus = parcel.getStatus();
+                parcel.setStatus(ParcelStatus.OUT_FOR_DELIVERY);
+                parcelRepository.save(parcel);
+
+                ParcelHistory history = new ParcelHistory(
+                        assignment.getSociety(),
+                        parcel,
+                        fromStatus,
+                        ParcelStatus.OUT_FOR_DELIVERY,
+                        runner,
+                        runner.getRole(),
+                        "Runner " + runner.getFullName() + " confirmed physical pickup; out for delivery"
+                );
+                parcelHistoryRepository.save(history);
+
+                if (notificationService != null && parcel.getResident() != null) {
+                    try {
+                        notificationService.createNotification(
+                                assignment.getSociety(),
+                                parcel.getResident(),
+                                parcel,
+                                NotificationType.DELIVERY_DISPATCHED,
+                                "Parcel Out for Delivery",
+                                "Runner " + runner.getFullName() + " has picked up parcel " + parcel.getTrackingNumber() + " for delivery."
+                        );
+                    } catch (Exception ex) {
+                        // Non-critical delivery dispatch notification failure logged
+                    }
+                }
+            }
+        }
+
+        deliveryAssignmentRepository.save(assignment);
+        deliveryBookingRepository.save(booking);
+
+        return DeliveryAssignmentResponse.fromEntity(assignment);
     }
 
     @Transactional(readOnly = true)

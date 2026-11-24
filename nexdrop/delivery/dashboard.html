@@ -86,48 +86,18 @@
       <!-- Left Column: Route Stops List & Active Stop -->
       <div class="nd-workspace-primary">
 
-        <!-- Route Stops Section (PDF Page 20) -->
+        <!-- Route Stops Section -->
         <div class="nd-card" style="margin-bottom: var(--nd-space-6);">
           <div class="nd-card-header">
             <div>
               <span class="nd-section-tag">STOPS ON YOUR ROUTE</span>
-              <h3 class="nd-card-title" style="margin-top: 4px;">The next few metres.</h3>
+              <h3 class="nd-card-title" style="margin-top: 4px;">Assigned Doorstep Deliveries</h3>
             </div>
-            <span class="nd-badge nd-badge-info">02 stops left</span>
+            <span class="nd-badge nd-badge-info" id="stopsBadge">Loading runs...</span>
           </div>
 
-          <div style="display: flex; flex-direction: column; gap: 14px; margin-top: 12px;">
-            <!-- Stop 1: Floor 05 / A-502 -->
-            <div style="background: var(--nd-color-cream); border: 1.5px solid var(--nd-color-olive-green); border-radius: var(--nd-radius-md); padding: 18px; display: flex; align-items: center; justify-content: space-between;">
-              <div style="display: flex; align-items: center; gap: 16px;">
-                <div style="background: var(--nd-color-olive-green); color: #FFF; width: 44px; height: 44px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-family: var(--nd-font-mono); font-weight: 700; font-size: 1.1rem;">
-                  05
-                </div>
-                <div>
-                  <div style="font-family: var(--nd-font-display); font-weight: 700; font-size: 1.1rem;">Flat A-502 / Dev Mehta</div>
-                  <div style="font-size: 0.85rem; color: var(--nd-color-deep-olive);">NX-24077 · Flipkart Electronics · <strong style="color: var(--nd-color-olive-green);">COLLECTED</strong></div>
-                </div>
-              </div>
-              <a href="complete-delivery.html?id=237" class="nd-btn nd-btn-primary nd-btn-sm">
-                Deliver to A-502 <span class="nd-arrow">↗</span>
-              </a>
-            </div>
-
-            <!-- Stop 2: Floor 07 / A-706 -->
-            <div style="background: var(--nd-color-cream); border: 1px solid var(--nd-color-soft-sand); border-radius: var(--nd-radius-md); padding: 18px; display: flex; align-items: center; justify-content: space-between;">
-              <div style="display: flex; align-items: center; gap: 16px;">
-                <div style="background: var(--nd-color-deep-olive); color: #FFF; width: 44px; height: 44px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-family: var(--nd-font-mono); font-weight: 700; font-size: 1.1rem;">
-                  07
-                </div>
-                <div>
-                  <div style="font-family: var(--nd-font-display); font-weight: 700; font-size: 1.1rem;">Flat A-706 / Kabir Rao</div>
-                  <div style="font-size: 0.85rem; color: var(--nd-color-deep-olive);">NX-24079 · Amazon Home · READY TO COLLECT</div>
-                </div>
-              </div>
-              <a href="complete-delivery.html?id=239" class="nd-btn nd-btn-outline nd-btn-sm">
-                View stop <span class="nd-arrow">↗</span>
-              </a>
-            </div>
+          <div id="assignedDeliveriesContainer" style="display: flex; flex-direction: column; gap: 14px; margin-top: 12px;">
+            <div style="padding: 24px; text-align: center; color: var(--nd-color-deep-olive);">Loading your assigned deliveries...</div>
           </div>
         </div>
 
@@ -171,12 +141,94 @@
 
     enforceRoleAccess(['RUNNER', 'ADMIN']);
 
-    new TowerWayfinding('#runnerTowerWayfinding', { highlightedFloor: 5, activeTag: 'Floor 05 / A-502 (Current Stop)' });
+    new TowerWayfinding('#runnerTowerWayfinding', { highlightedFloor: 4, activeTag: 'Floor 04 / Active Runs' });
 
     document.getElementById('logoutBtn').addEventListener('click', () => {
       NexDropAPI.auth.logout();
     });
+
+    const container = document.getElementById('assignedDeliveriesContainer');
+    const stopsBadge = document.getElementById('stopsBadge');
+
+    async function loadAssignments() {
+      try {
+        const user = NexDropAPI.auth.getCurrentUser();
+        const assignments = await NexDropAPI.runner.listAssignedDeliveries(user?.societyId, user?.userId || user?.id);
+        
+        if (!assignments || assignments.length === 0) {
+          stopsBadge.innerText = '0 stops left';
+          stopsBadge.className = 'nd-badge nd-badge-neutral';
+          container.innerHTML = `
+            <div style="padding: 32px; text-align: center; background: var(--nd-color-cream); border: 1px dashed var(--nd-color-sand); border-radius: 8px;">
+              <div style="font-size: 2rem; margin-bottom: 8px;">📦</div>
+              <h4 style="font-family: var(--nd-font-display); font-size: 1.1rem; margin-bottom: 4px;">No Pending Deliveries</h4>
+              <p style="font-size: 0.85rem; color: var(--nd-color-deep-olive);">All assigned parcels have been delivered or none are scheduled right now.</p>
+            </div>
+          `;
+          return;
+        }
+
+        stopsBadge.innerText = `${assignments.length} stop${assignments.length > 1 ? 's' : ''} left`;
+        stopsBadge.className = 'nd-badge nd-badge-info';
+
+        container.innerHTML = assignments.map(a => {
+          const isAccepted = a.status === 'ACCEPTED';
+          const statusBadge = isAccepted
+            ? '<span class="nd-badge nd-badge-success">● COLLECTED / OUT FOR DELIVERY</span>'
+            : '<span class="nd-badge nd-badge-warning">● PENDING PICKUP FROM STORAGE</span>';
+
+          const actionBtn = isAccepted
+            ? `<a href="complete-delivery.html?id=${a.id}" class="nd-btn nd-btn-primary nd-btn-sm">Deliver to Doorstep &rarr;</a>`
+            : `<button type="button" class="nd-btn nd-btn-outline nd-btn-sm confirm-pickup-btn" data-id="${a.id}">Confirm Pickup &rarr;</button>`;
+
+          return `
+            <div style="background: var(--nd-color-cream); border: 1.5px solid ${isAccepted ? 'var(--nd-color-olive-green)' : 'var(--nd-color-sand)'}; border-radius: var(--nd-radius-md); padding: 18px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;">
+              <div style="display: flex; align-items: center; gap: 16px;">
+                <div style="background: ${isAccepted ? 'var(--nd-color-olive-green)' : 'var(--nd-color-deep-olive)'}; color: #FFF; width: 44px; height: 44px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-family: var(--nd-font-mono); font-weight: 700; font-size: 1.1rem;">
+                  ${a.bookingId || a.id}
+                </div>
+                <div>
+                  <div style="font-family: var(--nd-font-display); font-weight: 700; font-size: 1.1rem;">
+                    Run #${a.id} &bull; Booking #${a.bookingId}
+                  </div>
+                  <div style="font-size: 0.85rem; color: var(--nd-color-deep-olive); margin-top: 4px;">
+                    Assigned: ${a.assignedAt ? new Date(a.assignedAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : 'Today'}
+                    &bull; Status: ${a.status}
+                  </div>
+                  <div style="margin-top: 6px;">${statusBadge}</div>
+                </div>
+              </div>
+              <div style="display: flex; gap: 8px;">
+                ${actionBtn}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        // Wire pickup buttons
+        document.querySelectorAll('.confirm-pickup-btn').forEach(btn => {
+          btn.addEventListener('click', async (e) => {
+            const assignmentId = e.target.dataset.id;
+            e.target.disabled = true;
+            e.target.innerText = 'Picking up...';
+            try {
+              await NexDropAPI.runner.confirmPickup(assignmentId);
+              loadAssignments();
+            } catch (err) {
+              alert('Pickup error: ' + err.message);
+              e.target.disabled = false;
+              e.target.innerText = 'Confirm Pickup →';
+            }
+          });
+        });
+
+      } catch (err) {
+        console.warn('Failed loading assignments:', err);
+        container.innerHTML = `<div style="padding: 16px; color: var(--nd-color-error, red);">Failed to load assigned runs: ${err.message}</div>`;
+      }
+    }
+
+    loadAssignments();
   </script>
-  <script type="module" src="../js/core/demo-guide.js"></script>
 </body>
 </html>

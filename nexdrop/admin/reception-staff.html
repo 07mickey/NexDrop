@@ -75,35 +75,53 @@
     </div>
 
     <div class="nd-card" style="max-width: 800px;">
-      <div style="display: flex; flex-direction: column; gap: 16px;">
-        <div style="display: flex; align-items: center; justify-content: space-between; padding: 16px; background: var(--nd-color-cream); border-radius: 8px;">
-          <div style="display: flex; align-items: center; gap: 14px;">
-            <div class="nd-runner-avatar" style="background: var(--nd-color-deep-olive);">AS</div>
-            <div>
-              <strong style="font-size: 1rem;">Anita Sharma (Staff Desk)</strong>
-              <div style="font-size: 0.82rem; color: var(--nd-color-deep-olive);">+919100000001 · Main Lobby Front Desk</div>
-            </div>
-          </div>
-          <span class="nd-badge nd-badge-success">● Current Shift Active</span>
-        </div>
-
-        <div style="display: flex; align-items: center; justify-content: space-between; padding: 16px; background: var(--nd-color-cream); border-radius: 8px;">
-          <div style="display: flex; align-items: center; gap: 14px;">
-            <div class="nd-runner-avatar" style="background: var(--nd-color-sage-olive);">NJ</div>
-            <div>
-              <strong style="font-size: 1rem;">Nina Joseph</strong>
-              <div style="font-size: 0.82rem; color: var(--nd-color-deep-olive);">+919100000012 · Gate 2 Auxiliary Intake</div>
-            </div>
-          </div>
-          <span class="nd-badge nd-badge-neutral">Shift Handover at 3 PM</span>
-        </div>
+      <div id="receptionStaffContainer" style="display: flex; flex-direction: column; gap: 16px;">
+        <div style="padding: 24px; text-align: center; color: var(--nd-color-muted);">Loading reception staff directory...</div>
       </div>
     </div>
   </main>
 
   <script type="module">
     import { enforceRoleAccess } from '../js/core/auth.js';
+    import { NexDropAPI } from '../js/core/api.js';
+
     enforceRoleAccess(['ADMIN']);
+
+    const container = document.getElementById('receptionStaffContainer');
+
+    async function loadReceptionStaff() {
+      try {
+        const staff = await NexDropAPI.admin.listStaff();
+        const reception = (staff || []).filter(s => s.role === 'RECEPTION');
+
+        if (reception.length === 0) {
+          container.innerHTML = '<div style="padding: 24px; text-align: center; color: var(--nd-color-muted);">No reception staff registered.</div>';
+          return;
+        }
+
+        container.innerHTML = reception.map(s => {
+          const initials = (s.fullName || 'ST').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+          return `
+            <div style="display: flex; align-items: center; justify-content: space-between; padding: 16px; background: var(--nd-color-cream); border-radius: 8px;">
+              <div style="display: flex; align-items: center; gap: 14px;">
+                <div class="nd-runner-avatar" style="background: var(--nd-color-deep-olive); color: #fff; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700;">${initials}</div>
+                <div>
+                  <strong style="font-size: 1rem;">${s.fullName}</strong>
+                  <div style="font-size: 0.82rem; color: var(--nd-color-deep-olive);">${s.phoneNumber} &bull; Front Desk & Vault Intake</div>
+                </div>
+              </div>
+              <span class="nd-badge ${s.isActive ? 'nd-badge-success' : 'nd-badge-neutral'}">
+                ● ${s.isActive ? 'Active Staff' : 'Inactive'}
+              </span>
+            </div>
+          `;
+        }).join('');
+      } catch (err) {
+        container.innerHTML = `<div style="padding: 16px; color: red;">Failed to load staff roster: ${err.message}</div>`;
+      }
+    }
+
+    loadReceptionStaff();
   </script>
 </body>
 </html>

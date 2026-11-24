@@ -137,6 +137,43 @@ export const NexDropAPI = {
       return response;
     },
 
+    async loginRole(role, phoneNumber, password, societyId = null) {
+      const endpoint = `/auth/${role.toLowerCase()}/login`;
+      const payload = { phoneNumber, password };
+      if (societyId) payload.societyId = Number(societyId);
+
+      const response = await apiRequest(endpoint, {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+
+      if (response && response.accessToken) {
+        sessionStorage.setItem(STORAGE_KEYS.TOKEN, response.accessToken);
+        sessionStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(response.user));
+        localStorage.setItem(STORAGE_KEYS.TOKEN, response.accessToken);
+        localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(response.user));
+        response.token = response.accessToken;
+        response.role = response.user?.role;
+      }
+      return response;
+    },
+
+    async residentLogin(phoneNumber, password, societyId) {
+      return this.loginRole('RESIDENT', phoneNumber, password, societyId);
+    },
+
+    async receptionLogin(phoneNumber, password, societyId) {
+      return this.loginRole('RECEPTION', phoneNumber, password, societyId);
+    },
+
+    async runnerLogin(phoneNumber, password, societyId) {
+      return this.loginRole('RUNNER', phoneNumber, password, societyId);
+    },
+
+    async adminLogin(phoneNumber, password, societyId) {
+      return this.loginRole('ADMIN', phoneNumber, password, societyId);
+    },
+
     async getProfile() {
       const user = await apiRequest('/auth/me');
       if (user) {
@@ -417,11 +454,25 @@ export const NexDropAPI = {
   // Runner Doorstep Execution
   runner: {
     async listAssignedDeliveries(societyId, runnerId) {
-      return await apiRequest(`/runner/deliveries?societyId=${societyId}&runnerId=${runnerId}`);
+      let q = '/runner/deliveries';
+      if (societyId && runnerId) q += `?societyId=${societyId}&runnerId=${runnerId}`;
+      return await apiRequest(q);
     },
 
     async getDeliveryDetails(assignmentId, societyId, runnerId) {
-      return await apiRequest(`/runner/deliveries/${assignmentId}?societyId=${societyId}&runnerId=${runnerId}`);
+      let q = `/runner/deliveries/${assignmentId}`;
+      if (societyId && runnerId) q += `?societyId=${societyId}&runnerId=${runnerId}`;
+      return await apiRequest(q);
+    },
+
+    async confirmPickup(assignmentId) {
+      return await apiRequest(`/runner/deliveries/${assignmentId}/pickup`, {
+        method: 'POST'
+      });
+    },
+
+    async getHistory() {
+      return await apiRequest('/runner/deliveries/history');
     },
 
     async verifyOtpAndDeliver(payload) {
@@ -435,6 +486,40 @@ export const NexDropAPI = {
       return await apiRequest('/delivery-attempts/record-failure', {
         method: 'POST',
         body: JSON.stringify(payload),
+      });
+    }
+  },
+
+  // Society Administration & Monitoring
+  admin: {
+    async getStats(societyId) {
+      let q = '/admin/dashboard/stats';
+      if (societyId) q += `?societyId=${societyId}`;
+      return await apiRequest(q);
+    },
+
+    async listParcels(societyId) {
+      let q = '/admin/parcels';
+      if (societyId) q += `?societyId=${societyId}`;
+      return await apiRequest(q);
+    },
+
+    async listStaff(societyId) {
+      let q = '/admin/staff';
+      if (societyId) q += `?societyId=${societyId}`;
+      return await apiRequest(q);
+    },
+
+    async createStaff(payload) {
+      return await apiRequest('/admin/staff', {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      });
+    },
+
+    async toggleStaffStatus(userId) {
+      return await apiRequest(`/admin/staff/${userId}/toggle-status`, {
+        method: 'PATCH'
       });
     }
   },

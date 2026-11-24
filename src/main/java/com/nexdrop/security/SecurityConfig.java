@@ -60,7 +60,7 @@ public class SecurityConfig {
                 })
             )
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/api/v1/auth/login", "/api/v1/auth/login/**").permitAll()
+                .requestMatchers("/api/v1/auth/login", "/api/v1/auth/login/**", "/api/v1/auth/*/login").permitAll()
                 .requestMatchers("/api/v1/health", "/api/v1/health/**").permitAll()
                 .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                 .requestMatchers("/api/v1/notifications/stream").permitAll()

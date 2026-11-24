@@ -24,11 +24,40 @@ class DevProxyHandler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=DIRECTORY, **kwargs)
 
+    def _rewrite_path(self):
+        clean_path = self.path.split("?")[0]
+        query = ("?" + self.path.split("?", 1)[1]) if "?" in self.path else ""
+
+        path_map = {
+            "/": "/nexdrop/index.html",
+            "/login": "/nexdrop/login.html",
+            "/resident/login": "/nexdrop/login.html",
+            "/reception/login": "/nexdrop/reception/login.html",
+            "/runner/login": "/nexdrop/delivery/login.html",
+            "/delivery/login": "/nexdrop/delivery/login.html",
+            "/admin/login": "/nexdrop/admin/login.html",
+            "/resident/dashboard": "/nexdrop/resident/dashboard.html",
+            "/reception/dashboard": "/nexdrop/reception/dashboard.html",
+            "/runner/dashboard": "/nexdrop/delivery/dashboard.html",
+            "/delivery/dashboard": "/nexdrop/delivery/dashboard.html",
+            "/admin/dashboard": "/nexdrop/admin/dashboard.html",
+        }
+        if clean_path in path_map:
+            self.path = path_map[clean_path] + query
+
+    def do_HEAD(self):
+        if self.path.startswith("/api/"):
+            self.proxy_request("HEAD")
+            return
+        self._rewrite_path()
+        super().do_HEAD()
+
     def do_GET(self):
         if self.path.startswith("/api/"):
             self.proxy_request("GET")
-        else:
-            super().do_GET()
+            return
+        self._rewrite_path()
+        super().do_GET()
 
     def do_POST(self):
         if self.path.startswith("/api/"):

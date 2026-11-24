@@ -57,4 +57,35 @@ public class RunnerDeliveryController {
         DeliveryBookingResponse details = deliveryService.getRunnerDeliveryDetails(assignmentId, societyId, runnerId);
         return ResponseEntity.ok(details);
     }
+
+    @PostMapping("/{assignmentId}/pickup")
+    @Operation(summary = "Confirm Delivery Pickup", description = "Runners confirm physical collection of parcels to begin delivery")
+    public ResponseEntity<DeliveryAssignmentResponse> confirmPickup(
+            @PathVariable("assignmentId") Long assignmentId,
+            @RequestParam(value = "societyId", required = false) Long societyId,
+            @RequestParam(value = "runnerId", required = false) Long runnerId) {
+        NexDropPrincipal principal = SecurityUtils.getCurrentPrincipal();
+        if (principal != null) {
+            SecurityUtils.requireRoles(principal, UserRole.RUNNER);
+            societyId = principal.societyId();
+            runnerId = principal.userId();
+        }
+        DeliveryAssignmentResponse response = deliveryService.confirmRunnerPickup(assignmentId, societyId, runnerId);
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/history")
+    @Operation(summary = "Runner Delivery History", description = "Runners view their completed and past deliveries")
+    public ResponseEntity<List<DeliveryAssignmentResponse>> listRunnerHistory(
+            @RequestParam(value = "societyId", required = false) Long societyId,
+            @RequestParam(value = "runnerId", required = false) Long runnerId) {
+        NexDropPrincipal principal = SecurityUtils.getCurrentPrincipal();
+        if (principal != null) {
+            SecurityUtils.requireRoles(principal, UserRole.RUNNER);
+            societyId = principal.societyId();
+            runnerId = principal.userId();
+        }
+        List<DeliveryAssignmentResponse> history = deliveryService.listRunnerHistory(societyId, runnerId);
+        return ResponseEntity.ok(history);
+    }
 }

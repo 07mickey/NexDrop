@@ -1,5 +1,6 @@
 package com.nexdrop.security.auth.dto;
 
+import com.nexdrop.domain.user.model.UserRole;
 import jakarta.validation.constraints.NotBlank;
 
 /**
@@ -12,7 +13,13 @@ public record LoginRequest(
         @NotBlank(message = "Password is required")
         String password,
 
-        Long societyId
+        Long societyId,
+
+        UserRole expectedRole
 ) {
+    public LoginRequest(String phoneNumber, String password, Long societyId) {
+        this(phoneNumber, password, societyId, null);
+    }
 }
+
 

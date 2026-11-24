@@ -75,35 +75,53 @@
     </div>
 
     <div class="nd-card" style="max-width: 800px;">
-      <div style="display: flex; flex-direction: column; gap: 16px;">
-        <div style="display: flex; align-items: center; justify-content: space-between; padding: 16px; background: var(--nd-color-cream); border-radius: 8px;">
-          <div style="display: flex; align-items: center; gap: 14px;">
-            <div class="nd-runner-avatar">RK</div>
-            <div>
-              <strong style="font-size: 1rem;">Ramesh Kumar (R-03)</strong>
-              <div style="font-size: 0.82rem; color: var(--nd-color-deep-olive);">+919300000003 · Tower A Dedicated Runner</div>
-            </div>
-          </div>
-          <span class="nd-badge nd-badge-success">● Active & On Duty</span>
-        </div>
-
-        <div style="display: flex; align-items: center; justify-content: space-between; padding: 16px; background: var(--nd-color-cream); border-radius: 8px;">
-          <div style="display: flex; align-items: center; gap: 14px;">
-            <div class="nd-runner-avatar" style="background: var(--nd-color-sage-olive);">SS</div>
-            <div>
-              <strong style="font-size: 1rem;">Suresh Singh (R-04)</strong>
-              <div style="font-size: 0.82rem; color: var(--nd-color-deep-olive);">+919300000010 · Tower B Evening Runner</div>
-            </div>
-          </div>
-          <span class="nd-badge nd-badge-neutral">Off Duty (Next shift: 6 PM)</span>
-        </div>
+      <div id="runnersContainer" style="display: flex; flex-direction: column; gap: 16px;">
+        <div style="padding: 24px; text-align: center; color: var(--nd-color-muted);">Loading delivery runners directory...</div>
       </div>
     </div>
   </main>
 
   <script type="module">
     import { enforceRoleAccess } from '../js/core/auth.js';
+    import { NexDropAPI } from '../js/core/api.js';
+
     enforceRoleAccess(['ADMIN']);
+
+    const container = document.getElementById('runnersContainer');
+
+    async function loadRunners() {
+      try {
+        const staff = await NexDropAPI.admin.listStaff();
+        const runners = (staff || []).filter(s => s.role === 'RUNNER');
+
+        if (runners.length === 0) {
+          container.innerHTML = '<div style="padding: 24px; text-align: center; color: var(--nd-color-muted);">No delivery runners registered.</div>';
+          return;
+        }
+
+        container.innerHTML = runners.map(s => {
+          const initials = (s.fullName || 'RU').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+          return `
+            <div style="display: flex; align-items: center; justify-content: space-between; padding: 16px; background: var(--nd-color-cream); border-radius: 8px;">
+              <div style="display: flex; align-items: center; gap: 14px;">
+                <div class="nd-runner-avatar" style="background: var(--nd-color-forest-green, #1B382B); color: #fff; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700;">${initials}</div>
+                <div>
+                  <strong style="font-size: 1rem;">${s.fullName}</strong>
+                  <div style="font-size: 0.82rem; color: var(--nd-color-deep-olive);">${s.phoneNumber} &bull; Internal Doorstep Runner</div>
+                </div>
+              </div>
+              <span class="nd-badge ${s.isActive ? 'nd-badge-success' : 'nd-badge-neutral'}">
+                ● ${s.isActive ? 'Active & On Duty' : 'Inactive'}
+              </span>
+            </div>
+          `;
+        }).join('');
+      } catch (err) {
+        container.innerHTML = `<div style="padding: 16px; color: red;">Failed to load runners roster: ${err.message}</div>`;
+      }
+    }
+
+    loadRunners();
   </script>
 </body>
 </html>
