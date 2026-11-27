@@ -3,7 +3,6 @@ package com.nexdrop.security.auth;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nexdrop.domain.delegation.dto.DelegateCourierOtpRequest;
 import com.nexdrop.domain.delegation.model.OtpAccessLog;
-import com.nexdrop.domain.delegation.repository.CourierOtpDelegationRepository;
 import com.nexdrop.domain.delegation.repository.OtpAccessLogRepository;
 import com.nexdrop.domain.parcel.model.Parcel;
 import com.nexdrop.domain.parcel.repository.ParcelRepository;
@@ -56,9 +55,6 @@ class SecurityAndTenantHardeningIntegrationTest {
 
     @Autowired
     private ParcelRepository parcelRepository;
-
-    @Autowired
-    private CourierOtpDelegationRepository delegationRepository;
 
     @Autowired
     private OtpAccessLogRepository accessLogRepository;
@@ -126,6 +122,7 @@ class SecurityAndTenantHardeningIntegrationTest {
 
     @AfterEach
     void tearDown() {
+        jdbcTemplate.update("DELETE FROM notifications");
         jdbcTemplate.update("DELETE FROM otp_access_logs");
         jdbcTemplate.update("DELETE FROM courier_otp_delegations");
         jdbcTemplate.update("DELETE FROM special_request_history");
@@ -175,7 +172,7 @@ class SecurityAndTenantHardeningIntegrationTest {
     @DisplayName("Security: 3. Resident cannot delegate an OTP for another resident's parcel")
     void shouldRejectResidentDelegatingForOtherResidentParcel() throws Exception {
         // residentA2 attempts to delegate OTP for parcelA1 (which belongs to residentA1)
-        String tokenA2 = jwtTokenService.generateToken(residentA2.getId(), societyA.getId(), UserRole.RESIDENT);
+        String tokenA2 = jwtTokenService.generateToken(residentA2.getId(), societyA.getId(), UserRole.RESIDENT, residentA2.getPasswordHash());
         DelegateCourierOtpRequest request = new DelegateCourierOtpRequest("123456", "Amazon");
 
         mockMvc.perform(post("/api/v1/parcels/" + parcelA1.getId() + "/delegate-courier-otp")
@@ -191,7 +188,7 @@ class SecurityAndTenantHardeningIntegrationTest {
     @DisplayName("Security: 4. Resident cannot cross society boundaries")
     void shouldRejectResidentCrossingSocietyBoundaries() throws Exception {
         // residentA1 (Society A) attempts to delegate OTP for parcelB1 (Society B)
-        String tokenA1 = jwtTokenService.generateToken(residentA1.getId(), societyA.getId(), UserRole.RESIDENT);
+        String tokenA1 = jwtTokenService.generateToken(residentA1.getId(), societyA.getId(), UserRole.RESIDENT, residentA1.getPasswordHash());
         DelegateCourierOtpRequest request = new DelegateCourierOtpRequest("123456", "Flipkart");
 
         // Trying with parcel in Society B using Society A token
@@ -215,7 +212,7 @@ class SecurityAndTenantHardeningIntegrationTest {
     @DisplayName("Security: 5. Reception user cannot access an unrelated society's delegation")
     void shouldRejectReceptionAccessingUnrelatedSocietyDelegation() throws Exception {
         // First, residentA1 delegates OTP for parcelA1
-        String tokenA1 = jwtTokenService.generateToken(residentA1.getId(), societyA.getId(), UserRole.RESIDENT);
+        String tokenA1 = jwtTokenService.generateToken(residentA1.getId(), societyA.getId(), UserRole.RESIDENT, residentA1.getPasswordHash());
         DelegateCourierOtpRequest req = new DelegateCourierOtpRequest("998877", "Amazon");
         mockMvc.perform(post("/api/v1/parcels/" + parcelA1.getId() + "/delegate-courier-otp")
                         .header("Authorization", "Bearer " + tokenA1)
@@ -224,7 +221,7 @@ class SecurityAndTenantHardeningIntegrationTest {
                 .andExpect(status().isCreated());
 
         // Now Reception B (from Society B) attempts to recover parcelA1's OTP
-        String tokenB = jwtTokenService.generateToken(receptionB.getId(), societyB.getId(), UserRole.RECEPTION);
+        String tokenB = jwtTokenService.generateToken(receptionB.getId(), societyB.getId(), UserRole.RECEPTION, receptionB.getPasswordHash());
 
         mockMvc.perform(post("/api/v1/parcels/" + parcelA1.getId() + "/recover-courier-otp")
                         .header("Authorization", "Bearer " + tokenB)
@@ -243,7 +240,7 @@ class SecurityAndTenantHardeningIntegrationTest {
     @Test
     @DisplayName("Security: 6. Authorised resident can delegate their own commercial courier OTP")
     void shouldAllowAuthorisedResidentToDelegateCourierOtp() throws Exception {
-        String tokenA1 = jwtTokenService.generateToken(residentA1.getId(), societyA.getId(), UserRole.RESIDENT);
+        String tokenA1 = jwtTokenService.generateToken(residentA1.getId(), societyA.getId(), UserRole.RESIDENT, residentA1.getPasswordHash());
         DelegateCourierOtpRequest req = new DelegateCourierOtpRequest("554433", "Amazon India");
 
         mockMvc.perform(post("/api/v1/parcels/" + parcelA1.getId() + "/delegate-courier-otp")
@@ -266,7 +263,7 @@ class SecurityAndTenantHardeningIntegrationTest {
     @DisplayName("Security: 7 & 8. Authorised reception user can recover properly delegated OTP and audit logging works")
     void shouldAllowAuthorisedReceptionToRecoverOtpAndRecordAuditLog() throws Exception {
         // 1. Resident delegates
-        String tokenA1 = jwtTokenService.generateToken(residentA1.getId(), societyA.getId(), UserRole.RESIDENT);
+        String tokenA1 = jwtTokenService.generateToken(residentA1.getId(), societyA.getId(), UserRole.RESIDENT, residentA1.getPasswordHash());
         DelegateCourierOtpRequest req = new DelegateCourierOtpRequest("778899", "Amazon Prime");
         mockMvc.perform(post("/api/v1/parcels/" + parcelA1.getId() + "/delegate-courier-otp")
                         .header("Authorization", "Bearer " + tokenA1)
@@ -275,7 +272,7 @@ class SecurityAndTenantHardeningIntegrationTest {
                 .andExpect(status().isCreated());
 
         // 2. Reception recovers at gate
-        String tokenRecA = jwtTokenService.generateToken(receptionA.getId(), societyA.getId(), UserRole.RECEPTION);
+        String tokenRecA = jwtTokenService.generateToken(receptionA.getId(), societyA.getId(), UserRole.RECEPTION, receptionA.getPasswordHash());
         mockMvc.perform(post("/api/v1/parcels/" + parcelA1.getId() + "/recover-courier-otp")
                         .header("Authorization", "Bearer " + tokenRecA)
                         .header("Idempotency-Key", "gate-intake-key-001")

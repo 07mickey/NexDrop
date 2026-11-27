@@ -84,12 +84,6 @@ public class EndToEndIntegratedApplicationWorkflowTest {
     private DeliveryAssignmentRepository assignmentRepository;
 
     @Autowired
-    private DeliveryAttemptRepository attemptRepository;
-
-    @Autowired
-    private HandoverOtpRepository otpRepository;
-
-    @Autowired
     private PasswordEncoder passwordEncoder;
 
     @Autowired
@@ -161,6 +155,10 @@ public class EndToEndIntegratedApplicationWorkflowTest {
         jdbcTemplate.update("DELETE FROM parcel_otp_authorization_history");
         jdbcTemplate.update("DELETE FROM parcel_otp_authorizations");
         jdbcTemplate.update("DELETE FROM parcels");
+        jdbcTemplate.update("DELETE FROM staff_invitations");
+        jdbcTemplate.update("DELETE FROM account_audit_logs");
+        jdbcTemplate.update("DELETE FROM platform_audit_logs");
+        jdbcTemplate.update("DELETE FROM society_registration_requests");
         jdbcTemplate.update("DELETE FROM users");
         jdbcTemplate.update("DELETE FROM apartment_units");
         jdbcTemplate.update("DELETE FROM buildings");

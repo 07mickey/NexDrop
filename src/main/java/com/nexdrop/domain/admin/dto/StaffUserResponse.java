@@ -15,8 +15,14 @@ public record StaffUserResponse(
         String email,
         UserRole role,
         boolean isActive,
-        LocalDateTime createdAt
+        LocalDateTime createdAt,
+        String staffLoginId
 ) {
+    public StaffUserResponse(Long id, Long societyId, String fullName, String phoneNumber,
+                             String email, UserRole role, boolean isActive, LocalDateTime createdAt) {
+        this(id, societyId, fullName, phoneNumber, email, role, isActive, createdAt, null);
+    }
+
     public static StaffUserResponse fromEntity(User user) {
         return new StaffUserResponse(
                 user.getId(),
@@ -26,7 +32,8 @@ public record StaffUserResponse(
                 user.getEmail(),
                 user.getRole(),
                 user.isActive(),
-                user.getCreatedAt()
+                user.getCreatedAt(),
+                user.getStaffLoginId()
         );
     }
 }

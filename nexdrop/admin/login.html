@@ -60,7 +60,7 @@
       <aside class="nd-cinema-auth-panel">
         <div class="nd-cinema-auth-card">
           <div class="nd-card-brand-row">
-            <img src="../assets/images/nexdrop-logo.png" alt="NEXDROP" class="nd-card-brand-img" width="130" height="48" />
+            <img src="../assets/images/nexdrop-logo-horizontal.png" alt="NEXDROP" class="nd-card-brand-img" width="204" height="44" />
           </div>
 
           <div id="signInContainer">
@@ -76,7 +76,7 @@
                   <span class="nd-input-icon">
                     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
                   </span>
-                  <input type="text" id="phoneInput" class="nd-card-input" placeholder="Admin Phone Number" required autocomplete="username" />
+                  <input type="text" id="phoneInput" class="nd-card-input" placeholder="Staff ID (ADM-XXXX) or Phone Number" required autocomplete="username" />
                 </div>
               </div>
 
@@ -98,6 +98,20 @@
                 Open Admin Console &rarr;
               </button>
 
+              <div style="margin-top: 14px; text-align: center;">
+                <button type="button" id="showPasswordRequestBtn" aria-expanded="false" aria-controls="passwordRequestPanel" style="border:0; background:none; color:var(--nd-color-forest-green,#1B382B); font:inherit; font-size:.85rem; font-weight:600; text-decoration:underline; cursor:pointer;">Forgot your password? Request help</button>
+              </div>
+              <section id="passwordRequestPanel" hidden style="margin-top: 14px; padding: 16px; border: 1px solid var(--nd-color-sand, #E6E1D8); border-radius: 8px;">
+                <h3 style="margin: 0 0 6px; font-size: 1rem;">Request help from the Platform Owner</h3>
+                <p style="margin: 0 0 12px; font-size: 0.82rem; color: var(--nd-color-muted, #726E65);">Your Society Admin login ID is on your account invitation. The request will be reviewed in the Platform Owner console. No password is sent or changed automatically.</p>
+                <label for="requestStaffLoginId" style="display:block; margin-bottom:5px; font-size:0.82rem; font-weight:600;">Society Admin login ID</label>
+                <input id="requestStaffLoginId" class="nd-card-input" type="text" required maxlength="32" autocomplete="username" placeholder="ADM-XXXX" style="margin-bottom:10px;" />
+                <label for="requestNote" style="display:block; margin-bottom:5px; font-size:0.82rem; font-weight:600;">Note (optional)</label>
+                <textarea id="requestNote" class="nd-card-input" maxlength="500" rows="3" placeholder="Add context for the Platform Owner" style="resize:vertical; margin-bottom:10px;"></textarea>
+                <div id="passwordRequestMessage" role="status" aria-live="polite" style="font-size:0.82rem; margin-bottom:8px;"></div>
+                <button type="button" id="submitPasswordRequestBtn" class="nd-btn nd-btn-outline" style="width:100%; justify-content:center;">Send request</button>
+              </section>
+
               <div class="nd-card-portal-links" style="margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--nd-color-sand, #E6E1D8); font-size: 0.8rem; text-align: center; color: var(--nd-color-muted, #726E65);">
                 <span>Other Portals</span>
                 <div style="margin-top: 6px; display: flex; justify-content: center; gap: 8px; flex-wrap: wrap;">
@@ -106,6 +120,8 @@
                   <a href="../reception/login.html" style="color: var(--nd-color-forest-green, #1B382B); font-weight: 600; text-decoration: none;">Reception Desk</a>
                   <span>&bull;</span>
                   <a href="../delivery/login.html" style="color: var(--nd-color-forest-green, #1B382B); font-weight: 600; text-decoration: none;">Runner Portal</a>
+                  <span>&bull;</span>
+                  <a href="../register-society.html" style="color: #64748B; font-weight: 500; text-decoration: none;">Onboard Society</a>
                 </div>
               </div>
             </form>
@@ -123,6 +139,49 @@
     const submitBtn = document.getElementById('submitBtn');
     const errorBanner = document.getElementById('loginErrorBanner');
     const pwdToggleBtn = document.getElementById('pwdToggleBtn');
+    const showPasswordRequestBtn = document.getElementById('showPasswordRequestBtn');
+    const passwordRequestPanel = document.getElementById('passwordRequestPanel');
+    const requestStaffLoginId = document.getElementById('requestStaffLoginId');
+    const requestNote = document.getElementById('requestNote');
+    const requestMessage = document.getElementById('passwordRequestMessage');
+    const submitPasswordRequestBtn = document.getElementById('submitPasswordRequestBtn');
+
+    showPasswordRequestBtn.addEventListener('click', () => {
+      const isOpen = !passwordRequestPanel.hidden;
+      passwordRequestPanel.hidden = isOpen;
+      showPasswordRequestBtn.setAttribute('aria-expanded', String(!isOpen));
+      if (!isOpen) requestStaffLoginId.focus();
+    });
+
+    submitPasswordRequestBtn.addEventListener('click', async () => {
+      const staffLoginId = requestStaffLoginId.value.trim().toUpperCase();
+      if (!staffLoginId) {
+        requestStaffLoginId.focus();
+        requestMessage.textContent = 'Enter your Society Admin login ID.';
+        requestMessage.style.color = '#9B2C2C';
+        return;
+      }
+      submitPasswordRequestBtn.disabled = true;
+      requestMessage.textContent = 'Sending request…';
+      requestMessage.style.color = '';
+      try {
+        const result = await NexDropAPI.auth.requestAdminPasswordReset(staffLoginId, requestNote.value);
+        requestMessage.textContent = result.message;
+        requestMessage.style.color = 'var(--nd-color-forest-green, #1B382B)';
+        submitPasswordRequestBtn.textContent = 'Request sent';
+      } catch (err) {
+        requestMessage.textContent = err.message || 'The request could not be sent. Try again.';
+        requestMessage.style.color = '#9B2C2C';
+        submitPasswordRequestBtn.disabled = false;
+      }
+    });
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const loginId = urlParams.get('loginId') || urlParams.get('phone');
+    if (loginId) {
+      phoneInput.value = loginId;
+      passwordInput.focus();
+    }
 
     if (pwdToggleBtn && passwordInput) {
       pwdToggleBtn.addEventListener('click', () => {

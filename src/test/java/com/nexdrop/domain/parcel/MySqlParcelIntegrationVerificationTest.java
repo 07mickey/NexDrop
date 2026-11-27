@@ -101,10 +101,10 @@ class MySqlParcelIntegrationVerificationTest {
         Parcel parcel = parcelRepository.save(new Parcel(society, unit, resident, "TRACK-MYSQL-1", "BlueDart"));
         ParcelIntake intake = intakeRepository.save(new ParcelIntake(society, parcel, staff,
                 IntakeType.INITIAL_RECEIPT, PackageCondition.INTACT, "RACK-M1"));
-        ParcelPhoto photo = photoRepository.save(new ParcelPhoto(society, parcel, intake,
+        photoRepository.save(new ParcelPhoto(society, parcel, intake,
                 PhotoType.INTAKE_CONDITION, "uploads/parcel-photos/p1.jpg", "p1.jpg", 204800L,
                 "image/jpeg", "a591a6d40bf420404a011733cfb7b190d62c65bf0bcda32b57b277d9ad9f146e"));
-        ParcelHistory history = historyRepository.save(new ParcelHistory(society, parcel, null,
+        historyRepository.save(new ParcelHistory(society, parcel, null,
                 ParcelStatus.EXPECTED, resident, UserRole.RESIDENT, "Parcel registered"));
 
         // Verify retrieval

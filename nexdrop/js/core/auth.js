@@ -1,42 +1,12 @@
 /**
  * ============================================================================
  * NEXDROP CORE — AUTHENTICATION & ACCESS CONTROL
- * Manages user sessions, role-based route protection, and demo credentials.
+ * Manages user sessions and role-based route protection.
  * ============================================================================
  */
 
 import { NexDropAPI } from './api.js';
-
-export const BACKEND_DEMO_CREDENTIALS = {
-  RECEPTION: {
-    phone: '+919100000001',
-    password: 'StaffPass123!',
-    role: 'RECEPTION',
-    label: 'Reception Desk (Anita Sharma)',
-    target: 'reception/dashboard.html'
-  },
-  RESIDENT: {
-    phone: '+919200000002',
-    password: 'ResidentPass123!',
-    role: 'RESIDENT',
-    label: 'Resident (Vikram Sen - Flat 304)',
-    target: 'resident/dashboard.html'
-  },
-  RUNNER: {
-    phone: '+919300000003',
-    password: 'RunnerPass123!',
-    role: 'RUNNER',
-    label: 'Doorstep Runner (Ramesh Kumar)',
-    target: 'delivery/dashboard.html'
-  },
-  ADMIN: {
-    phone: '+919400000004',
-    password: 'AdminPass123!',
-    role: 'ADMIN',
-    label: 'Society Manager (Priya Nair)',
-    target: 'admin/dashboard.html'
-  }
-};
+import { initGlobalMotion } from './motion.js';
 
 export function getBasePath() {
   const p = window.location.pathname;
@@ -49,6 +19,9 @@ export function getBasePath() {
 export function navigateToRolePortal(role) {
   const base = getBasePath();
   switch (role) {
+    case 'PLATFORM_SUPER_ADMIN':
+      window.location.href = `${base}platform/dashboard.html`;
+      break;
     case 'RESIDENT':
       window.location.href = `${base}resident/dashboard.html`;
       break;
@@ -108,11 +81,20 @@ export function syncUserProfileUI() {
   const roleEls = document.querySelectorAll('.user-role-label, #sidebarUserRole');
   roleEls.forEach(el => {
     let roleText = user.role;
+    if (user.role === 'PLATFORM_SUPER_ADMIN') roleText = 'Platform Super Administrator';
     if (user.role === 'RESIDENT') roleText = `Resident • Flat ${user.unitNumber || '304'}`;
     if (user.role === 'RECEPTION') roleText = 'Front Desk Staff';
     if (user.role === 'RUNNER') roleText = 'Doorstep Runner';
     if (user.role === 'ADMIN') roleText = 'Society Administrator';
     el.innerText = roleText;
+  });
+
+  // Society / Community Name
+  const communityEls = document.querySelectorAll('.nd-community-name, #topbarSocietyName, .community-badge-name');
+  communityEls.forEach(el => {
+    if (user.societyName) {
+      el.innerText = user.societyName;
+    }
   });
 
   // Avatar Initials
@@ -128,6 +110,13 @@ export function syncUserProfileUI() {
   const greetingEl = document.getElementById('userGreeting');
   if (greetingEl && user.fullName) {
     greetingEl.innerText = user.fullName.split(' ')[0];
+  }
+
+  // Initialize Motion System & Accessible Interactions
+  try {
+    initGlobalMotion();
+  } catch (e) {
+    console.debug('initGlobalMotion deferred:', e);
   }
 }
 

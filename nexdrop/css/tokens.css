@@ -113,6 +113,37 @@
   --nd-shadow-lg: 0 12px 36px rgba(48, 47, 39, 0.09);
   --nd-shadow-glow: 0 0 24px rgba(11, 36, 24, 0.25);
 
-  /* Transitions */
+  /* Legacy Transition Alias */
   --nd-transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* ============================================================================
+     NEXDROP MOTION SYSTEM DESIGN TOKENS
+     Harmonized timing, easing curves, and spatial elevation offsets
+     ============================================================================ */
+  /* Durations */
+  --nd-motion-duration-instant: 75ms;
+  --nd-motion-duration-fast: 140ms;       /* Fast feedback: buttons, chips, icons, hover */
+  --nd-motion-duration-normal: 200ms;     /* Standard transitions: dropdowns, tabs, cards */
+  --nd-motion-duration-slow: 260ms;       /* Modals, dialogs, drawers, toast entrances */
+  --nd-motion-duration-deliberate: 320ms;  /* Full-width layout transitions, sidebars */
+
+  /* Easing Curves */
+  --nd-ease-default: cubic-bezier(0.16, 1, 0.3, 1);    /* Smooth quintic ease-out */
+  --nd-ease-out: cubic-bezier(0.0, 0.0, 0.2, 1);        /* Responsive deceleration */
+  --nd-ease-in: cubic-bezier(0.4, 0.0, 1, 1);          /* Deliberate acceleration */
+  --nd-ease-in-out: cubic-bezier(0.4, 0.0, 0.2, 1);     /* Smooth ease-in-out */
+  --nd-ease-spring: cubic-bezier(0.34, 1.35, 0.64, 1);  /* Natural tactile spring micro-interaction */
+
+  /* Motion Distances */
+  --nd-motion-slide-sm: 4px;
+  --nd-motion-slide-md: 8px;
+  --nd-motion-slide-lg: 16px;
+
+  /* Standard Motion Transition Shorthands */
+  --nd-transition-fast: all var(--nd-motion-duration-fast) var(--nd-ease-out);
+  --nd-transition-normal: all var(--nd-motion-duration-normal) var(--nd-ease-default);
+  --nd-transition-slow: all var(--nd-motion-duration-slow) var(--nd-ease-default);
+  --nd-transition-spring: transform var(--nd-motion-duration-normal) var(--nd-ease-spring), box-shadow var(--nd-motion-duration-normal) var(--nd-ease-out);
+  --nd-transition-fade: opacity var(--nd-motion-duration-normal) var(--nd-ease-out);
+  --nd-transition-transform: transform var(--nd-motion-duration-fast) var(--nd-ease-out);
 }

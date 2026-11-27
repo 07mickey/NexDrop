@@ -71,7 +71,7 @@
       <div class="nd-topbar-divider"></div>
       <div class="nd-community-badge">
         <span class="nd-community-name">The Grove Residences</span>
-        <span class="nd-community-subtext">The Living Lobby / Prototype community</span>
+        <span class="nd-community-subtext">Residential community operations</span>
       </div>
     </div>
     <div class="nd-topbar-right">
@@ -145,7 +145,20 @@
           </thead>
           <tbody id="allParcelsTable">
             <tr>
-              <td colspan="6" style="text-align: center; padding: 32px; color: var(--nd-color-deep-olive);">Loading parcels directory...</td>
+              <td><div class="nd-skeleton nd-skeleton-text" style="width: 120px;"></div></td>
+              <td><div class="nd-skeleton nd-skeleton-text" style="width: 140px; margin-bottom: 4px;"></div><div class="nd-skeleton nd-skeleton-text" style="width: 80px; height: 10px;"></div></td>
+              <td><div class="nd-skeleton nd-skeleton-text" style="width: 110px;"></div></td>
+              <td><div class="nd-skeleton nd-skeleton-text" style="width: 90px; height: 22px; border-radius: 9999px;"></div></td>
+              <td><div class="nd-skeleton nd-skeleton-text" style="width: 130px; height: 26px; border-radius: 4px;"></div></td>
+              <td><div class="nd-skeleton nd-skeleton-text" style="width: 80px; height: 28px; border-radius: 4px;"></div></td>
+            </tr>
+            <tr>
+              <td><div class="nd-skeleton nd-skeleton-text" style="width: 110px;"></div></td>
+              <td><div class="nd-skeleton nd-skeleton-text" style="width: 130px; margin-bottom: 4px;"></div><div class="nd-skeleton nd-skeleton-text" style="width: 75px; height: 10px;"></div></td>
+              <td><div class="nd-skeleton nd-skeleton-text" style="width: 100px;"></div></td>
+              <td><div class="nd-skeleton nd-skeleton-text" style="width: 90px; height: 22px; border-radius: 9999px;"></div></td>
+              <td><div class="nd-skeleton nd-skeleton-text" style="width: 130px; height: 26px; border-radius: 4px;"></div></td>
+              <td><div class="nd-skeleton nd-skeleton-text" style="width: 80px; height: 28px; border-radius: 4px;"></div></td>
             </tr>
           </tbody>
         </table>
@@ -182,6 +195,7 @@
   <script type="module">
     import { enforceRoleAccess } from '../js/core/auth.js';
     import { NexDropAPI } from '../js/core/api.js';
+    import { openModal as openMotionModal, closeModal as closeMotionModal } from '../js/core/motion.js';
 
     enforceRoleAccess(['RECEPTION', 'ADMIN']);
 
@@ -344,13 +358,13 @@
       modalSubtext.innerHTML = `Parcel: <code>${tracking}</code> · Verified at front desk`;
       const chars = String(plainOtp).split('');
       modalDigits.innerHTML = chars.map(c => `<div class="nd-otp-char">${c}</div>`).join('');
-      modal.style.display = 'flex';
+      openMotionModal(modal);
     }
 
     closeBtn.addEventListener('click', () => {
       // Clear OTP from DOM & memory
       modalDigits.innerHTML = '';
-      modal.style.display = 'none';
+      closeMotionModal(modal);
       loadTable();
     });
 

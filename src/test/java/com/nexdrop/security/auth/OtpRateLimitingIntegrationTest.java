@@ -106,7 +106,6 @@ class OtpRateLimitingIntegrationTest {
     private DeliveryAssignment assignment1;
     private DeliveryAssignment assignment2;
     private Parcel parcel1;
-    private Parcel parcel2;
     private HandoverOtp handoverOtp1;
 
     @BeforeEach
@@ -142,7 +141,7 @@ class OtpRateLimitingIntegrationTest {
         assignment2 = assignmentRepository.saveAndFlush(new DeliveryAssignment(society, booking2, runner, reception));
 
         parcel1 = parcelRepository.saveAndFlush(new Parcel(society, u1, resident1, "TRACK-PM-100", "Amazon"));
-        parcel2 = parcelRepository.saveAndFlush(new Parcel(society, u2, resident2, "TRACK-PM-200", "Flipkart"));
+        parcelRepository.saveAndFlush(new Parcel(society, u2, resident2, "TRACK-PM-200", "Flipkart"));
 
         handoverOtp1 = handoverOtpRepository.saveAndFlush(new HandoverOtp(
                 society, booking1, passwordEncoder.encode("123456"), LocalDateTime.now().plusHours(2)));
@@ -150,6 +149,7 @@ class OtpRateLimitingIntegrationTest {
 
     @AfterEach
     void tearDown() {
+        jdbcTemplate.update("DELETE FROM notifications");
         jdbcTemplate.update("DELETE FROM otp_access_logs");
         jdbcTemplate.update("DELETE FROM courier_otp_delegations");
         jdbcTemplate.update("DELETE FROM special_request_history");
@@ -173,7 +173,7 @@ class OtpRateLimitingIntegrationTest {
     @Test
     @DisplayName("Verification 1: Resident CANNOT exhaust another resident's courier delegation limit by submitting their parcel ID")
     void shouldPreventExhaustingAnotherResidentsCourierDelegationLimit() throws Exception {
-        String tokenRes2 = jwtTokenService.generateToken(resident2.getId(), society.getId(), UserRole.RESIDENT);
+        String tokenRes2 = jwtTokenService.generateToken(resident2.getId(), society.getId(), UserRole.RESIDENT, resident2.getPasswordHash());
         DelegateCourierOtpRequest req = new DelegateCourierOtpRequest("999999", "Amazon");
 
         // Resident 2 attempts to delegate OTP for parcel 1 (which belongs to resident 1) 15 times
@@ -190,7 +190,7 @@ class OtpRateLimitingIntegrationTest {
         assertThat(otpRateLimiter.getDelegationParcelCount(parcel1.getId())).isZero();
 
         // Legitimate owner (Resident 1) can now delegate without 429
-        String tokenRes1 = jwtTokenService.generateToken(resident1.getId(), society.getId(), UserRole.RESIDENT);
+        String tokenRes1 = jwtTokenService.generateToken(resident1.getId(), society.getId(), UserRole.RESIDENT, resident1.getPasswordHash());
         mockMvc.perform(post("/api/v1/parcels/" + parcel1.getId() + "/delegate-courier-otp")
                         .header("Authorization", "Bearer " + tokenRes1)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -201,7 +201,7 @@ class OtpRateLimitingIntegrationTest {
     @Test
     @DisplayName("Verification 2 & 3: Authorization is validated BEFORE user-controlled booking ID can affect rate limits")
     void shouldPreventExhaustingBookingOtpLimitWithInvalidAssignment() throws Exception {
-        String runnerToken = jwtTokenService.generateToken(runner.getId(), society.getId(), UserRole.RUNNER);
+        String runnerToken = jwtTokenService.generateToken(runner.getId(), society.getId(), UserRole.RUNNER, runner.getPasswordHash());
 
         // Attacker attempts verification for booking1 using a bogus assignment ID 99999L
         VerifyOtpAndDeliverRequest req = new VerifyOtpAndDeliverRequest(
@@ -225,7 +225,7 @@ class OtpRateLimitingIntegrationTest {
     @Test
     @DisplayName("Verification 4: Shared IP tolerance - different residents sharing an apartment network operate independently")
     void shouldAllowIndependentOperationsForDifferentBookingsOnSameIp() throws Exception {
-        String runnerToken = jwtTokenService.generateToken(runner.getId(), society.getId(), UserRole.RUNNER);
+        String runnerToken = jwtTokenService.generateToken(runner.getId(), society.getId(), UserRole.RUNNER, runner.getPasswordHash());
 
         // Runner attempts bad OTP on booking1 up to limit (5 attempts) from shared gateway IP 192.168.10.1
         for (int i = 1; i <= 5; i++) {
@@ -272,7 +272,7 @@ class OtpRateLimitingIntegrationTest {
     @Test
     @DisplayName("Verification 6: Repeated incorrect OTP submissions preserve the database 3-attempt lockout")
     void shouldPreserveThreeAttemptDomainLockoutBeforeRateLimiting() throws Exception {
-        String runnerToken = jwtTokenService.generateToken(runner.getId(), society.getId(), UserRole.RUNNER);
+        String runnerToken = jwtTokenService.generateToken(runner.getId(), society.getId(), UserRole.RUNNER, runner.getPasswordHash());
 
         // Attempt 1: Wrong OTP -> 400 Bad Request
         VerifyOtpAndDeliverRequest req1 = new VerifyOtpAndDeliverRequest(
@@ -318,14 +318,14 @@ class OtpRateLimitingIntegrationTest {
     @DisplayName("Verification 7: Courier OTP recovery has effective rate limiting for staff")
     void shouldThrottleCourierOtpRecoveryAttemptsOnSameParcel() throws Exception {
         // Resident delegates OTP
-        String tokenRes1 = jwtTokenService.generateToken(resident1.getId(), society.getId(), UserRole.RESIDENT);
+        String tokenRes1 = jwtTokenService.generateToken(resident1.getId(), society.getId(), UserRole.RESIDENT, resident1.getPasswordHash());
         mockMvc.perform(post("/api/v1/parcels/" + parcel1.getId() + "/delegate-courier-otp")
                         .header("Authorization", "Bearer " + tokenRes1)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new DelegateCourierOtpRequest("445566", "Amazon"))))
                 .andExpect(status().isCreated());
 
-        String tokenRec = jwtTokenService.generateToken(reception.getId(), society.getId(), UserRole.RECEPTION);
+        String tokenRec = jwtTokenService.generateToken(reception.getId(), society.getId(), UserRole.RECEPTION, reception.getPasswordHash());
 
         // Allowed up to 5 recoveries
         for (int i = 1; i <= 5; i++) {
@@ -385,7 +385,6 @@ class OtpRateLimitingIntegrationTest {
     @Test
     @DisplayName("Verification 9: Rate-limit storage evicts expired buckets and avoids indefinite growth")
     void shouldEvictExpiredBucketsAndPreventUnboundedMemoryGrowth() {
-        long pastTime = Instant.now().getEpochSecond() - 400; // Expired 400s ago (window is 60s)
         OtpRateLimiter limiter = new OtpRateLimiter(5, 60, 30, 10, 300, 60, 5, 300, 30, false, 2);
 
         // Put 3 expired buckets into limiter directly
@@ -402,7 +401,7 @@ class OtpRateLimitingIntegrationTest {
     @Test
     @DisplayName("Verification 10: Error responses do NOT expose sensitive OTP information or hashes")
     void shouldNotExposeSensitiveOtpInformationInErrorResponses() throws Exception {
-        String runnerToken = jwtTokenService.generateToken(runner.getId(), society.getId(), UserRole.RUNNER);
+        String runnerToken = jwtTokenService.generateToken(runner.getId(), society.getId(), UserRole.RUNNER, runner.getPasswordHash());
 
         VerifyOtpAndDeliverRequest req = new VerifyOtpAndDeliverRequest(
                 society.getId(), assignment1.getId(), booking1.getId(), runner.getId(), "999999", "Notes", List.of()

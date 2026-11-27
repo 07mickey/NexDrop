@@ -67,24 +67,63 @@ class JwtTokenServiceTest {
     }
 
     @Test
-    @DisplayName("Successfully creates service and issues valid tokens with 256-bit secret")
+    @DisplayName("Successfully creates service and issues valid tokens with 256-bit secret and full SHA-256 fingerprint")
     void shouldGenerateAndValidateTokenSuccessfully() {
         JwtTokenService service = new JwtTokenService(VALID_SECRET, 30, objectMapper);
+        String bcryptHash = "$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy";
 
-        String token = service.generateToken(101L, 1L, UserRole.RESIDENT);
+        String token = service.generateToken(101L, 1L, UserRole.RESIDENT, bcryptHash);
         assertThat(token).isNotBlank();
 
         NexDropPrincipal principal = service.validateAndParseToken(token);
         assertThat(principal.userId()).isEqualTo(101L);
         assertThat(principal.societyId()).isEqualTo(1L);
         assertThat(principal.role()).isEqualTo(UserRole.RESIDENT);
+        assertThat(principal.passwordFingerprint()).hasSize(64);
+        assertThat(principal.passwordFingerprint()).isEqualTo(service.computeFingerprint(bcryptHash));
+    }
+
+    @Test
+    @DisplayName("Rejects token generation when passwordHash is null or blank")
+    void shouldRejectTokenGenerationWithoutPasswordHash() {
+        JwtTokenService service = new JwtTokenService(VALID_SECRET, 30, objectMapper);
+
+        assertThatThrownBy(() -> service.generateToken(101L, 1L, UserRole.RESIDENT, null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("passwordHash");
+
+        assertThatThrownBy(() -> service.generateToken(101L, 1L, UserRole.RESIDENT, "   "))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("passwordHash");
+    }
+
+    @Test
+    @DisplayName("Rejects signed token missing required pwd fingerprint claim")
+    void shouldRejectTokenMissingFingerprintClaim() throws Exception {
+        JwtTokenService service = new JwtTokenService(VALID_SECRET, 30, objectMapper);
+        String headerB64 = Base64.getUrlEncoder().withoutPadding()
+                .encodeToString("{\"alg\":\"HS256\",\"typ\":\"JWT\"}".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        long now = java.time.Instant.now().getEpochSecond();
+        String payloadJson = "{\"sub\":\"101\",\"societyId\":1,\"role\":\"RESIDENT\",\"iat\":" + now + ",\"exp\":" + (now + 600) + ",\"iss\":\"nexdrop\"}";
+        String payloadB64 = Base64.getUrlEncoder().withoutPadding()
+                .encodeToString(payloadJson.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        String signingInput = headerB64 + "." + payloadB64;
+
+        javax.crypto.Mac mac = javax.crypto.Mac.getInstance("HmacSHA256");
+        mac.init(new javax.crypto.spec.SecretKeySpec(Base64.getDecoder().decode(VALID_SECRET), "HmacSHA256"));
+        String sigB64 = Base64.getUrlEncoder().withoutPadding().encodeToString(mac.doFinal(signingInput.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+
+        String unsignedPwdToken = signingInput + "." + sigB64;
+        assertThatThrownBy(() -> service.validateAndParseToken(unsignedPwdToken))
+                .isInstanceOf(BadCredentialsException.class)
+                .hasMessageContaining("pwd");
     }
 
     @Test
     @DisplayName("Rejects token with tampered signature")
     void shouldRejectTamperedToken() {
         JwtTokenService service = new JwtTokenService(VALID_SECRET, 30, objectMapper);
-        String token = service.generateToken(101L, 1L, UserRole.RESIDENT);
+        String token = service.generateToken(101L, 1L, UserRole.RESIDENT, "$2a$10$hashvaluefortestingonly1234567890");
         String tampered = token.substring(0, token.length() - 4) + "XXXX";
 
         assertThatThrownBy(() -> service.validateAndParseToken(tampered))

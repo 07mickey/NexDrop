@@ -45,7 +45,6 @@ public class DeliveryService {
     private final DeliveryBookingRepository deliveryBookingRepository;
     private final BookingParcelRepository bookingParcelRepository;
     private final DeliveryAssignmentRepository deliveryAssignmentRepository;
-    private final DeliveryAttemptRepository deliveryAttemptRepository;
     private final HandoverOtpRepository handoverOtpRepository;
     private final ParcelRepository parcelRepository;
     private final ParcelHistoryRepository parcelHistoryRepository;
@@ -65,7 +64,6 @@ public class DeliveryService {
             DeliveryBookingRepository deliveryBookingRepository,
             BookingParcelRepository bookingParcelRepository,
             DeliveryAssignmentRepository deliveryAssignmentRepository,
-            DeliveryAttemptRepository deliveryAttemptRepository,
             HandoverOtpRepository handoverOtpRepository,
             ParcelRepository parcelRepository,
             ParcelHistoryRepository parcelHistoryRepository,
@@ -82,7 +80,6 @@ public class DeliveryService {
         this.deliveryBookingRepository = deliveryBookingRepository;
         this.bookingParcelRepository = bookingParcelRepository;
         this.deliveryAssignmentRepository = deliveryAssignmentRepository;
-        this.deliveryAttemptRepository = deliveryAttemptRepository;
         this.handoverOtpRepository = handoverOtpRepository;
         this.parcelRepository = parcelRepository;
         this.parcelHistoryRepository = parcelHistoryRepository;

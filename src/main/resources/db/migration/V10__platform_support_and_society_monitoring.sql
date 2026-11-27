@@ -1,0 +1,46 @@
+-- V10: Platform Support Issue Desk and Monitoring
+CREATE TABLE IF NOT EXISTS `support_issues` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `reference_number` varchar(32) NOT NULL,
+  `society_id` bigint NOT NULL,
+  `reported_by_user_id` bigint NOT NULL,
+  `title` varchar(200) NOT NULL,
+  `description` text NOT NULL,
+  `category` varchar(50) NOT NULL DEFAULT 'GENERAL',
+  `priority` varchar(20) NOT NULL DEFAULT 'MEDIUM',
+  `status` varchar(30) NOT NULL DEFAULT 'OPEN',
+  `attachment_path` varchar(500) DEFAULT NULL,
+  `attachment_filename` varchar(255) DEFAULT NULL,
+  `resolution_notes` text,
+  `resolved_at` datetime DEFAULT NULL,
+  `resolved_by_user_id` bigint DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `reference_number` (`reference_number`),
+  KEY `fk_support_issue_reporter` (`reported_by_user_id`),
+  KEY `fk_support_issue_resolver` (`resolved_by_user_id`),
+  KEY `idx_support_issue_society` (`society_id`),
+  KEY `idx_support_issue_status` (`status`),
+  KEY `idx_support_issue_priority` (`priority`),
+  CONSTRAINT `fk_support_issue_reporter` FOREIGN KEY (`reported_by_user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_support_issue_resolver` FOREIGN KEY (`resolved_by_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_support_issue_society` FOREIGN KEY (`society_id`) REFERENCES `societies` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS `support_issue_messages` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `issue_id` bigint NOT NULL,
+  `sender_user_id` bigint NOT NULL,
+  `sender_role` varchar(40) NOT NULL,
+  `message` text NOT NULL,
+  `is_internal_note` tinyint(1) NOT NULL DEFAULT '0',
+  `attachment_path` varchar(500) DEFAULT NULL,
+  `attachment_filename` varchar(255) DEFAULT NULL,
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `fk_support_msg_sender` (`sender_user_id`),
+  KEY `idx_support_msg_issue` (`issue_id`),
+  CONSTRAINT `fk_support_msg_issue` FOREIGN KEY (`issue_id`) REFERENCES `support_issues` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_support_msg_sender` FOREIGN KEY (`sender_user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

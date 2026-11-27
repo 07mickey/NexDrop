@@ -14,6 +14,7 @@
 </head>
 <body class="nd-app-layout">
 
+  <!-- Top Bar -->
   <header class="nd-topbar">
     <div class="nd-topbar-left">
       <a href="../index.html" class="nd-brand-link">
@@ -22,20 +23,21 @@
       </a>
       <div class="nd-topbar-divider"></div>
       <div class="nd-community-badge">
-        <span class="nd-community-name">The Grove Residences</span>
-        <span class="nd-community-subtext">The Living Lobby / Prototype community</span>
+        <span class="nd-community-name" id="topbarSocietyName">Loading Society...</span>
+        <span class="nd-community-subtext">Front Desk & Vault Intake Roster</span>
       </div>
     </div>
     <div class="nd-topbar-right">
-      <span class="nd-date-display">SUN, 22 NOV 2026</span>
-      <span class="nd-role-pill-badge">AD</span>
+      <span class="nd-date-display" id="dateDisplay">TODAY</span>
+      <span class="nd-role-pill-badge">ADMIN</span>
     </div>
   </header>
 
+  <!-- Sidebar -->
   <aside class="nd-sidebar">
     <div class="nd-sidebar-header">
-      <div class="nd-sidebar-property">THE GROVE</div>
-      <div class="nd-sidebar-property-sub">Residences ⌄</div>
+      <div class="nd-sidebar-property" id="sidebarSocietyName">NEXDROP</div>
+      <div class="nd-sidebar-property-sub">Facility Admin ⌄</div>
     </div>
 
     <div class="nd-nav-group-label">WORKSPACE</div>
@@ -43,40 +45,59 @@
       <a href="dashboard.html" class="nd-nav-item">
         <span>Overview</span>
       </a>
+      <a href="staff-management.html" class="nd-nav-item active">
+        <span>Staff Management</span>
+      </a>
+      <a href="residents.html" class="nd-nav-item">
+        <span>Residents</span>
+      </a>
       <a href="parcels.html" class="nd-nav-item">
-        <span>Parcels</span>
+        <span>Parcel Monitoring</span>
       </a>
-      <a href="delivery-personnel.html" class="nd-nav-item">
-        <span>Runners</span>
+      <a href="assignments.html" class="nd-nav-item">
+        <span>Runner Assignments</span>
       </a>
-      <a href="reception-staff.html" class="nd-nav-item active">
-        <span>Reception Staff</span>
+      <a href="support.html" class="nd-nav-item">
+        <span>Support Tickets</span>
       </a>
-      <a href="reports.html" class="nd-nav-item">
-        <span>Reports</span>
+      <a href="audit-trail.html" class="nd-nav-item">
+        <span>Activity / Audit Trail</span>
       </a>
-      <a href="complaints.html" class="nd-nav-item">
-        <span>Feedback</span>
+      <a href="settings.html" class="nd-nav-item">
+        <span>Society Settings</span>
       </a>
     </nav>
 
     <div class="nd-sidebar-footer">
-      <a href="dashboard.html" class="nd-switch-role-btn">
-        <span>← Back to overview</span>
-      </a>
+      <div class="nd-user-card">
+        <div class="nd-user-avatar" id="adminAvatar">AD</div>
+        <div class="nd-user-info">
+          <span class="nd-user-name" id="adminName">Society Admin</span>
+          <span class="nd-user-role-label">Administrator</span>
+        </div>
+        <button class="nd-logout-btn" id="logoutBtn" title="Sign out">✕</button>
+      </div>
     </div>
   </aside>
 
-  <main class="nd-main-wrapper">
-    <div class="nd-workspace-header">
-      <div class="nd-workspace-category">04 / ADMINISTRATOR</div>
-      <h1 class="nd-workspace-title">Reception Staff Roster.</h1>
-      <p class="nd-workspace-subtitle">Front desk and vault intake staff.</p>
+  <!-- Main Canvas -->
+  <main class="nd-main-wrapper" style="max-width: 1000px;">
+    <div class="nd-workspace-header" style="display: flex; justify-content: space-between; align-items: flex-start;">
+      <div>
+        <div class="nd-workspace-category">STAFF GOVERNANCE / RECEPTION ROSTER</div>
+        <h1 class="nd-workspace-title">Reception Staff Roster.</h1>
+        <p class="nd-workspace-subtitle">Front desk and vault intake staff managing courier handoffs and parcel reception.</p>
+      </div>
+      <div>
+        <a href="staff-management.html" class="nd-btn nd-btn-primary">
+          + Manage & Invite Staff
+        </a>
+      </div>
     </div>
 
-    <div class="nd-card" style="max-width: 800px;">
+    <div class="nd-card">
       <div id="receptionStaffContainer" style="display: flex; flex-direction: column; gap: 16px;">
-        <div style="padding: 24px; text-align: center; color: var(--nd-color-muted);">Loading reception staff directory...</div>
+        <div style="padding: 32px; text-align: center; color: var(--nd-color-muted);">Loading reception staff directory...</div>
       </div>
     </div>
   </main>
@@ -87,6 +108,26 @@
 
     enforceRoleAccess(['ADMIN']);
 
+    const user = NexDropAPI.auth.getCurrentUser();
+    if (user) {
+      if (user.societyName) {
+        document.getElementById('topbarSocietyName').innerText = user.societyName;
+        document.getElementById('sidebarSocietyName').innerText = user.societyName.toUpperCase();
+      }
+      document.getElementById('adminName').innerText = user.fullName || 'Society Admin';
+      const initials = (user.fullName || 'AD').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+      document.getElementById('adminAvatar').innerText = initials;
+    }
+
+    document.getElementById('dateDisplay').innerText = new Date().toLocaleDateString('en-US', {
+      weekday: 'short', day: '2-digit', month: 'short', year: 'numeric'
+    }).toUpperCase();
+
+    document.getElementById('logoutBtn').addEventListener('click', (e) => {
+      e.preventDefault();
+      NexDropAPI.auth.logout();
+    });
+
     const container = document.getElementById('receptionStaffContainer');
 
     async function loadReceptionStaff() {
@@ -95,30 +136,48 @@
         const reception = (staff || []).filter(s => s.role === 'RECEPTION');
 
         if (reception.length === 0) {
-          container.innerHTML = '<div style="padding: 24px; text-align: center; color: var(--nd-color-muted);">No reception staff registered.</div>';
+          container.innerHTML = `
+            <div style="padding: 40px; text-align: center; color: var(--nd-color-muted);">
+              <div style="font-size: 28px; margin-bottom: 8px;">🛎️</div>
+              <div style="font-weight: 600; color: #475569; margin-bottom: 4px;">No reception staff registered</div>
+              <p style="margin: 0; font-size: 0.85rem;">Invite front-desk reception staff through Staff Management to begin parcel intake.</p>
+            </div>
+          `;
           return;
         }
 
         container.innerHTML = reception.map(s => {
           const initials = (s.fullName || 'ST').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
           return `
-            <div style="display: flex; align-items: center; justify-content: space-between; padding: 16px; background: var(--nd-color-cream); border-radius: 8px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; padding: 16px; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px;">
               <div style="display: flex; align-items: center; gap: 14px;">
-                <div class="nd-runner-avatar" style="background: var(--nd-color-deep-olive); color: #fff; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700;">${initials}</div>
+                <div class="nd-runner-avatar" style="background: var(--nd-color-deep-olive); color: #fff; width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700;">${initials}</div>
                 <div>
-                  <strong style="font-size: 1rem;">${s.fullName}</strong>
-                  <div style="font-size: 0.82rem; color: var(--nd-color-deep-olive);">${s.phoneNumber} &bull; Front Desk & Vault Intake</div>
+                  <strong style="font-size: 1rem; color: #0F172A;">${escapeHtml(s.fullName)}</strong>
+                  <div style="font-size: 0.82rem; color: #64748B; margin-top: 2px;">
+                    Staff ID: <code>${escapeHtml(s.staffLoginId || '—')}</code> &bull; ${escapeHtml(s.phoneNumber || '—')}
+                  </div>
                 </div>
               </div>
-              <span class="nd-badge ${s.isActive ? 'nd-badge-success' : 'nd-badge-neutral'}">
-                ● ${s.isActive ? 'Active Staff' : 'Inactive'}
-              </span>
+              <div style="display: flex; align-items: center; gap: 12px;">
+                <span class="nd-badge ${s.isActive ? 'nd-badge-success' : 'nd-badge-neutral'}">
+                  ● ${s.isActive ? 'Active Duty' : 'Deactivated'}
+                </span>
+                <a href="staff-management.html" class="nd-btn nd-btn-outline nd-btn-sm">
+                  Manage ⚙
+                </a>
+              </div>
             </div>
           `;
         }).join('');
       } catch (err) {
-        container.innerHTML = `<div style="padding: 16px; color: red;">Failed to load staff roster: ${err.message}</div>`;
+        container.innerHTML = `<div style="padding: 16px; color: #DC2626;">Failed to load staff roster: ${escapeHtml(err.message)}</div>`;
       }
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
     loadReceptionStaff();

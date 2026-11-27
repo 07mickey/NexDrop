@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEXDROP — Security & Account Audit Trail</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/app-shell.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <style>
+    .nd-table-wrap {
+      overflow-x: auto;
+      border: 1px solid rgba(0,0,0,0.08);
+      border-radius: 8px;
+      background: #fff;
+    }
+    .nd-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.88rem;
+    }
+    .nd-table th {
+      background: var(--nd-color-cream);
+      padding: 12px 16px;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--nd-color-deep-olive);
+      border-bottom: 1px solid rgba(0,0,0,0.08);
+    }
+    .nd-table td {
+      padding: 14px 16px;
+      border-bottom: 1px solid rgba(0,0,0,0.05);
+      vertical-align: middle;
+    }
+    .nd-table tr:last-child td {
+      border-bottom: none;
+    }
+  </style>
+</head>
+<body class="nd-app-layout">
+
+  <!-- Top Bar -->
+  <header class="nd-topbar">
+    <div class="nd-topbar-left">
+      <a href="../index.html" class="nd-brand-link">
+        <span class="nd-brand-dot"></span>
+        NexDrop
+      </a>
+      <div class="nd-topbar-divider"></div>
+      <div class="nd-community-badge">
+        <span class="nd-community-name" id="topbarSocietyName">Loading Society...</span>
+        <span class="nd-community-subtext">Security & Account Audit Trail</span>
+      </div>
+    </div>
+    <div class="nd-topbar-right">
+      <span class="nd-date-display" id="dateDisplay">TODAY</span>
+      <span class="nd-role-pill-badge">ADMIN</span>
+    </div>
+  </header>
+
+  <!-- Sidebar -->
+  <aside class="nd-sidebar">
+    <div class="nd-sidebar-header">
+      <div class="nd-sidebar-property" id="sidebarSocietyName">NEXDROP</div>
+      <div class="nd-sidebar-property-sub">Facility Admin ⌄</div>
+    </div>
+
+    <div class="nd-nav-group-label">WORKSPACE</div>
+    <nav class="nd-sidebar-nav">
+      <a href="dashboard.html" class="nd-nav-item">
+        <span>Overview</span>
+      </a>
+      <a href="staff-management.html" class="nd-nav-item">
+        <span>Staff Management</span>
+      </a>
+      <a href="residents.html" class="nd-nav-item">
+        <span>Residents</span>
+      </a>
+      <a href="parcels.html" class="nd-nav-item">
+        <span>Parcel Monitoring</span>
+      </a>
+      <a href="assignments.html" class="nd-nav-item">
+        <span>Runner Assignments</span>
+      </a>
+      <a href="support.html" class="nd-nav-item">
+        <span>Support Tickets</span>
+      </a>
+      <a href="audit-trail.html" class="nd-nav-item active">
+        <span>Activity / Audit Trail</span>
+      </a>
+      <a href="settings.html" class="nd-nav-item">
+        <span>Society Settings</span>
+      </a>
+    </nav>
+
+    <div class="nd-sidebar-footer">
+      <div class="nd-user-card">
+        <div class="nd-user-avatar" id="adminAvatar">AD</div>
+        <div class="nd-user-info">
+          <span class="nd-user-name" id="adminName">Society Admin</span>
+          <span class="nd-user-role-label">Administrator</span>
+        </div>
+        <button class="nd-logout-btn" id="logoutBtn" title="Sign out">✕</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Canvas -->
+  <main class="nd-main-wrapper" style="max-width: 1100px;">
+    <div class="nd-workspace-header">
+      <div class="nd-workspace-category">COMPLIANCE & GOVERNANCE LOGS</div>
+      <h1 class="nd-workspace-title">Account & Activity Audit Trail.</h1>
+      <p class="nd-workspace-subtitle">Immutable audit trail of staff invitations, activations, status changes, unit verifications, and logins.</p>
+    </div>
+
+    <!-- Filters & Search Controls -->
+    <div style="display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap;">
+      <input type="text" id="auditSearchInput" placeholder="Search by details, action, actor ID, or IP..." class="nd-card-input" style="flex: 1; min-width: 260px; padding: 10px 14px; font-size: 0.88rem;" />
+      <select id="auditRoleFilter" class="nd-card-input" style="width: 180px; padding: 10px 14px; font-size: 0.88rem;">
+        <option value="ALL">All Roles</option>
+        <option value="ADMIN">ADMIN</option>
+        <option value="RECEPTION">RECEPTION</option>
+        <option value="RUNNER">RUNNER</option>
+        <option value="RESIDENT">RESIDENT</option>
+      </select>
+    </div>
+
+    <!-- Audit Table -->
+    <div class="nd-table-wrap">
+      <table class="nd-table">
+        <thead>
+          <tr>
+            <th>Timestamp</th>
+            <th>Action</th>
+            <th>Role</th>
+            <th>Target User</th>
+            <th>Operational Details</th>
+            <th>Client IP</th>
+          </tr>
+        </thead>
+        <tbody id="auditTableBody">
+          <tr>
+            <td colspan="6" style="text-align: center; padding: 32px; color: var(--nd-color-muted);">Loading audit logs...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+
+  <script type="module">
+    import { enforceRoleAccess } from '../js/core/auth.js';
+    import { NexDropAPI } from '../js/core/api.js';
+
+    enforceRoleAccess(['ADMIN']);
+
+    const user = NexDropAPI.auth.getCurrentUser();
+    if (user) {
+      if (user.societyName) {
+        document.getElementById('topbarSocietyName').innerText = user.societyName;
+        document.getElementById('sidebarSocietyName').innerText = user.societyName.toUpperCase();
+      }
+      document.getElementById('adminName').innerText = user.fullName || 'Society Admin';
+      const initials = (user.fullName || 'AD').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+      document.getElementById('adminAvatar').innerText = initials;
+    }
+
+    document.getElementById('dateDisplay').innerText = new Date().toLocaleDateString('en-US', {
+      weekday: 'short', day: '2-digit', month: 'short', year: 'numeric'
+    }).toUpperCase();
+
+    document.getElementById('logoutBtn').addEventListener('click', (e) => {
+      e.preventDefault();
+      NexDropAPI.auth.logout();
+    });
+
+    let allLogs = [];
+
+    async function loadAuditLogs() {
+      try {
+        const logs = await NexDropAPI.admin.listStaffActivity();
+        allLogs = logs || [];
+        renderTable();
+      } catch (err) {
+        document.getElementById('auditTableBody').innerHTML = `
+          <tr><td colspan="6" style="text-align:center; padding: 24px; color: #b91c1c;">Failed to load audit logs: ${err.message}</td></tr>
+        `;
+      }
+    }
+
+    function renderTable() {
+      const q = document.getElementById('auditSearchInput').value.trim().toLowerCase();
+      const roleFilter = document.getElementById('auditRoleFilter').value;
+
+      let filtered = allLogs.filter(log => {
+        const matchQ = !q ||
+          (log.action && log.action.toLowerCase().includes(q)) ||
+          (log.details && log.details.toLowerCase().includes(q)) ||
+          (log.ipAddress && log.ipAddress.includes(q)) ||
+          (log.targetUserId && String(log.targetUserId).includes(q));
+
+        if (!matchQ) return false;
+        if (roleFilter !== 'ALL' && log.role !== roleFilter) return false;
+        return true;
+      });
+
+      const tbody = document.getElementById('auditTableBody');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; padding: 32px; color: var(--nd-color-muted);">No audit records match the filter criteria.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(log => {
+        const isDeact = (log.action || '').includes('DEACTIVAT') || (log.action || '').includes('RESET');
+        const badgeClass = isDeact ? 'nd-badge-warning'
+          : ((log.action || '').includes('ACTIVAT') ? 'nd-badge-success' : 'nd-badge-info');
+
+        return `
+          <tr>
+            <td style="white-space: nowrap;">
+              <div>${log.createdAt ? new Date(log.createdAt).toLocaleDateString() : '—'}</div>
+              <div style="font-size: 0.78rem; color: var(--nd-color-muted);">${log.createdAt ? new Date(log.createdAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit', second:'2-digit'}) : '—'}</div>
+            </td>
+            <td>
+              <span class="nd-badge ${badgeClass}">${log.action}</span>
+            </td>
+            <td><strong>${log.role || '—'}</strong></td>
+            <td>
+              <span class="nd-mono">User #${log.targetUserId || log.actorUserId || '—'}</span>
+            </td>
+            <td>
+              <div style="max-width: 400px; word-break: break-word;">${log.details || '—'}</div>
+            </td>
+            <td>
+              <span class="nd-mono" style="font-size: 0.8rem; color: var(--nd-color-muted);">${log.ipAddress || 'internal'}</span>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('auditSearchInput').addEventListener('input', renderTable);
+    document.getElementById('auditRoleFilter').addEventListener('change', renderTable);
+
+    loadAuditLogs();
+  </script>
+</body>
+</html>

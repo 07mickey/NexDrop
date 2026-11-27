@@ -12,6 +12,17 @@ public record AdminDashboardStatsResponse(
         long totalResidents,
         long totalReception,
         long activeDeliveries,
-        long completedDeliveries
+        long completedDeliveries,
+        long activeReception,
+        long pendingStaffInvitations,
+        long unverifiedResidents
 ) {
+    public AdminDashboardStatsResponse(
+            long totalParcels, long storedParcels, long outForDeliveryParcels,
+            long deliveredParcels, long activeRunners, long totalResidents,
+            long totalReception, long activeDeliveries, long completedDeliveries) {
+        this(totalParcels, storedParcels, outForDeliveryParcels, deliveredParcels,
+             activeRunners, totalResidents, totalReception, activeDeliveries, completedDeliveries,
+             totalReception, 0L, 0L);
+    }
 }

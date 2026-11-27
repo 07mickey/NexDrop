@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEXDROP — Society Profile & Facility Settings</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/app-shell.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <style>
+    .settings-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      margin-bottom: 24px;
+    }
+    @media (max-width: 900px) {
+      .settings-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 12px 0;
+      border-bottom: 1px solid #E2E8F0;
+      font-size: 0.9rem;
+    }
+    .meta-row:last-child {
+      border-bottom: none;
+    }
+    .meta-lbl {
+      color: #64748B;
+      font-weight: 500;
+    }
+    .meta-val {
+      color: #0F172A;
+      font-weight: 600;
+    }
+    .role-card {
+      background: #FFFFFF;
+      border: 1px solid #CBD5E1;
+      border-radius: 8px;
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+    .role-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+  </style>
+</head>
+<body class="nd-app-layout">
+
+  <!-- Top Bar -->
+  <header class="nd-topbar">
+    <div class="nd-topbar-left">
+      <a href="../index.html" class="nd-brand-link">
+        <span class="nd-brand-dot"></span>
+        NexDrop
+      </a>
+      <div class="nd-topbar-divider"></div>
+      <div class="nd-community-badge">
+        <span class="nd-community-name" id="topbarSocietyName">Loading Society...</span>
+        <span class="nd-community-subtext">Facility Governance & Profile</span>
+      </div>
+    </div>
+    <div class="nd-topbar-right">
+      <span class="nd-date-display" id="dateDisplay">TODAY</span>
+      <span class="nd-role-pill-badge">ADMIN</span>
+    </div>
+  </header>
+
+  <!-- Sidebar -->
+  <aside class="nd-sidebar">
+    <div class="nd-sidebar-header">
+      <div class="nd-sidebar-property" id="sidebarSocietyName">NEXDROP</div>
+      <div class="nd-sidebar-property-sub">Facility Admin ⌄</div>
+    </div>
+
+    <div class="nd-nav-group-label">WORKSPACE</div>
+    <nav class="nd-sidebar-nav">
+      <a href="dashboard.html" class="nd-nav-item">
+        <span>Overview</span>
+      </a>
+      <a href="staff-management.html" class="nd-nav-item">
+        <span>Staff Management</span>
+      </a>
+      <a href="residents.html" class="nd-nav-item">
+        <span>Residents</span>
+      </a>
+      <a href="parcels.html" class="nd-nav-item">
+        <span>Parcel Monitoring</span>
+      </a>
+      <a href="assignments.html" class="nd-nav-item">
+        <span>Runner Assignments</span>
+      </a>
+      <a href="support.html" class="nd-nav-item">
+        <span>Support Tickets</span>
+      </a>
+      <a href="audit-trail.html" class="nd-nav-item">
+        <span>Activity / Audit Trail</span>
+      </a>
+      <a href="settings.html" class="nd-nav-item active">
+        <span>Society Settings</span>
+      </a>
+    </nav>
+
+    <div class="nd-sidebar-footer">
+      <div class="nd-user-card">
+        <div class="nd-user-avatar" id="adminAvatar">AD</div>
+        <div class="nd-user-info">
+          <span class="nd-user-name" id="adminName">Society Admin</span>
+          <span class="nd-user-role-label">Administrator</span>
+        </div>
+        <button class="nd-logout-btn" id="logoutBtn" title="Sign out">✕</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Canvas -->
+  <main class="nd-main-wrapper" style="max-width: 1140px;">
+    <div class="nd-workspace-header">
+      <div class="nd-workspace-category">ADMINISTRATOR / FACILITY GOVERNANCE</div>
+      <h1 class="nd-workspace-title">Society Profile & Settings.</h1>
+      <p class="nd-workspace-subtitle">COMMUNITY ATTRIBUTES, ACCESS CONTROL POLICIES, ROLE PERMISSIONS & ACCOUNT SECURITY</p>
+    </div>
+
+    <!-- Alert Banner -->
+    <div id="statusAlert" style="display: none; padding: 12px 16px; border-radius: 6px; margin-bottom: 20px; font-size: 0.88rem;"></div>
+
+    <!-- Top Grid: Society Property Profile & Account Security -->
+    <div class="settings-grid">
+      <!-- Left Card: Society Information -->
+      <div class="nd-card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+          <h3 style="font-family: var(--nd-font-display); font-size: 1.2rem; margin: 0;">Community Profile</h3>
+          <span id="socStatusBadge" class="nd-badge nd-badge-success">APPROVED</span>
+        </div>
+
+        <div class="meta-row">
+          <span class="meta-lbl">Society Name</span>
+          <span class="meta-val" id="socNameVal">—</span>
+        </div>
+        <div class="meta-row">
+          <span class="meta-lbl">Unique Society Code</span>
+          <span class="meta-val"><code id="socCodeVal">—</code></span>
+        </div>
+        <div class="meta-row">
+          <span class="meta-lbl">Society ID</span>
+          <span class="meta-val" id="socIdVal">—</span>
+        </div>
+        <div class="meta-row">
+          <span class="meta-lbl">Tenant Governance Status</span>
+          <span class="meta-val" id="socReviewStatusVal">—</span>
+        </div>
+
+        <div style="margin-top: 20px; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 14px;">
+          <div style="font-size: 0.78rem; text-transform: uppercase; font-weight: 700; color: #64748B; margin-bottom: 4px;">
+            Multi-Tenant Isolation Notice
+          </div>
+          <p style="margin: 0; font-size: 0.82rem; color: #475569; line-height: 1.4;">
+            All staff invitations, resident unit verifications, parcel custody transfers, and support requests are strictly isolated to your society database tenant.
+          </p>
+        </div>
+      </div>
+
+      <!-- Right Card: Administrator Account & Password Management -->
+      <div class="nd-card">
+        <h3 style="font-family: var(--nd-font-display); font-size: 1.2rem; margin: 0 0 16px 0;">Account & Security</h3>
+        
+        <div class="meta-row">
+          <span class="meta-lbl">Administrator Full Name</span>
+          <span class="meta-val" id="adminNameVal">—</span>
+        </div>
+        <div class="meta-row">
+          <span class="meta-lbl">Staff Login ID</span>
+          <span class="meta-val"><code id="adminStaffIdVal">—</code></span>
+        </div>
+        <div class="meta-row">
+          <span class="meta-lbl">Registered Phone Number</span>
+          <span class="meta-val" id="adminPhoneVal">—</span>
+        </div>
+        <div class="meta-row">
+          <span class="meta-lbl">Registered Email</span>
+          <span class="meta-val" id="adminEmailVal">—</span>
+        </div>
+
+        <div style="margin-top: 20px; border-top: 1px solid #E2E8F0; padding-top: 16px;">
+          <h4 style="font-size: 0.95rem; margin: 0 0 12px 0; color: #0F172A;">Update Admin Password</h4>
+          <form id="changePasswordForm">
+            <div style="margin-bottom: 10px;">
+              <input type="password" id="curPassword" placeholder="Current Password" required class="nd-card-input" style="width: 100%; padding: 8px 12px; font-size: 0.85rem; box-sizing: border-box;">
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px;">
+              <input type="password" id="newPassword" placeholder="New Password" required minlength="8" class="nd-card-input" style="width: 100%; padding: 8px 12px; font-size: 0.85rem; box-sizing: border-box;">
+              <input type="password" id="confirmPassword" placeholder="Confirm New Password" required minlength="8" class="nd-card-input" style="width: 100%; padding: 8px 12px; font-size: 0.85rem; box-sizing: border-box;">
+            </div>
+            <button type="submit" id="savePasswordBtn" class="nd-btn nd-btn-outline nd-btn-sm" style="width: 100%; justify-content: center;">
+              Update Security Credentials
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 2: Staff Permissions & Role Architecture -->
+    <div class="nd-table-card">
+      <div class="nd-card-header">
+        <h3 class="nd-card-title">Staff Permissions & Operational Roles Architecture</h3>
+        <span style="font-size: 0.82rem; color: #64748B;">Role-Based Access Control (RBAC)</span>
+      </div>
+
+      <div style="padding: 24px;">
+        <!-- Role 1: Reception -->
+        <div class="role-card">
+          <div class="role-card-header">
+            <div>
+              <strong style="font-size: 1rem; color: #0F172A;">Reception Staff</strong>
+              <code style="font-size: 0.8rem; background: #EFF6FF; color: #1D4ED8; padding: 2px 6px; border-radius: 4px; margin-left: 8px;">ROLE_RECEPTION</code>
+            </div>
+            <span class="nd-badge nd-badge-neutral">Permanent ID: REC-XXXX</span>
+          </div>
+          <p style="margin: 0 0 10px 0; font-size: 0.85rem; color: #475569; line-height: 1.4;">
+            Front desk intake specialists responsible for receiving parcels from couriers, verifying resident destination units, scanning bar codes, and maintaining facility vault custody.
+          </p>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <span class="nd-badge nd-badge-info">Log Inbound Parcels</span>
+            <span class="nd-badge nd-badge-info">Vault Custody Management</span>
+            <span class="nd-badge nd-badge-info">Resident Locker Deposit</span>
+            <span class="nd-badge nd-badge-info">Assign Delivery to Runners</span>
+          </div>
+        </div>
+
+        <!-- Role 2: Runner -->
+        <div class="role-card">
+          <div class="role-card-header">
+            <div>
+              <strong style="font-size: 1rem; color: #0F172A;">Delivery Runner</strong>
+              <code style="font-size: 0.8rem; background: #F0FDF4; color: #15803D; padding: 2px 6px; border-radius: 4px; margin-left: 8px;">ROLE_RUNNER</code>
+            </div>
+            <span class="nd-badge nd-badge-neutral">Permanent ID: RUN-XXXX</span>
+          </div>
+          <p style="margin: 0 0 10px 0; font-size: 0.85rem; color: #475569; line-height: 1.4;">
+            Internal building delivery personnel dispatching packages from the reception intake desk directly to resident apartment doorsteps.
+          </p>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <span class="nd-badge nd-badge-success">Accept Dispatch Runs</span>
+            <span class="nd-badge nd-badge-success">Building Wayfinding & Tower Transit</span>
+            <span class="nd-badge nd-badge-success">Resident-Controlled OTP Verification</span>
+            <span class="nd-badge nd-badge-success">Doorstep Handover Confirmation</span>
+          </div>
+        </div>
+
+        <!-- Role 3: Admin -->
+        <div class="role-card" style="margin-bottom: 0;">
+          <div class="role-card-header">
+            <div>
+              <strong style="font-size: 1rem; color: #0F172A;">Society Administrator</strong>
+              <code style="font-size: 0.8rem; background: #FEF3C7; color: #B45309; padding: 2px 6px; border-radius: 4px; margin-left: 8px;">ROLE_ADMIN</code>
+            </div>
+            <span class="nd-badge nd-badge-neutral">Permanent ID: ADM-XXXX</span>
+          </div>
+          <p style="margin: 0 0 10px 0; font-size: 0.85rem; color: #475569; line-height: 1.4;">
+            Chief facility manager with complete authority over staff identity lifecycle, resident unit verification, parcel monitoring, and platform incident reporting.
+          </p>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <span class="nd-badge nd-badge-warning">Staff Identity & Invitation Provisioning</span>
+            <span class="nd-badge nd-badge-warning">Single-Use Staff Password Resets</span>
+            <span class="nd-badge nd-badge-warning">Resident Unit Association Verification</span>
+            <span class="nd-badge nd-badge-warning">Facility Audit Trail & Platform Support</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script type="module">
+    import { enforceRoleAccess } from '../js/core/auth.js';
+    import { NexDropAPI } from '../js/core/api.js';
+
+    enforceRoleAccess(['ADMIN']);
+
+    const user = NexDropAPI.auth.getCurrentUser();
+    if (user) {
+      if (user.societyName) {
+        document.getElementById('topbarSocietyName').innerText = user.societyName;
+        document.getElementById('sidebarSocietyName').innerText = user.societyName.toUpperCase();
+        document.getElementById('socNameVal').innerText = user.societyName;
+      }
+      document.getElementById('adminName').innerText = user.fullName || 'Society Admin';
+      const initials = (user.fullName || 'AD').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+      document.getElementById('adminAvatar').innerText = initials;
+
+      document.getElementById('socIdVal').innerText = user.societyId || '—';
+      document.getElementById('socCodeVal').innerText = user.societyCode || (user.societyName ? user.societyName.slice(0, 6).toUpperCase() : 'NEX');
+      
+      const status = user.societyStatus || 'APPROVED';
+      const badge = document.getElementById('socStatusBadge');
+      badge.innerText = status;
+      badge.className = `nd-badge ${status === 'APPROVED' ? 'nd-badge-success' : 'nd-badge-warning'}`;
+      document.getElementById('socReviewStatusVal').innerText = status === 'PENDING_REVIEW' ? 'Provisional Access (Under Platform Review)' : 'Approved & Verified Tenant';
+
+      document.getElementById('adminNameVal').innerText = user.fullName || '—';
+      document.getElementById('adminStaffIdVal').innerText = user.staffLoginId || '—';
+      document.getElementById('adminPhoneVal').innerText = user.phoneNumber || '—';
+      document.getElementById('adminEmailVal').innerText = user.email || '—';
+    }
+
+    document.getElementById('dateDisplay').innerText = new Date().toLocaleDateString('en-US', {
+      weekday: 'short', day: '2-digit', month: 'short', year: 'numeric'
+    }).toUpperCase();
+
+    document.getElementById('logoutBtn').addEventListener('click', (e) => {
+      e.preventDefault();
+      NexDropAPI.auth.logout();
+    });
+
+    function showAlert(msg, isError = false) {
+      const el = document.getElementById('statusAlert');
+      el.style.display = 'block';
+      el.style.background = isError ? '#FEF2F2' : '#F0FDF4';
+      el.style.border = isError ? '1px solid #EF4444' : '1px solid #22C55E';
+      el.style.color = isError ? '#991B1B' : '#166534';
+      el.innerText = msg;
+      setTimeout(() => { el.style.display = 'none'; }, 4000);
+    }
+
+    // Change Password Form
+    document.getElementById('changePasswordForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const curPwd = document.getElementById('curPassword').value;
+      const newPwd = document.getElementById('newPassword').value;
+      const confPwd = document.getElementById('confirmPassword').value;
+
+      if (newPwd !== confPwd) {
+        showAlert('New password and confirmation do not match.', true);
+        return;
+      }
+
+      const btn = document.getElementById('savePasswordBtn');
+      btn.disabled = true;
+      btn.innerText = 'Updating password...';
+
+      try {
+        await NexDropAPI.auth.changeStaffPassword(curPwd, newPwd);
+        showAlert('Password updated successfully! Please keep your new credentials secure.');
+        document.getElementById('changePasswordForm').reset();
+      } catch (err) {
+        showAlert('Password update failed: ' + err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'Update Security Credentials';
+      }
+    });
+  </script>
+</body>
+</html>
+

@@ -34,7 +34,7 @@ fi
 
 ADMIN_PHONE="${ADMIN_PHONE:-}"
 if [ -z "$ADMIN_PHONE" ]; then
-    read -r -p "Enter Administrator Phone Number [e.g., +919400000004]: " ADMIN_PHONE
+    read -r -p "Enter Administrator Phone Number [e.g., +919876543210]: " ADMIN_PHONE
 fi
 
 ADMIN_EMAIL="${ADMIN_EMAIL:-}"

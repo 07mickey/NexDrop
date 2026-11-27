@@ -34,7 +34,10 @@ public final class SecurityUtils {
         if (principal == null) {
             throw new AccessDeniedException("Access denied: Unauthenticated caller. Security principal is required.");
         }
-        if (targetSocietyId != null && !principal.societyId().equals(targetSocietyId)) {
+        if (principal.role() == UserRole.PLATFORM_SUPER_ADMIN) {
+            return;
+        }
+        if (principal.societyId() == null || (targetSocietyId != null && !principal.societyId().equals(targetSocietyId))) {
             throw new AccessDeniedException("Access denied: Caller from society " + principal.societyId()
                     + " cannot access resources of society " + targetSocietyId);
         }

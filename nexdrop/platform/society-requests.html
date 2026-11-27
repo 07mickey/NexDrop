@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEXDROP — Society Onboarding Applications</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/app-shell.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <style>
+    .filter-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    .filter-btn {
+      padding: 6px 14px;
+      border-radius: 20px;
+      border: 1px solid var(--nd-color-sand, #E6E1D8);
+      background: #FFFFFF;
+      font-size: 0.82rem;
+      cursor: pointer;
+      font-weight: 500;
+    }
+    .filter-btn.active {
+      background: #0F172A;
+      color: #FFFFFF;
+      border-color: #0F172A;
+    }
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.6);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 20px;
+    }
+    .modal-dialog {
+      background: #FFFFFF;
+      border-radius: 12px;
+      max-width: 580px;
+      width: 100%;
+      padding: 28px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+    }
+  </style>
+</head>
+<body class="nd-app-layout">
+
+  <!-- Top Bar -->
+  <header class="nd-topbar">
+    <div class="nd-topbar-left">
+      <a href="../index.html" class="nd-brand-link">
+        <span class="nd-brand-dot"></span>
+        NexDrop
+      </a>
+      <div class="nd-topbar-divider"></div>
+      <div class="nd-community-badge">
+        <span class="nd-community-name">NexDrop Platform</span>
+        <span class="nd-community-subtext">Root Multi-Society Governance</span>
+      </div>
+    </div>
+    <div class="nd-topbar-right">
+      <span class="nd-date-display" id="dateDisplay">TODAY</span>
+      <span class="nd-role-pill-badge" style="background:#0F172A; color:#F8FAFC;">SUPER ADMIN</span>
+    </div>
+  </header>
+
+  <!-- Sidebar -->
+  <aside class="nd-sidebar">
+    <div class="nd-sidebar-header">
+      <div class="nd-sidebar-property">NEXDROP ROOT</div>
+      <div class="nd-sidebar-property-sub">Platform Admin ⌄</div>
+    </div>
+
+    <div class="nd-nav-group-label">GOVERNANCE</div>
+    <nav class="nd-sidebar-nav">
+      <a href="dashboard.html" class="nd-nav-item">
+        <span>Platform Overview</span>
+      </a>
+      <a href="society-requests.html" class="nd-nav-item active">
+        <span>Society Requests</span>
+      </a>
+      <a href="societies.html" class="nd-nav-item">
+        <span>Societies Directory</span>
+      </a>
+      <a href="support.html" class="nd-nav-item">
+        <span>Support Desk</span>
+      </a>
+      <a href="audit-logs.html" class="nd-nav-item">
+        <span>Platform Audit Logs</span>
+      </a>
+    </nav>
+
+    <div class="nd-sidebar-footer">
+      <div class="nd-user-card">
+        <div class="nd-user-avatar" id="adminAvatar">SA</div>
+        <div class="nd-user-info">
+          <span class="nd-user-name" id="adminName">Super Administrator</span>
+          <span class="nd-user-role-label">Platform Operator</span>
+        </div>
+        <button class="nd-logout-btn" id="logoutBtn" title="Sign out">✕</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="nd-main-wrapper">
+    <div class="nd-workspace-header">
+      <div class="nd-workspace-category">GOVERNANCE / ONBOARDING</div>
+      <h1 class="nd-workspace-title">Society Registration Requests.</h1>
+      <p class="nd-workspace-subtitle">INSPECT APARTMENT COMMUNITY APPLICATIONS & PROVISION ADMIN CREDENTIALS</p>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="filter-bar">
+      <button class="filter-btn active" data-status="ALL">All Requests</button>
+      <button class="filter-btn" data-status="PENDING">Pending Review</button>
+      <button class="filter-btn" data-status="APPROVED">Approved</button>
+      <button class="filter-btn" data-status="REJECTED">Rejected</button>
+    </div>
+
+    <!-- Table Container -->
+    <div class="nd-table-card">
+      <div id="requestsTableContainer">
+        <div style="padding: 24px; text-align: center; color: var(--nd-color-muted);">Loading requests...</div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Approval Result Modal -->
+  <div class="modal-overlay" id="approvalModal">
+    <div class="modal-dialog">
+      <div style="text-align: center; margin-bottom: 20px;">
+        <div style="width: 48px; height: 48px; border-radius: 50%; background: #E8F5E9; color: #2E7D32; display: inline-flex; align-items: center; justify-content: center; font-size: 24px; margin-bottom: 12px;">✓</div>
+        <h2 style="font-family: var(--nd-font-display); font-size: 1.4rem; color: #1E293B; margin-bottom: 4px;">Society Approved Successfully!</h2>
+        <p style="color: #64748B; font-size: 0.88rem; margin: 0;">Unique Society Admin ID and single-use activation credentials generated.</p>
+      </div>
+
+      <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 16px; margin-bottom: 20px; font-size: 0.88rem;">
+        <div style="margin-bottom: 8px;"><strong>Society:</strong> <span id="appModalSocietyName">—</span> (<span id="appModalSocietyCode" style="font-family: var(--nd-font-mono);">—</span>)</div>
+        <div style="margin-bottom: 8px;"><strong>Admin Login ID:</strong> <code id="appModalAdminId" style="background:#E2E8F0; padding:2px 6px; border-radius:4px; font-weight:700;">—</code></div>
+        <div style="margin-bottom: 12px;"><strong>Activation Link:</strong>
+          <div style="margin-top: 4px; display: flex; gap: 8px;">
+            <input type="text" id="appModalActivationLink" readonly style="flex:1; padding: 6px 10px; font-size: 0.8rem; font-family: var(--nd-font-mono); border: 1px solid #CBD5E1; border-radius: 4px; background: #FFFFFF;" />
+            <button id="copyActivationLinkBtn" class="nd-btn nd-btn-outline nd-btn-sm">Copy</button>
+          </div>
+        </div>
+        <p style="font-size: 0.78rem; color: #64748B; margin: 0;">
+          * Share this activation link privately with the society administrator. The link expires in 72 hours and can be used once to set credentials.
+        </p>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end;">
+        <button id="closeApprovalModalBtn" class="nd-btn nd-btn-primary">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rejection Modal -->
+  <div class="modal-overlay" id="rejectionModal">
+    <div class="modal-dialog">
+      <h2 style="font-family: var(--nd-font-display); font-size: 1.3rem; color: #1E293B; margin-bottom: 8px;">Reject Application</h2>
+      <p style="color: #64748B; font-size: 0.85rem; margin-bottom: 16px;">
+        Provide an explanation for rejecting this society application. The reason will be stored in the permanent audit trail.
+      </p>
+
+      <div style="margin-bottom: 16px;">
+        <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 6px;">Reason for Rejection *</label>
+        <textarea id="rejectionReasonInput" rows="3" style="width: 100%; padding: 10px; border: 1.5px solid #CBD5E1; border-radius: 6px; font-size: 0.88rem; box-sizing: border-box;" placeholder="e.g. Incomplete address verification or duplicate representative submission..."></textarea>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 10px;">
+        <button id="cancelRejectionBtn" class="nd-btn nd-btn-outline">Cancel</button>
+        <button id="confirmRejectionBtn" class="nd-btn nd-btn-danger" style="background:#DC2626; color:#FFF;">Confirm Rejection</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { enforceRoleAccess } from '../js/core/auth.js';
+    import { NexDropAPI } from '../js/core/api.js';
+
+    enforceRoleAccess(['PLATFORM_SUPER_ADMIN']);
+
+    const user = NexDropAPI.auth.getCurrentUser();
+    if (user) {
+      document.getElementById('adminName').innerText = user.fullName || 'Platform Super Admin';
+    }
+
+    document.getElementById('dateDisplay').innerText = new Date().toLocaleDateString('en-US', {
+      weekday: 'short', day: '2-digit', month: 'short', year: 'numeric'
+    }).toUpperCase();
+
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      NexDropAPI.auth.logout();
+    });
+
+    let currentFilter = 'ALL';
+    let targetRejectId = null;
+
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentFilter = btn.dataset.status;
+        loadRequests();
+      });
+    });
+
+    async function loadRequests() {
+      const container = document.getElementById('requestsTableContainer');
+      container.innerHTML = '<div style="padding: 24px; text-align: center; color: var(--nd-color-muted);">Loading requests...</div>';
+
+      try {
+        const requests = await NexDropAPI.platform.listApplications(currentFilter);
+        if (!requests || requests.length === 0) {
+          container.innerHTML = `<div style="padding: 32px; text-align: center; color: var(--nd-color-muted);">No ${currentFilter === 'ALL' ? '' : currentFilter.toLowerCase()} applications found.</div>`;
+          return;
+        }
+
+        container.innerHTML = `
+          <table class="nd-table" style="width: 100%;">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Society</th>
+                <th>Location</th>
+                <th>Representative</th>
+                <th>Units</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${requests.map(r => `
+                <tr>
+                  <td style="font-family: var(--nd-font-mono);">#REQ-${r.id}</td>
+                  <td>
+                    <strong>${escapeHtml(r.societyName)}</strong>
+                    ${r.additionalNotes ? `<div style="font-size:0.75rem; color:#64748B;">Notes: ${escapeHtml(r.additionalNotes)}</div>` : ''}
+                  </td>
+                  <td>${escapeHtml(r.address)}<br><small style="color:#64748B;">${escapeHtml(r.city)}, ${escapeHtml(r.state || '')} ${escapeHtml(r.pincode || '')}</small></td>
+                  <td>
+                    ${escapeHtml(r.applicantName)}<br>
+                    <small style="color:#64748B;">${escapeHtml(r.applicantPhone)} &bull; ${escapeHtml(r.applicantEmail)}</small>
+                  </td>
+                  <td>${r.unitCount != null ? r.unitCount : '—'}</td>
+                  <td>
+                    <span class="nd-badge ${getStatusBadgeClass(r.status)}">${r.status}</span>
+                    ${r.rejectionReason ? `<div style="font-size:0.75rem; color:#DC2626; margin-top:2px;">Reason: ${escapeHtml(r.rejectionReason)}</div>` : ''}
+                  </td>
+                  <td>
+                    ${r.status === 'PENDING' ? `
+                      <div style="display: flex; gap: 6px;">
+                        <button class="nd-btn nd-btn-primary nd-btn-sm approve-btn" data-id="${r.id}" data-name="${escapeHtml(r.societyName)}">Approve</button>
+                        <button class="nd-btn nd-btn-outline nd-btn-sm reject-btn" data-id="${r.id}" style="color:#DC2626; border-color:#DC2626;">Reject</button>
+                      </div>
+                    ` : `
+                      <span style="font-size:0.8rem; color:#64748B;">Completed</span>
+                    `}
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+
+        // Wire approve buttons
+        container.querySelectorAll('.approve-btn').forEach(btn => {
+          btn.addEventListener('click', () => handleApprove(btn.dataset.id, btn.dataset.name));
+        });
+
+        // Wire reject buttons
+        container.querySelectorAll('.reject-btn').forEach(btn => {
+          btn.addEventListener('click', () => handleOpenRejectModal(btn.dataset.id));
+        });
+
+      } catch (err) {
+        container.innerHTML = `<div style="padding: 24px; color: #DC2626; text-align: center;">Error loading applications: ${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    async function handleApprove(id, name) {
+      if (!confirm(`Are you sure you want to approve '${name}'? This will provision the society and generate initial admin credentials.`)) {
+        return;
+      }
+
+      try {
+        const res = await NexDropAPI.platform.approveApplication(id);
+        document.getElementById('appModalSocietyName').innerText = res.societyName;
+        document.getElementById('appModalSocietyCode').innerText = res.societyCode;
+        document.getElementById('appModalAdminId').innerText = res.adminLoginId;
+        const fullLink = `${window.location.origin}${res.activationLink}`;
+        document.getElementById('appModalActivationLink').value = fullLink;
+        document.getElementById('approvalModal').style.display = 'flex';
+        loadRequests();
+      } catch (err) {
+        alert(`Failed to approve society: ${err.message}`);
+      }
+    }
+
+    function handleOpenRejectModal(id) {
+      targetRejectId = id;
+      document.getElementById('rejectionReasonInput').value = '';
+      document.getElementById('rejectionModal').style.display = 'flex';
+    }
+
+    document.getElementById('cancelRejectionBtn').addEventListener('click', () => {
+      document.getElementById('rejectionModal').style.display = 'none';
+      targetRejectId = null;
+    });
+
+    document.getElementById('confirmRejectionBtn').addEventListener('click', async () => {
+      const reason = document.getElementById('rejectionReasonInput').value.trim();
+      if (!reason) {
+        alert('Please enter a rejection reason.');
+        return;
+      }
+
+      try {
+        await NexDropAPI.platform.rejectApplication(targetRejectId, reason);
+        document.getElementById('rejectionModal').style.display = 'none';
+        targetRejectId = null;
+        loadRequests();
+      } catch (err) {
+        alert(`Failed to reject application: ${err.message}`);
+      }
+    });
+
+    document.getElementById('copyActivationLinkBtn').addEventListener('click', () => {
+      const input = document.getElementById('appModalActivationLink');
+      input.select();
+      navigator.clipboard.writeText(input.value);
+      alert('Activation link copied to clipboard!');
+    });
+
+    document.getElementById('closeApprovalModalBtn').addEventListener('click', () => {
+      document.getElementById('approvalModal').style.display = 'none';
+    });
+
+    function getStatusBadgeClass(status) {
+      if (status === 'APPROVED') return 'nd-badge-success';
+      if (status === 'REJECTED') return 'nd-badge-danger';
+      return 'nd-badge-warning';
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m]);
+    }
+
+    loadRequests();
+  </script>
+</body>
+</html>

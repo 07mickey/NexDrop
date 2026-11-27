@@ -68,3 +68,7 @@ uploads/
 
 # Understand agent local cache
 .ua/
+
+# Python bytecode
+__pycache__/
+*.py[cod]

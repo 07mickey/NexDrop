@@ -104,7 +104,7 @@ public class SpecialRequestIntegrationTest {
         ApartmentUnit uA2 = unitRepository.saveAndFlush(new ApartmentUnit(societyA, bA, "A-403", 4));
 
         Building bB = buildingRepository.saveAndFlush(new Building(societyB, "Block 1", 10));
-        ApartmentUnit uB1 = unitRepository.saveAndFlush(new ApartmentUnit(societyB, bB, "B-101", 1));
+        unitRepository.saveAndFlush(new ApartmentUnit(societyB, bB, "B-101", 1));
 
         residentA1 = userRepository.saveAndFlush(new User(societyA, uA1, "+919800000001", "resident1@grove.com",
                 passwordEncoder.encode("Pass123!"), "Aarav Sharma", UserRole.RESIDENT));
@@ -140,6 +140,9 @@ public class SpecialRequestIntegrationTest {
         jdbcTemplate.update("DELETE FROM parcel_intakes");
         jdbcTemplate.update("DELETE FROM parcel_history");
         jdbcTemplate.update("DELETE FROM parcels");
+        jdbcTemplate.update("DELETE FROM staff_invitations");
+        jdbcTemplate.update("DELETE FROM account_audit_logs");
+        jdbcTemplate.update("DELETE FROM platform_audit_logs");
         jdbcTemplate.update("DELETE FROM users");
         jdbcTemplate.update("DELETE FROM apartment_units");
         jdbcTemplate.update("DELETE FROM buildings");
@@ -149,7 +152,7 @@ public class SpecialRequestIntegrationTest {
     @Test
     @DisplayName("Resident can create a special handling request with valid fields")
     void shouldCreateSpecialRequestSuccessfully() throws Exception {
-        String token = jwtTokenService.generateToken(residentA1.getId(), societyA.getId(), UserRole.RESIDENT);
+        String token = jwtTokenService.generateToken(residentA1.getId(), societyA.getId(), UserRole.RESIDENT, residentA1.getPasswordHash());
 
         CreateSpecialRequestRequest request = new CreateSpecialRequestRequest(
                 SpecialRequestCategory.FRAGILE_HANDLING,
@@ -176,7 +179,7 @@ public class SpecialRequestIntegrationTest {
     @Test
     @DisplayName("Creation fails with 400 when description is empty")
     void shouldRejectSpecialRequestWithBlankDescription() throws Exception {
-        String token = jwtTokenService.generateToken(residentA1.getId(), societyA.getId(), UserRole.RESIDENT);
+        String token = jwtTokenService.generateToken(residentA1.getId(), societyA.getId(), UserRole.RESIDENT, residentA1.getPasswordHash());
 
         CreateSpecialRequestRequest request = new CreateSpecialRequestRequest(
                 SpecialRequestCategory.FRAGILE_HANDLING,
@@ -196,7 +199,7 @@ public class SpecialRequestIntegrationTest {
     @DisplayName("Resident cannot associate a parcel owned by another resident")
     void shouldRejectParcelAssociationForOtherResident() throws Exception {
         // residentA1 attempts to link parcelA2 which belongs to residentA2
-        String token = jwtTokenService.generateToken(residentA1.getId(), societyA.getId(), UserRole.RESIDENT);
+        String token = jwtTokenService.generateToken(residentA1.getId(), societyA.getId(), UserRole.RESIDENT, residentA1.getPasswordHash());
 
         CreateSpecialRequestRequest request = new CreateSpecialRequestRequest(
                 SpecialRequestCategory.HEAVY_LIFT_ASSISTANCE,
@@ -215,8 +218,8 @@ public class SpecialRequestIntegrationTest {
     @Test
     @DisplayName("Resident can retrieve only their own requests")
     void shouldListOnlyResidentOwnRequests() throws Exception {
-        String token1 = jwtTokenService.generateToken(residentA1.getId(), societyA.getId(), UserRole.RESIDENT);
-        String token2 = jwtTokenService.generateToken(residentA2.getId(), societyA.getId(), UserRole.RESIDENT);
+        String token1 = jwtTokenService.generateToken(residentA1.getId(), societyA.getId(), UserRole.RESIDENT, residentA1.getPasswordHash());
+        String token2 = jwtTokenService.generateToken(residentA2.getId(), societyA.getId(), UserRole.RESIDENT, residentA2.getPasswordHash());
 
         CreateSpecialRequestRequest req1 = new CreateSpecialRequestRequest(
                 SpecialRequestCategory.FRAGILE_HANDLING, "Req 1", parcelA1.getId(), SpecialRequestPriority.NORMAL);
@@ -243,8 +246,8 @@ public class SpecialRequestIntegrationTest {
     @Test
     @DisplayName("Resident cannot view another resident's request details (IDOR prevention)")
     void shouldPreventCrossResidentRequestAccess() throws Exception {
-        String token1 = jwtTokenService.generateToken(residentA1.getId(), societyA.getId(), UserRole.RESIDENT);
-        String token2 = jwtTokenService.generateToken(residentA2.getId(), societyA.getId(), UserRole.RESIDENT);
+        String token1 = jwtTokenService.generateToken(residentA1.getId(), societyA.getId(), UserRole.RESIDENT, residentA1.getPasswordHash());
+        String token2 = jwtTokenService.generateToken(residentA2.getId(), societyA.getId(), UserRole.RESIDENT, residentA2.getPasswordHash());
 
         CreateSpecialRequestRequest req = new CreateSpecialRequestRequest(
                 SpecialRequestCategory.FRAGILE_HANDLING, "Req by Res 1", parcelA1.getId(), SpecialRequestPriority.NORMAL);
@@ -267,8 +270,8 @@ public class SpecialRequestIntegrationTest {
     @Test
     @DisplayName("Reception from Society B cannot access or update Society A's special requests")
     void shouldEnforceCrossTenantIsolationForReception() throws Exception {
-        String tokenResA = jwtTokenService.generateToken(residentA1.getId(), societyA.getId(), UserRole.RESIDENT);
-        String tokenRecB = jwtTokenService.generateToken(receptionB.getId(), societyB.getId(), UserRole.RECEPTION);
+        String tokenResA = jwtTokenService.generateToken(residentA1.getId(), societyA.getId(), UserRole.RESIDENT, residentA1.getPasswordHash());
+        String tokenRecB = jwtTokenService.generateToken(receptionB.getId(), societyB.getId(), UserRole.RECEPTION, receptionB.getPasswordHash());
 
         CreateSpecialRequestRequest req = new CreateSpecialRequestRequest(
                 SpecialRequestCategory.HIGH_VALUE_HOLD, "Hold in safe", parcelA1.getId(), SpecialRequestPriority.URGENT);
@@ -301,8 +304,8 @@ public class SpecialRequestIntegrationTest {
     @Test
     @DisplayName("Complete happy-path lifecycle: PENDING -> ACCEPTED -> IN_PROGRESS -> COMPLETED with notifications & history")
     void shouldExecuteFullHappyPathLifecycle() throws Exception {
-        String resToken = jwtTokenService.generateToken(residentA1.getId(), societyA.getId(), UserRole.RESIDENT);
-        String recToken = jwtTokenService.generateToken(receptionA.getId(), societyA.getId(), UserRole.RECEPTION);
+        String resToken = jwtTokenService.generateToken(residentA1.getId(), societyA.getId(), UserRole.RESIDENT, residentA1.getPasswordHash());
+        String recToken = jwtTokenService.generateToken(receptionA.getId(), societyA.getId(), UserRole.RECEPTION, receptionA.getPasswordHash());
 
         // 1. Submit Request
         CreateSpecialRequestRequest createReq = new CreateSpecialRequestRequest(
@@ -382,8 +385,8 @@ public class SpecialRequestIntegrationTest {
     @Test
     @DisplayName("Rejection lifecycle: Requires rejection reason; rejects invalid direct completion")
     void shouldEnforceRejectionValidationAndInvalidTransitions() throws Exception {
-        String resToken = jwtTokenService.generateToken(residentA1.getId(), societyA.getId(), UserRole.RESIDENT);
-        String recToken = jwtTokenService.generateToken(receptionA.getId(), societyA.getId(), UserRole.RECEPTION);
+        String resToken = jwtTokenService.generateToken(residentA1.getId(), societyA.getId(), UserRole.RESIDENT, residentA1.getPasswordHash());
+        String recToken = jwtTokenService.generateToken(receptionA.getId(), societyA.getId(), UserRole.RECEPTION, receptionA.getPasswordHash());
 
         CreateSpecialRequestRequest createReq = new CreateSpecialRequestRequest(
                 SpecialRequestCategory.CUSTOM_INSPECTION, "Inspect box", parcelA1.getId(), SpecialRequestPriority.NORMAL
@@ -437,7 +440,7 @@ public class SpecialRequestIntegrationTest {
     @Test
     @DisplayName("Resident can cancel their own pending request")
     void shouldAllowResidentCancellation() throws Exception {
-        String resToken = jwtTokenService.generateToken(residentA1.getId(), societyA.getId(), UserRole.RESIDENT);
+        String resToken = jwtTokenService.generateToken(residentA1.getId(), societyA.getId(), UserRole.RESIDENT, residentA1.getPasswordHash());
 
         CreateSpecialRequestRequest createReq = new CreateSpecialRequestRequest(
                 SpecialRequestCategory.OTHER_SPECIAL_CARE, "Please hold until 6pm", parcelA1.getId(), SpecialRequestPriority.NORMAL

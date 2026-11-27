@@ -55,7 +55,7 @@
       <div class="nd-topbar-divider"></div>
       <div class="nd-community-badge">
         <span class="nd-community-name">The Grove Residences</span>
-        <span class="nd-community-subtext">The Living Lobby / Prototype community</span>
+        <span class="nd-community-subtext">Residential community operations</span>
       </div>
     </div>
     <div class="nd-topbar-right">
@@ -215,6 +215,7 @@
   <script type="module">
     import { enforceRoleAccess } from '../js/core/auth.js';
     import { NexDropAPI } from '../js/core/api.js';
+    import { setButtonLoading } from '../js/core/motion.js';
 
     enforceRoleAccess(['RESIDENT', 'ADMIN']);
 
@@ -269,8 +270,7 @@
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
-      btn.disabled = true;
-      btn.innerText = 'Registering parcel...';
+      setButtonLoading(btn, true, 'Registering parcel...');
       msg.style.display = 'none';
 
       const courier = document.getElementById('courierSelect').value;
@@ -285,8 +285,7 @@
         msg.style.background = '#FEE2E2';
         msg.style.color = '#991B1B';
         msg.innerText = 'Please enter the delivery OTP or toggle "No OTP Required".';
-        btn.disabled = false;
-        btn.innerHTML = `Pre-Register Parcel <span class="nd-arrow">↗</span>`;
+        setButtonLoading(btn, false);
         return;
       }
 
@@ -316,8 +315,7 @@
         msg.style.background = '#FEE2E2';
         msg.style.color = '#991B1B';
         msg.innerText = err.message || 'Failed to pre-register parcel. Please try again.';
-        btn.disabled = false;
-        btn.innerHTML = `Pre-Register Parcel <span class="nd-arrow">↗</span>`;
+        setButtonLoading(btn, false);
       }
     });
   </script>

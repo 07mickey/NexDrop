@@ -23,12 +23,12 @@
       <div class="nd-topbar-divider"></div>
       <div class="nd-community-badge">
         <span class="nd-community-name">The Grove Residences</span>
-        <span class="nd-community-subtext">The Living Lobby / Prototype community</span>
+        <span class="nd-community-subtext">Residential community operations</span>
       </div>
     </div>
     <div class="nd-topbar-right">
-      <span class="nd-date-display">SUN, 22 NOV 2026</span>
-      <span class="nd-role-pill-badge">R-03</span>
+      <span class="nd-date-display" id="runnerDateDisplay">TODAY</span>
+      <span class="nd-role-pill-badge" id="runnerRoleBadge">RUNNER</span>
     </div>
   </header>
 
@@ -45,6 +45,7 @@
       </a>
       <a href="assignments.html" class="nd-nav-item active">
         <span>Deliveries</span>
+        <span class="nd-nav-badge" id="runnerActiveBadge">0</span>
       </a>
       <a href="history.html" class="nd-nav-item">
         <span>Activity</span>
@@ -55,14 +56,22 @@
       <a href="dashboard.html" class="nd-switch-role-btn">
         <span>← Back to command</span>
       </a>
+      <div class="nd-user-card">
+        <div class="nd-user-avatar" id="runnerAvatar">RN</div>
+        <div class="nd-user-info">
+          <span class="nd-user-name" id="runnerName">Doorstep Runner</span>
+          <span class="nd-user-role-label" id="runnerSubRole">On Duty</span>
+        </div>
+        <button class="nd-logout-btn" id="logoutBtn" title="Sign out">✕</button>
+      </div>
     </div>
   </aside>
 
   <main class="nd-main-wrapper">
     <div class="nd-workspace-header">
       <div class="nd-workspace-category">03 / RUNNER DISPATCH</div>
-      <h1 class="nd-workspace-title">Active Queue.</h1>
-      <p class="nd-workspace-subtitle">Doorstep delivery stops assigned to Ramesh Kumar (R-03).</p>
+      <h1 class="nd-workspace-title">Active Queue & Assigned Stops.</h1>
+      <p class="nd-workspace-subtitle" id="runnerSubtitle">Your current assigned doorstep delivery route.</p>
     </div>
 
     <div class="nd-table-card">
@@ -70,30 +79,27 @@
         <table class="nd-table">
           <thead>
             <tr>
-              <th>STOP</th>
-              <th>PARCEL ID</th>
-              <th>DESTINATION</th>
-              <th>RECIPIENT</th>
+              <th>RUN ID</th>
+              <th>BOOKING</th>
+              <th>ASSIGNED TIME</th>
               <th>STATUS</th>
               <th>ACTION</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody id="assignmentsTableBody">
             <tr>
-              <td><span class="nd-badge nd-badge-info" style="font-size: 0.9rem;">Floor 05</span></td>
-              <td class="nd-mono" style="font-weight: 700;">NX-24077</td>
-              <td>Flat A-502 · Tower A</td>
-              <td>Dev Mehta</td>
-              <td><span class="nd-badge nd-badge-success">Collected</span></td>
-              <td><a href="complete-delivery.html?id=237" class="nd-btn nd-btn-primary nd-btn-sm">Deliver with OTP ↗</a></td>
+              <td><div class="nd-skeleton nd-skeleton-text" style="width: 100px;"></div></td>
+              <td><div class="nd-skeleton nd-skeleton-text" style="width: 120px;"></div></td>
+              <td><div class="nd-skeleton nd-skeleton-text" style="width: 130px;"></div></td>
+              <td><div class="nd-skeleton nd-skeleton-text" style="width: 80px; height: 22px; border-radius: 9999px;"></div></td>
+              <td><div class="nd-skeleton nd-skeleton-text" style="width: 90px; height: 28px; border-radius: 4px;"></div></td>
             </tr>
             <tr>
-              <td><span class="nd-badge nd-badge-neutral" style="font-size: 0.9rem;">Floor 07</span></td>
-              <td class="nd-mono" style="font-weight: 700;">NX-24079</td>
-              <td>Flat A-706 · Tower A</td>
-              <td>Kabir Rao</td>
-              <td><span class="nd-badge nd-badge-warning">Ready to Collect</span></td>
-              <td><a href="complete-delivery.html?id=239" class="nd-btn nd-btn-outline nd-btn-sm">View details ↗</a></td>
+              <td><div class="nd-skeleton nd-skeleton-text" style="width: 90px;"></div></td>
+              <td><div class="nd-skeleton nd-skeleton-text" style="width: 110px;"></div></td>
+              <td><div class="nd-skeleton nd-skeleton-text" style="width: 130px;"></div></td>
+              <td><div class="nd-skeleton nd-skeleton-text" style="width: 80px; height: 22px; border-radius: 9999px;"></div></td>
+              <td><div class="nd-skeleton nd-skeleton-text" style="width: 90px; height: 28px; border-radius: 4px;"></div></td>
             </tr>
           </tbody>
         </table>
@@ -103,7 +109,96 @@
 
   <script type="module">
     import { enforceRoleAccess } from '../js/core/auth.js';
+    import { NexDropAPI } from '../js/core/api.js';
+
     enforceRoleAccess(['RUNNER', 'ADMIN']);
+
+    const user = NexDropAPI.auth.getCurrentUser();
+    if (user) {
+      const name = user.fullName || 'Runner';
+      document.getElementById('runnerName').innerText = name;
+      document.getElementById('runnerAvatar').innerText = name.split(' ').map(n=>n[0]).join('').slice(0, 2).toUpperCase();
+      document.getElementById('runnerSubRole').innerText = user.staffLoginId ? `Staff ID: ${user.staffLoginId}` : 'Doorstep Runner';
+      if (user.staffLoginId) {
+        document.getElementById('runnerRoleBadge').innerText = user.staffLoginId;
+      }
+      document.getElementById('runnerSubtitle').innerText = `${name.toUpperCase()} · ${user.staffLoginId || 'RUNNER'} · TOWER A ROUTE`;
+    }
+
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      NexDropAPI.auth.logout();
+    });
+
+    async function loadAssignments() {
+      const tbody = document.getElementById('assignmentsTableBody');
+      const badge = document.getElementById('runnerActiveBadge');
+
+      try {
+        const assignments = await NexDropAPI.runner.listAssignedDeliveries(user?.societyId, user?.userId || user?.id);
+
+        if (!assignments || assignments.length === 0) {
+          badge.innerText = '0';
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="5" style="text-align: center; padding: 48px 16px; color: var(--nd-color-deep-olive);">
+                <div style="font-size: 2rem; margin-bottom: 8px;">📦</div>
+                <strong style="display: block; font-size: 1.1rem; color: var(--nd-color-deep-forest);">No Active Deliveries Assigned</strong>
+                <p style="margin-top: 4px; font-size: 0.85rem;">You currently have no pending runs. Check back when front desk dispatches packages.</p>
+              </td>
+            </tr>
+          `;
+          return;
+        }
+
+        badge.innerText = assignments.length;
+        tbody.innerHTML = assignments.map(a => {
+          const isAccepted = a.status === 'ACCEPTED';
+          const statusBadge = isAccepted
+            ? '<span class="nd-badge nd-badge-success">● Collected / Out for Delivery</span>'
+            : '<span class="nd-badge nd-badge-warning">● Pending Pickup</span>';
+
+          const actionBtn = isAccepted
+            ? `<a href="complete-delivery.html?id=${a.id}" class="nd-btn nd-btn-primary nd-btn-sm">Deliver with OTP ↗</a>`
+            : `<button type="button" class="nd-btn nd-btn-outline nd-btn-sm pickup-btn" data-id="${a.id}">Confirm Pickup ↗</button>`;
+
+          return `
+            <tr>
+              <td class="nd-mono" style="font-weight: 700;">#${a.id}</td>
+              <td class="nd-mono">Booking #${a.bookingId || a.id}</td>
+              <td class="nd-mono">${a.assignedAt ? new Date(a.assignedAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : 'Today'}</td>
+              <td>${statusBadge}</td>
+              <td>${actionBtn}</td>
+            </tr>
+          `;
+        }).join('');
+
+        // Wire pickup buttons
+        document.querySelectorAll('.pickup-btn').forEach(btn => {
+          btn.addEventListener('click', async (e) => {
+            const assignmentId = e.target.dataset.id;
+            e.target.disabled = true;
+            e.target.innerText = 'Picking up...';
+            try {
+              await NexDropAPI.runner.confirmPickup(assignmentId);
+              loadAssignments();
+            } catch (err) {
+              alert('Pickup error: ' + err.message);
+              e.target.disabled = false;
+              e.target.innerText = 'Confirm Pickup ↗';
+            }
+          });
+        });
+
+      } catch (err) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="5" style="text-align: center; padding: 24px; color: red;">Error loading assignments: ${err.message}</td>
+          </tr>
+        `;
+      }
+    }
+
+    loadAssignments();
   </script>
 </body>
 </html>

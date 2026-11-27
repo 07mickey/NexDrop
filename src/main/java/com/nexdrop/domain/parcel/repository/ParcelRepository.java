@@ -19,34 +19,45 @@ import java.util.Optional;
 @Repository
 public interface ParcelRepository extends JpaRepository<Parcel, Long> {
 
-    Optional<Parcel> findByIdAndSocietyId(Long id, Long societyId);
+       Optional<Parcel> findByIdAndSocietyId(Long id, Long societyId);
 
-    List<Parcel> findBySocietyId(Long societyId);
+       List<Parcel> findBySocietyId(Long societyId);
 
-    List<Parcel> findBySocietyIdAndResidentId(Long societyId, Long residentId);
+       long countBySocietyId(Long societyId);
 
-    List<Parcel> findBySocietyIdAndUnitId(Long societyId, Long unitId);
+    long countByStatus(ParcelStatus status);
 
-    List<Parcel> findBySocietyIdAndUnitIdAndStatus(Long societyId, Long unitId, ParcelStatus status);
+    long countByStatusIn(java.util.Collection<ParcelStatus> statuses);
 
-    List<Parcel> findBySocietyIdAndCourierPartnerAndTrackingNumber(Long societyId, String courierPartner, String trackingNumber);
+    long countBySocietyIdAndStatus(Long societyId, ParcelStatus status);
 
-    List<Parcel> findBySocietyIdAndTrackingNumber(Long societyId, String trackingNumber);
+    long countBySocietyIdAndStatusIn(Long societyId, java.util.Collection<ParcelStatus> statuses);
 
-    List<Parcel> findBySocietyIdAndStatus(Long societyId, ParcelStatus status);
+       List<Parcel> findBySocietyIdAndResidentId(Long societyId, Long residentId);
 
-    /**
-     * Atomically consumes the parcel's initial OTP reveal entitlement.
-     * Guaranteed to succeed exactly once even under concurrent reveal attempts.
-     * Returns 1 if consumed successfully, or 0 if already consumed or invalid.
-     */
-    @Modifying(clearAutomatically = true, flushAutomatically = true)
-    @Query("UPDATE Parcel p SET p.initialRevealConsumed = true, p.initialRevealedAt = :now, p.initialRevealedByStaff = :staff " +
-           "WHERE p.id = :parcelId AND p.society.id = :societyId AND p.isOtpRequired = true AND p.initialRevealConsumed = false")
-    int consumeInitialRevealAtomically(
-            @Param("parcelId") Long parcelId,
-            @Param("societyId") Long societyId,
-            @Param("staff") User staff,
-            @Param("now") LocalDateTime now);
+       List<Parcel> findBySocietyIdAndUnitId(Long societyId, Long unitId);
+
+       List<Parcel> findBySocietyIdAndUnitIdAndStatus(Long societyId, Long unitId, ParcelStatus status);
+
+       List<Parcel> findBySocietyIdAndCourierPartnerAndTrackingNumber(Long societyId, String courierPartner,
+                     String trackingNumber);
+
+       List<Parcel> findBySocietyIdAndTrackingNumber(Long societyId, String trackingNumber);
+
+       List<Parcel> findBySocietyIdAndStatus(Long societyId, ParcelStatus status);
+
+       /**
+        * Atomically consumes the parcel's initial OTP reveal entitlement.
+        * Guaranteed to succeed exactly once even under concurrent reveal attempts.
+        * Returns 1 if consumed successfully, or 0 if already consumed or invalid.
+        */
+       @Modifying(clearAutomatically = true, flushAutomatically = true)
+       @Query("UPDATE Parcel p SET p.initialRevealConsumed = true, p.initialRevealedAt = :now, p.initialRevealedByStaff = :staff "
+                     +
+                     "WHERE p.id = :parcelId AND p.society.id = :societyId AND p.isOtpRequired = true AND p.initialRevealConsumed = false")
+       int consumeInitialRevealAtomically(
+                     @Param("parcelId") Long parcelId,
+                     @Param("societyId") Long societyId,
+                     @Param("staff") User staff,
+                     @Param("now") LocalDateTime now);
 }
-

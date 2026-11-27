@@ -16,6 +16,7 @@ import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
@@ -44,29 +45,39 @@ public class JwtTokenService {
     }
 
     /**
-     * Generates a signed JWT access token containing minimal security claims.
+     * Generates a signed JWT bearer token containing standard claims and a mandatory
+     * cryptographic password fingerprint for instant revocation on the next request after credential changes.
      *
      * @param userId caller user ID (subject)
-     * @param societyId tenant society ID
+     * @param societyId tenant society ID (null only for PLATFORM_SUPER_ADMIN)
      * @param role user role
+     * @param passwordHash current bcrypt password hash (required)
      * @return signed JWT string
      */
-    public String generateToken(Long userId, Long societyId, UserRole role) {
-        if (userId == null || societyId == null || role == null) {
-            throw new IllegalArgumentException("userId, societyId, and role must not be null");
+    public String generateToken(Long userId, Long societyId, UserRole role, String passwordHash) {
+        if (userId == null || role == null) {
+            throw new IllegalArgumentException("userId and role must not be null");
+        }
+        if (societyId == null && role != UserRole.PLATFORM_SUPER_ADMIN) {
+            throw new IllegalArgumentException("societyId must not be null for role " + role);
+        }
+        if (passwordHash == null || passwordHash.isBlank()) {
+            throw new IllegalArgumentException("passwordHash must not be null or blank");
         }
 
         Instant now = Instant.now();
         Instant expiry = now.plusSeconds(expirationSeconds);
 
-        Map<String, Object> claims = Map.of(
-                "sub", String.valueOf(userId),
-                "societyId", societyId,
-                "role", role.name(),
-                "iat", now.getEpochSecond(),
-                "exp", expiry.getEpochSecond(),
-                "iss", ISSUER
-        );
+        Map<String, Object> claims = new LinkedHashMap<>();
+        claims.put("sub", String.valueOf(userId));
+        if (societyId != null) {
+            claims.put("societyId", societyId);
+        }
+        claims.put("role", role.name());
+        claims.put("iat", now.getEpochSecond());
+        claims.put("exp", expiry.getEpochSecond());
+        claims.put("iss", ISSUER);
+        claims.put("pwd", computeFingerprint(passwordHash));
 
         try {
             String payloadJson = objectMapper.writeValueAsString(claims);
@@ -79,6 +90,23 @@ public class JwtTokenService {
             return signingInput + "." + signatureBase64;
         } catch (Exception e) {
             throw new IllegalStateException("Failed to generate JWT access token", e);
+        }
+    }
+
+    /**
+     * Computes a one-way full 256-bit SHA-256 cryptographic fingerprint of the user's password hash.
+     * Prevents raw hash leakage while enabling immediate token invalidation upon password changes.
+     */
+    public String computeFingerprint(String passwordHash) {
+        if (passwordHash == null || passwordHash.isBlank()) {
+            return null;
+        }
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] hash = digest.digest(passwordHash.getBytes(StandardCharsets.UTF_8));
+            return java.util.HexFormat.of().formatHex(hash);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 not available", e);
         }
     }
 
@@ -140,15 +168,29 @@ public class JwtTokenService {
             JsonNode societyIdNode = payload.get("societyId");
             JsonNode roleNode = payload.get("role");
 
-            if (subNode == null || societyIdNode == null || roleNode == null) {
-                throw new BadCredentialsException("Token missing required principal claims (sub, societyId, role)");
+            if (subNode == null || roleNode == null) {
+                throw new BadCredentialsException("Token missing required principal claims (sub, role)");
             }
 
             Long userId = Long.valueOf(subNode.asText());
-            Long societyId = societyIdNode.asLong();
             UserRole role = UserRole.valueOf(roleNode.asText());
+            Long societyId = null;
+            if (societyIdNode != null && !societyIdNode.isNull()) {
+                societyId = societyIdNode.asLong();
+            } else if (role != UserRole.PLATFORM_SUPER_ADMIN) {
+                throw new BadCredentialsException("Token missing required societyId claim");
+            }
 
-            return new NexDropPrincipal(userId, societyId, role, null);
+            JsonNode iatNode = payload.get("iat");
+            Instant issuedAt = (iatNode != null && !iatNode.isNull()) ? Instant.ofEpochSecond(iatNode.asLong()) : null;
+
+            JsonNode pwdNode = payload.get("pwd");
+            if (pwdNode == null || pwdNode.isNull() || pwdNode.asText().isBlank()) {
+                throw new BadCredentialsException("Token missing required pwd fingerprint claim");
+            }
+            String passwordFingerprint = pwdNode.asText();
+
+            return new NexDropPrincipal(userId, societyId, role, null, issuedAt, passwordFingerprint);
         } catch (BadCredentialsException e) {
             throw e;
         } catch (Exception e) {

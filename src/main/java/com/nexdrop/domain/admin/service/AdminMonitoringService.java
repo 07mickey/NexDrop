@@ -3,14 +3,12 @@ package com.nexdrop.domain.admin.service;
 import com.nexdrop.domain.admin.dto.AdminDashboardStatsResponse;
 import com.nexdrop.domain.admin.dto.CreateStaffRequest;
 import com.nexdrop.domain.admin.dto.StaffUserResponse;
+import com.nexdrop.domain.admin.model.InvitationStatus;
 import com.nexdrop.domain.delivery.model.BookingStatus;
 import com.nexdrop.domain.delivery.repository.DeliveryBookingRepository;
-import com.nexdrop.domain.parcel.dto.ParcelHistoryResponse;
 import com.nexdrop.domain.parcel.dto.ParcelResponse;
 import com.nexdrop.domain.parcel.model.Parcel;
-import com.nexdrop.domain.parcel.model.ParcelHistory;
 import com.nexdrop.domain.parcel.model.ParcelStatus;
-import com.nexdrop.domain.parcel.repository.ParcelHistoryRepository;
 import com.nexdrop.domain.parcel.repository.ParcelRepository;
 import com.nexdrop.domain.user.model.Society;
 import com.nexdrop.domain.user.model.User;
@@ -27,9 +25,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Service managing society-level administrative oversight, analytics aggregation,
+ * Service managing society-level administrative oversight, analytics
+ * aggregation,
  * and staff account management.
- * Strictly enforces that administrative operations NEVER reveal raw parcel OTPs.
+ * Strictly enforces that administrative operations NEVER reveal raw parcel
+ * OTPs.
  */
 @Service
 public class AdminMonitoringService {
@@ -38,31 +38,34 @@ public class AdminMonitoringService {
     private final UserRepository userRepository;
     private final ParcelRepository parcelRepository;
     private final DeliveryBookingRepository deliveryBookingRepository;
-    private final ParcelHistoryRepository parcelHistoryRepository;
+    private final com.nexdrop.domain.delivery.repository.DeliveryAssignmentRepository deliveryAssignmentRepository;
     private final PasswordEncoder passwordEncoder;
     private final com.nexdrop.domain.admin.repository.StaffInvitationRepository staffInvitationRepository;
     private final com.nexdrop.domain.admin.repository.AccountAuditLogRepository accountAuditLogRepository;
     private final AccountAuditService accountAuditService;
+    private final StaffIdGenerator staffIdGenerator;
 
     public AdminMonitoringService(
             SocietyRepository societyRepository,
             UserRepository userRepository,
             ParcelRepository parcelRepository,
             DeliveryBookingRepository deliveryBookingRepository,
-            ParcelHistoryRepository parcelHistoryRepository,
+            com.nexdrop.domain.delivery.repository.DeliveryAssignmentRepository deliveryAssignmentRepository,
             PasswordEncoder passwordEncoder,
             com.nexdrop.domain.admin.repository.StaffInvitationRepository staffInvitationRepository,
             com.nexdrop.domain.admin.repository.AccountAuditLogRepository accountAuditLogRepository,
-            AccountAuditService accountAuditService) {
+            AccountAuditService accountAuditService,
+            StaffIdGenerator staffIdGenerator) {
         this.societyRepository = societyRepository;
         this.userRepository = userRepository;
         this.parcelRepository = parcelRepository;
         this.deliveryBookingRepository = deliveryBookingRepository;
-        this.parcelHistoryRepository = parcelHistoryRepository;
+        this.deliveryAssignmentRepository = deliveryAssignmentRepository;
         this.passwordEncoder = passwordEncoder;
         this.staffInvitationRepository = staffInvitationRepository;
         this.accountAuditLogRepository = accountAuditLogRepository;
         this.accountAuditService = accountAuditService;
+        this.staffIdGenerator = staffIdGenerator;
     }
 
     @Transactional(readOnly = true)
@@ -71,19 +74,38 @@ public class AdminMonitoringService {
 
         List<Parcel> parcels = parcelRepository.findBySocietyId(societyId);
         long totalParcels = parcels.size();
-        long storedParcels = parcels.stream().filter(p -> p.getStatus() == ParcelStatus.RECEIVED_AT_RECEPTION || p.getStatus() == ParcelStatus.READY_FOR_PICKUP || p.getStatus() == ParcelStatus.SCHEDULED_FOR_DELIVERY || p.getStatus() == ParcelStatus.RETURNED_TO_STORAGE).count();
+        long storedParcels = parcels.stream()
+                .filter(p -> p.getStatus() == ParcelStatus.RECEIVED_AT_RECEPTION
+                        || p.getStatus() == ParcelStatus.READY_FOR_PICKUP
+                        || p.getStatus() == ParcelStatus.SCHEDULED_FOR_DELIVERY
+                        || p.getStatus() == ParcelStatus.RETURNED_TO_STORAGE)
+                .count();
         long outForDelivery = parcels.stream().filter(p -> p.getStatus() == ParcelStatus.OUT_FOR_DELIVERY).count();
-        long delivered = parcels.stream().filter(p -> p.getStatus() == ParcelStatus.DELIVERED_TO_DOORSTEP || p.getStatus() == ParcelStatus.COLLECTED_AT_RECEPTION || p.getStatus() == ParcelStatus.DELIVERED_DIRECT_RESIDENT_CONFIRMED).count();
+        long delivered = parcels.stream()
+                .filter(p -> p.getStatus() == ParcelStatus.DELIVERED_TO_DOORSTEP
+                        || p.getStatus() == ParcelStatus.COLLECTED_AT_RECEPTION
+                        || p.getStatus() == ParcelStatus.DELIVERED_DIRECT_RESIDENT_CONFIRMED)
+                .count();
 
         List<User> runners = userRepository.findBySocietyIdAndRole(societyId, UserRole.RUNNER);
         long activeRunners = runners.stream().filter(User::isActive).count();
 
-        long totalResidents = userRepository.findBySocietyIdAndRole(societyId, UserRole.RESIDENT).size();
-        long totalReception = userRepository.findBySocietyIdAndRole(societyId, UserRole.RECEPTION).size();
+        List<User> residentList = userRepository.findBySocietyIdAndRole(societyId, UserRole.RESIDENT);
+        long totalResidents = residentList.size();
+        long unverifiedResidents = residentList.stream().filter(u -> !u.isUnitVerified()).count();
 
-        long activeDeliveries = deliveryBookingRepository.findBySocietyIdAndStatus(societyId, BookingStatus.DISPATCHED).size()
+        List<User> receptionList = userRepository.findBySocietyIdAndRole(societyId, UserRole.RECEPTION);
+        long activeReception = receptionList.stream().filter(User::isActive).count();
+        long totalReception = receptionList.size();
+
+        long pendingStaffInvitations = staffInvitationRepository
+                .findBySocietyIdAndStatus(societyId, InvitationStatus.PENDING).size();
+
+        long activeDeliveries = deliveryBookingRepository.findBySocietyIdAndStatus(societyId, BookingStatus.DISPATCHED)
+                .size()
                 + deliveryBookingRepository.findBySocietyIdAndStatus(societyId, BookingStatus.CONFIRMED).size();
-        long completedDeliveries = deliveryBookingRepository.findBySocietyIdAndStatus(societyId, BookingStatus.COMPLETED).size();
+        long completedDeliveries = deliveryBookingRepository
+                .findBySocietyIdAndStatus(societyId, BookingStatus.COMPLETED).size();
 
         return new AdminDashboardStatsResponse(
                 totalParcels,
@@ -94,8 +116,10 @@ public class AdminMonitoringService {
                 totalResidents,
                 totalReception,
                 activeDeliveries,
-                completedDeliveries
-        );
+                completedDeliveries,
+                activeReception,
+                pendingStaffInvitations,
+                unverifiedResidents);
     }
 
     @Transactional(readOnly = true)
@@ -141,8 +165,9 @@ public class AdminMonitoringService {
                 request.email() != null ? request.email().trim() : null,
                 encodedPassword,
                 request.fullName().trim(),
-                request.role()
-        );
+                request.role());
+        String staffLoginId = staffIdGenerator.generateStaffLoginId(request.role());
+        user.setStaffLoginId(staffLoginId);
 
         User saved = userRepository.save(user);
         return StaffUserResponse.fromEntity(saved);
@@ -150,13 +175,14 @@ public class AdminMonitoringService {
 
     @Transactional
     public com.nexdrop.domain.admin.dto.StaffInvitationResponse inviteStaff(
-            Long societyId, Long adminUserId, com.nexdrop.domain.admin.dto.InviteStaffRequest request, String clientIp) {
+            Long societyId, Long adminUserId, com.nexdrop.domain.admin.dto.InviteStaffRequest request,
+            String clientIp) {
         Society society = findSociety(societyId);
         User adminUser = userRepository.findByIdAndSocietyId(adminUserId, societyId)
                 .orElseThrow(() -> new ResourceNotFoundException("Admin user not found: " + adminUserId));
 
-        if (request.role() != UserRole.RECEPTION && request.role() != UserRole.RUNNER && request.role() != UserRole.ADMIN) {
-            throw new IllegalArgumentException("Staff invitation role must be RECEPTION, RUNNER, or ADMIN");
+        if (request.role() != UserRole.RECEPTION && request.role() != UserRole.RUNNER) {
+            throw new IllegalArgumentException("Staff invitation role must be RECEPTION or RUNNER");
         }
 
         String phone = request.phoneNumber().trim();
@@ -169,7 +195,10 @@ public class AdminMonitoringService {
             throw new IllegalArgumentException("Email " + email + " is already registered in this society");
         }
 
-        // Create inactive staff account with unmatchable placeholder hash until invitation is consumed
+        String staffLoginId = staffIdGenerator.generateStaffLoginId(request.role());
+
+        // Create inactive staff account with unmatchable placeholder hash until
+        // invitation is consumed
         String placeholderPassword = "PENDING_ACTIVATION_" + java.util.UUID.randomUUID();
         User staffUser = new User(
                 society,
@@ -178,9 +207,9 @@ public class AdminMonitoringService {
                 email,
                 passwordEncoder.encode(placeholderPassword),
                 request.fullName().trim(),
-                request.role()
-        );
+                request.role());
         staffUser.setActive(false);
+        staffUser.setStaffLoginId(staffLoginId);
         User savedStaff = userRepository.save(staffUser);
 
         // Generate 32 bytes cryptographically secure single-use token
@@ -198,8 +227,9 @@ public class AdminMonitoringService {
                 request.fullName().trim(),
                 phone,
                 adminUser,
-                java.time.LocalDateTime.now().plusHours(48)
-        );
+                java.time.LocalDateTime.now().plusHours(24));
+        invitation.setStaffLoginId(staffLoginId);
+        invitation.setInvitationType(com.nexdrop.domain.admin.model.InvitationType.ACTIVATION);
         com.nexdrop.domain.admin.model.StaffInvitation savedInvitation = staffInvitationRepository.save(invitation);
 
         accountAuditService.recordAction(
@@ -208,23 +238,26 @@ public class AdminMonitoringService {
                 adminUserId,
                 "STAFF_INVITED",
                 request.role().name(),
-                "Staff invitation created for " + request.fullName() + " (" + email + ")",
-                clientIp
-        );
+                "Staff invitation created for " + request.fullName() + " (" + email + ") with Staff ID " + staffLoginId,
+                clientIp);
 
-        String activationLink = "/activate-account?token=" + rawToken;
-        return com.nexdrop.domain.admin.dto.StaffInvitationResponse.fromEntityWithToken(savedInvitation, rawToken, activationLink);
+        String activationLink = "/activate-account#token=" + rawToken
+                + (staffLoginId != null ? "&staffId=" + staffLoginId : "");
+        return com.nexdrop.domain.admin.dto.StaffInvitationResponse.fromEntityWithToken(savedInvitation, rawToken,
+                activationLink);
     }
 
     @Transactional
     public List<com.nexdrop.domain.admin.dto.StaffInvitationResponse> listInvitations(Long societyId) {
         findSociety(societyId);
-        List<com.nexdrop.domain.admin.model.StaffInvitation> list = staffInvitationRepository.findBySocietyIdOrderByCreatedAtDesc(societyId);
+        List<com.nexdrop.domain.admin.model.StaffInvitation> list = staffInvitationRepository
+                .findBySocietyIdOrderByCreatedAtDesc(societyId);
 
         // Auto-expire past-due pending invitations
         java.time.LocalDateTime now = java.time.LocalDateTime.now();
         for (com.nexdrop.domain.admin.model.StaffInvitation inv : list) {
-            if (inv.getStatus() == com.nexdrop.domain.admin.model.InvitationStatus.PENDING && inv.getExpiresAt().isBefore(now)) {
+            if (inv.getStatus() == com.nexdrop.domain.admin.model.InvitationStatus.PENDING
+                    && inv.getExpiresAt().isBefore(now)) {
                 inv.setStatus(com.nexdrop.domain.admin.model.InvitationStatus.EXPIRED);
                 staffInvitationRepository.save(inv);
             }
@@ -247,7 +280,8 @@ public class AdminMonitoringService {
         }
 
         if (invitation.getStatus() != com.nexdrop.domain.admin.model.InvitationStatus.PENDING) {
-            throw new IllegalStateException("Only pending invitations can be revoked. Current status: " + invitation.getStatus());
+            throw new IllegalStateException(
+                    "Only pending invitations can be revoked. Current status: " + invitation.getStatus());
         }
 
         invitation.setStatus(com.nexdrop.domain.admin.model.InvitationStatus.REVOKED);
@@ -266,8 +300,7 @@ public class AdminMonitoringService {
                 "INVITATION_REVOKED",
                 invitation.getRole().name(),
                 "Revoked invitation for " + invitation.getFullName(),
-                clientIp
-        );
+                clientIp);
 
         return com.nexdrop.domain.admin.dto.StaffInvitationResponse.fromEntity(saved);
     }
@@ -281,34 +314,197 @@ public class AdminMonitoringService {
     }
 
     @Transactional
-    public StaffUserResponse toggleStaffStatus(Long societyId, Long adminUserId, Long staffUserId, String clientIp) {
+    public StaffUserResponse updateStaffStatus(Long societyId, Long adminUserId, Long staffUserId, boolean active,
+            String clientIp) {
         Society society = findSociety(societyId);
         User user = userRepository.findByIdAndSocietyId(staffUserId, societyId)
                 .orElseThrow(() -> new ResourceNotFoundException("Staff user not found: " + staffUserId));
 
-        if (user.getRole() == UserRole.RESIDENT) {
+        if (user.getRole() == UserRole.ADMIN) {
+            throw new IllegalArgumentException("Administrator accounts cannot be modified through staff operations");
+        }
+
+        if (user.getRole() != UserRole.RECEPTION && user.getRole() != UserRole.RUNNER) {
             throw new IllegalArgumentException("Target user is not a staff member");
         }
 
-        user.setActive(!user.isActive());
+        boolean previousState = user.isActive();
+        user.setActive(active);
+
+        if (!active) {
+            // Immediate JWT invalidation for departed / deactivated staff
+            user.setTokenInvalidatedAt(java.time.LocalDateTime.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS));
+
+            // Revoke any pending invitations / reset tokens for this user
+            List<com.nexdrop.domain.admin.model.StaffInvitation> pendingInvs = staffInvitationRepository
+                    .findByUserIdAndStatusOrderByCreatedAtDesc(user.getId(),
+                            com.nexdrop.domain.admin.model.InvitationStatus.PENDING);
+            for (com.nexdrop.domain.admin.model.StaffInvitation inv : pendingInvs) {
+                inv.setStatus(com.nexdrop.domain.admin.model.InvitationStatus.REVOKED);
+                inv.setRevokedAt(java.time.LocalDateTime.now());
+                staffInvitationRepository.save(inv);
+            }
+        }
+
         User saved = userRepository.save(user);
 
         accountAuditService.recordAction(
                 society,
                 saved.getId(),
                 adminUserId,
-                "STAFF_STATUS_TOGGLED",
+                active ? "STAFF_ACTIVATED" : "STAFF_DEACTIVATED",
                 saved.getRole().name(),
-                "Staff member " + saved.getFullName() + " status set to " + (saved.isActive() ? "ACTIVE" : "INACTIVE"),
-                clientIp
-        );
+                (active ? "Activated" : "Deactivated") + " staff member " + saved.getFullName() +
+                        (previousState == active ? " (idempotent - status unchanged)" : ""),
+                clientIp);
 
         return StaffUserResponse.fromEntity(saved);
     }
 
     @Transactional
+    public com.nexdrop.domain.admin.dto.StaffPasswordResetResponse initiateStaffPasswordReset(
+            Long societyId, Long adminUserId, Long staffUserId, String clientIp) {
+        Society society = findSociety(societyId);
+        User adminUser = userRepository.findByIdAndSocietyId(adminUserId, societyId)
+                .orElseThrow(() -> new ResourceNotFoundException("Admin user not found: " + adminUserId));
+
+        User staffUser = userRepository.findByIdAndSocietyId(staffUserId, societyId)
+                .orElseThrow(() -> new ResourceNotFoundException("Staff user not found: " + staffUserId));
+
+        if (staffUser.getRole() == UserRole.ADMIN) {
+            throw new IllegalArgumentException("Administrator accounts cannot be reset through staff operations");
+        }
+
+        if (staffUser.getRole() != UserRole.RECEPTION && staffUser.getRole() != UserRole.RUNNER) {
+            throw new IllegalArgumentException(
+                    "Password reset can only be initiated for RECEPTION or RUNNER staff accounts");
+        }
+
+        // 1. Immediately invalidate existing sessions/tokens and revoke old password
+        staffUser.setPasswordHash(passwordEncoder.encode("RESET_PENDING_" + java.util.UUID.randomUUID()));
+        staffUser.setTokenInvalidatedAt(java.time.LocalDateTime.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS));
+        userRepository.save(staffUser);
+
+        // 2. Revoke any pending invitations / reset tokens for this staff member
+        List<com.nexdrop.domain.admin.model.StaffInvitation> pendingInvs = staffInvitationRepository
+                .findByUserIdAndStatusOrderByCreatedAtDesc(staffUser.getId(),
+                        com.nexdrop.domain.admin.model.InvitationStatus.PENDING);
+        for (com.nexdrop.domain.admin.model.StaffInvitation inv : pendingInvs) {
+            inv.setStatus(com.nexdrop.domain.admin.model.InvitationStatus.REVOKED);
+            inv.setRevokedAt(java.time.LocalDateTime.now());
+            staffInvitationRepository.save(inv);
+        }
+
+        // 3. Generate single-use cryptographically random reset token (24-hour expiry)
+        byte[] tokenBytes = new byte[32];
+        new java.security.SecureRandom().nextBytes(tokenBytes);
+        String rawToken = java.util.HexFormat.of().formatHex(tokenBytes);
+        String tokenHash = com.nexdrop.security.auth.AuthService.hashToken(rawToken);
+
+        java.time.LocalDateTime expiresAt = java.time.LocalDateTime.now().plusHours(24);
+
+        com.nexdrop.domain.admin.model.StaffInvitation resetInv = new com.nexdrop.domain.admin.model.StaffInvitation(
+                society,
+                staffUser,
+                tokenHash,
+                staffUser.getRole(),
+                staffUser.getEmail() != null ? staffUser.getEmail() : "",
+                staffUser.getFullName(),
+                staffUser.getPhoneNumber(),
+                adminUser,
+                expiresAt);
+        resetInv.setStaffLoginId(staffUser.getStaffLoginId());
+        resetInv.setInvitationType(com.nexdrop.domain.admin.model.InvitationType.PASSWORD_RESET);
+        staffInvitationRepository.save(resetInv);
+
+        // 4. Audit initiation
+        accountAuditService.recordAction(
+                society,
+                staffUser.getId(),
+                adminUserId,
+                "STAFF_PASSWORD_RESET_INITIATED",
+                staffUser.getRole().name(),
+                "Admin initiated password reset for " + staffUser.getFullName() + " (" + staffUser.getStaffLoginId()
+                        + ")",
+                clientIp);
+
+        String resetLink = "/activate-account#token=" + rawToken
+                + (staffUser.getStaffLoginId() != null ? "&staffId=" + staffUser.getStaffLoginId() : "")
+                + "&mode=reset";
+        return new com.nexdrop.domain.admin.dto.StaffPasswordResetResponse(staffUser.getStaffLoginId(), rawToken,
+                resetLink, expiresAt);
+    }
+
+    @Transactional(readOnly = true)
+    public StaffUserResponse getStaffUser(Long societyId, Long staffUserId) {
+        findSociety(societyId);
+        User user = userRepository.findByIdAndSocietyId(staffUserId, societyId)
+                .orElseThrow(() -> new ResourceNotFoundException("Staff user not found: " + staffUserId));
+        if (user.getRole() != UserRole.RECEPTION && user.getRole() != UserRole.RUNNER
+                && user.getRole() != UserRole.ADMIN) {
+            throw new IllegalArgumentException("Target user is not a staff member");
+        }
+        return StaffUserResponse.fromEntity(user);
+    }
+
+    @Transactional
+    public StaffUserResponse toggleStaffStatus(Long societyId, Long adminUserId, Long staffUserId, String clientIp) {
+        findSociety(societyId);
+        User user = userRepository.findByIdAndSocietyId(staffUserId, societyId)
+                .orElseThrow(() -> new ResourceNotFoundException("Staff user not found: " + staffUserId));
+        return updateStaffStatus(societyId, adminUserId, staffUserId, !user.isActive(), clientIp);
+    }
+
+    @Transactional
+    public com.nexdrop.security.auth.dto.UserProfileResponse verifyResidentUnit(
+            Long societyId, Long adminUserId, Long residentId, boolean verified, String clientIp) {
+        Society society = findSociety(societyId);
+        User resident = userRepository.findByIdAndSocietyId(residentId, societyId)
+                .orElseThrow(() -> new ResourceNotFoundException("Resident not found: " + residentId));
+
+        if (resident.getRole() != UserRole.RESIDENT) {
+            throw new IllegalArgumentException("Target user is not a resident");
+        }
+
+        boolean previousState = resident.isUnitVerified();
+        resident.setUnitVerified(verified);
+        User saved = userRepository.save(resident);
+
+        accountAuditService.recordAction(
+                society,
+                saved.getId(),
+                adminUserId,
+                verified ? "RESIDENT_UNIT_VERIFIED" : "RESIDENT_UNIT_REJECTED",
+                "RESIDENT",
+                (verified ? "Approved" : "Rejected") + " unit ownership for resident " + saved.getFullName() +
+                        (saved.getUnit() != null ? " (Flat " + saved.getUnit().getUnitNumber() + ")" : "") +
+                        (previousState == verified ? " (idempotent - status unchanged)" : ""),
+                clientIp);
+
+        return com.nexdrop.security.auth.dto.UserProfileResponse.fromUser(saved);
+    }
+
+    @Transactional
     public StaffUserResponse toggleStaffStatus(Long societyId, Long staffUserId) {
         return toggleStaffStatus(societyId, null, staffUserId, "127.0.0.1");
+    }
+
+    @Transactional(readOnly = true)
+    public List<com.nexdrop.security.auth.dto.UserProfileResponse> listResidents(Long societyId) {
+        findSociety(societyId);
+        return userRepository.findBySocietyIdAndRole(societyId, UserRole.RESIDENT).stream()
+                .map(com.nexdrop.security.auth.dto.UserProfileResponse::fromUser)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<com.nexdrop.domain.delivery.dto.DeliveryAssignmentResponse> listRunnerAssignments(Long societyId) {
+        findSociety(societyId);
+        List<com.nexdrop.domain.delivery.model.DeliveryAssignment> assignments =
+                deliveryAssignmentRepository.findBySocietyIdOrderByAssignedAtDesc(societyId);
+        return assignments.stream()
+                .map(com.nexdrop.domain.delivery.dto.DeliveryAssignmentResponse::fromEntity)
+                .toList();
     }
 
     private Society findSociety(Long societyId) {

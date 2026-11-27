@@ -2,11 +2,7 @@ package com.nexdrop.domain.notification;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nexdrop.domain.notification.model.NotificationType;
-import com.nexdrop.domain.notification.repository.NotificationRepository;
 import com.nexdrop.domain.notification.service.NotificationService;
-import com.nexdrop.domain.notification.sse.SseConnectionManager;
-import com.nexdrop.domain.notification.sse.SseTicketService;
-import com.nexdrop.domain.parcel.repository.ParcelRepository;
 import com.nexdrop.domain.user.model.*;
 import com.nexdrop.domain.user.repository.ApartmentUnitRepository;
 import com.nexdrop.domain.user.repository.BuildingRepository;
@@ -54,19 +50,7 @@ public class NotificationSseIntegrationTest {
     private UserRepository userRepository;
 
     @Autowired
-    private ParcelRepository parcelRepository;
-
-    @Autowired
-    private NotificationRepository notificationRepository;
-
-    @Autowired
     private NotificationService notificationService;
-
-    @Autowired
-    private SseTicketService sseTicketService;
-
-    @Autowired
-    private SseConnectionManager sseConnectionManager;
 
     @Autowired
     private JwtTokenService jwtTokenService;
@@ -86,9 +70,7 @@ public class NotificationSseIntegrationTest {
     private Building towerA;
     private ApartmentUnit unit101;
     private User residentUser;
-    private User receptionUser;
     private String residentToken;
-    private String receptionToken;
 
     @BeforeEach
     void setUp() {
@@ -106,13 +88,12 @@ public class NotificationSseIntegrationTest {
                 passwordEncoder.encode("Pass123!"), "Vikram Mehta", UserRole.RESIDENT
         ));
 
-        receptionUser = userRepository.saveAndFlush(new User(
+        userRepository.saveAndFlush(new User(
                 societyA, null, "+919900000002", "reception@grove.com",
                 passwordEncoder.encode("Pass123!"), "Desk Officer Kumar", UserRole.RECEPTION
         ));
 
-        residentToken = jwtTokenService.generateToken(residentUser.getId(), societyA.getId(), UserRole.RESIDENT);
-        receptionToken = jwtTokenService.generateToken(receptionUser.getId(), societyA.getId(), UserRole.RECEPTION);
+        residentToken = jwtTokenService.generateToken(residentUser.getId(), societyA.getId(), UserRole.RESIDENT, residentUser.getPasswordHash());
     }
 
     @AfterEach

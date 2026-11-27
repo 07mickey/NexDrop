@@ -42,6 +42,9 @@ public class SecurityConfig {
         http
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
             .csrf(AbstractHttpConfigurer::disable)
+            .headers(headers -> headers
+                .referrerPolicy(referrer -> referrer.policy(org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER))
+            )
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .exceptionHandling(ex -> ex
                 .authenticationEntryPoint((request, response, authException) -> {
@@ -60,9 +63,11 @@ public class SecurityConfig {
                 })
             )
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/api/v1/auth/login", "/api/v1/auth/login/**", "/api/v1/auth/*/login").permitAll()
+                .requestMatchers("/api/v1/auth/login", "/api/v1/auth/login/**", "/api/v1/auth/*/login", "/api/v1/auth/platform/login").permitAll()
                 .requestMatchers("/api/v1/auth/register", "/api/v1/auth/bootstrap/**").permitAll()
-                .requestMatchers("/api/v1/auth/invitation-details", "/api/v1/auth/activate-account").permitAll()
+                .requestMatchers("/api/v1/public/**").permitAll()
+                .requestMatchers("/api/v1/auth/invitation-details", "/api/v1/auth/activate-account", "/api/v1/auth/staff/activate", "/api/v1/auth/staff/reset-password").permitAll()
+                .requestMatchers("/api/v1/platform/**").hasRole("PLATFORM_SUPER_ADMIN")
                 .requestMatchers("/api/v1/health", "/api/v1/health/**").permitAll()
                 .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                 .requestMatchers("/api/v1/notifications/stream").permitAll()

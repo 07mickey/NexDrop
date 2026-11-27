@@ -23,12 +23,12 @@
       <div class="nd-topbar-divider"></div>
       <div class="nd-community-badge">
         <span class="nd-community-name">The Grove Residences</span>
-        <span class="nd-community-subtext">The Living Lobby / Prototype community</span>
+        <span class="nd-community-subtext">Residential community operations</span>
       </div>
     </div>
     <div class="nd-topbar-right">
-      <span class="nd-date-display">SUN, 22 NOV 2026</span>
-      <span class="nd-role-pill-badge">R-03</span>
+      <span class="nd-date-display" id="handoverDateDisplay">TODAY</span>
+      <span class="nd-role-pill-badge" id="handoverRoleBadge">RUNNER</span>
     </div>
   </header>
 
@@ -62,7 +62,7 @@
     <div class="nd-workspace-header">
       <div class="nd-workspace-category">03 / RUNNER DISPATCH</div>
       <h1 class="nd-workspace-title">At the door.</h1>
-      <p class="nd-workspace-subtitle">A-402 · Tower A · Floor 4 · Ananya Shah / Vikram Sen</p>
+      <p class="nd-workspace-subtitle" id="stopSubtitle">Verify resident handover code to complete delivery.</p>
     </div>
 
     <div class="nd-workspace-grid">
@@ -81,19 +81,20 @@
             <!-- Segmented 4-Digit Monospace OTP Inputs -->
             <div id="otpInputContainer"></div>
 
-            <div id="handoverErrorMsg" style="display: none; padding: 12px; border-radius: 8px; margin-bottom: 16px; font-size: 0.85rem; background: rgba(65,75,50,0.1); color: var(--nd-color-deep-olive);"></div>
+            <div id="handoverErrorMsg" style="display: none; padding: 12px; border-radius: 8px; margin-bottom: 16px; font-size: 0.85rem; background: rgba(220,38,38,0.1); color: #B91C1C; border: 1px solid #FCA5A5;"></div>
 
             <div id="handoverSuccessBox" style="display: none; padding: 20px; background: rgba(11,36,24,0.1); border: 2px solid var(--nd-color-olive-green); border-radius: var(--nd-radius-md); margin-bottom: 24px;">
               <div style="font-size: 2.2rem; color: var(--nd-color-olive-green); margin-bottom: 8px;">✓</div>
               <h3 style="font-family: var(--nd-font-display); font-size: 1.35rem; color: var(--nd-color-olive-green);">
                 Handover verified safely.
               </h3>
-              <p style="font-size: 0.92rem; color: var(--nd-color-charcoal); margin-top: 4px; line-height: 1.5;">
-                Received by resident at Flat A-402 · Delivered by Ramesh Kumar (R-03).<br>
+              <p style="font-size: 0.92rem; color: var(--nd-color-charcoal); margin-top: 4px; line-height: 1.5;" id="handoverSuccessMsg">
+                Received by resident. Delivery recorded in custody ledger.<br>
                 A smooth arrival. Parcel journey is complete.
               </p>
-              <div style="margin-top: 16px;">
+              <div style="margin-top: 16px; display: flex; gap: 10px;">
                 <a href="dashboard.html" class="nd-btn nd-btn-primary nd-btn-sm">Back to delivery route <span class="nd-arrow">↗</span></a>
+                <a href="history.html" class="nd-btn nd-btn-outline nd-btn-sm">View history ↗</a>
               </div>
             </div>
 
@@ -108,13 +109,13 @@
       <div class="nd-workspace-secondary">
         <div class="nd-card">
           <div class="nd-section-tag">PARCEL INFORMATION</div>
-          <h3 style="font-family: var(--nd-font-display); font-size: 1.15rem; margin-top: 4px;">Amazon · Standard parcel</h3>
-          <p class="nd-mono" style="font-weight: 700; color: var(--nd-color-olive-green); margin-top: 2px;">NX-24081</p>
+          <h3 style="font-family: var(--nd-font-display); font-size: 1.15rem; margin-top: 4px;" id="stopParcelName">Standard parcel</h3>
+          <p class="nd-mono" style="font-weight: 700; color: var(--nd-color-olive-green); margin-top: 2px;" id="stopTrackingId">Assigned Run</p>
 
           <div style="margin-top: 16px; font-size: 0.85rem; display: flex; flex-direction: column; gap: 8px;">
-            <div><strong>Recipient:</strong> Ananya Shah / Vikram Sen</div>
-            <div><strong>Location:</strong> Tower A · Level 04 · Door A-402</div>
-            <div><strong>Instructions:</strong> Ring doorbell. Resident is home.</div>
+            <div><strong>Recipient:</strong> <span id="stopRecipient">Resident</span></div>
+            <div><strong>Location:</strong> <span id="stopLocation">Tower Doorstep</span></div>
+            <div><strong>Instructions:</strong> <span id="stopInstructions">Ring doorbell. Confirm 4-digit OTP.</span></div>
           </div>
         </div>
       </div>
@@ -131,7 +132,6 @@
     const urlParams = new URLSearchParams(window.location.search);
     const assignmentId = urlParams.get('id') || urlParams.get('assignmentId');
 
-    // Initialize 4-Digit Segmented OTP Input (strictly empty by default)
     const otpInput = new SegmentedOtpInput('#otpInputContainer', { length: 4 });
 
     const form = document.getElementById('handoverOtpForm');
@@ -150,9 +150,18 @@
       }
       try {
         const user = NexDropAPI.auth.getCurrentUser();
+        if (user?.staffLoginId) {
+          document.getElementById('handoverRoleBadge').innerText = user.staffLoginId;
+        }
+
         const details = await NexDropAPI.runner.getDeliveryDetails(assignmentId, user?.societyId, user?.userId || user?.id);
         if (details) {
           currentBooking = details;
+          document.getElementById('stopSubtitle').innerText = `Run #${assignmentId} · Flat ${details.unitNumber || details.unitId || 'Doorstep'} · ${details.recipientName || 'Resident'}`;
+          document.getElementById('stopTrackingId').innerText = `Booking #${details.id || assignmentId}`;
+          document.getElementById('stopRecipient').innerText = details.recipientName || 'Resident';
+          document.getElementById('stopLocation').innerText = `Flat ${details.unitNumber || details.unitId || 'Target Unit'}`;
+          document.getElementById('stopParcelName').innerText = details.deliveryNotes || 'Standard Doorstep Delivery';
         }
       } catch (err) {
         console.warn('Could not load specific booking details:', err);
@@ -175,7 +184,7 @@
       try {
         const user = NexDropAPI.auth.getCurrentUser();
         const bookingId = currentBooking ? currentBooking.id : Number(assignmentId);
-        const res = await NexDropAPI.runner.verifyOtpAndDeliver({
+        await NexDropAPI.runner.verifyOtpAndDeliver({
           societyId: user?.societyId || 1,
           assignmentId: Number(assignmentId),
           bookingId: bookingId,
@@ -185,6 +194,11 @@
 
         btn.style.display = 'none';
         successBox.style.display = 'block';
+        document.getElementById('handoverSuccessMsg').innerHTML = `
+          Received by resident at Flat ${currentBooking?.unitNumber || 'Doorstep'}.<br>
+          Delivered by ${user?.fullName || 'Runner'} (${user?.staffLoginId || 'RUNNER'}).<br>
+          Parcel journey is complete.
+        `;
       } catch (err) {
         errorMsg.innerText = err.message || 'OTP verification failed. Please check the code with the resident.';
         errorMsg.style.display = 'block';

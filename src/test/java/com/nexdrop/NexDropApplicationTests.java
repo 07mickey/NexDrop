@@ -27,11 +27,11 @@ class NexDropApplicationTests {
     }
 
     @Test
-    @DisplayName("Scenarios 1 & 4: Normal/Test startup does not register DemoDataInitializer and creates 0 demo users")
-    void normalStartupDoesNotCreateDemoUsers() {
-        // Assert demoDataInitializer is not registered when 'demo' profile is absent
-        assertThat(applicationContext.containsBean("demoDataInitializer")).isFalse();
-        // Assert no demo users are seeded
+    @DisplayName("Scenarios 1 & 4: Normal/Test startup does not register TestFixtureDataInitializer and creates 0 fixture users")
+    void normalStartupDoesNotCreateFixtureUsers() {
+        // Assert testFixtureDataInitializer is not registered when 'test-fixtures' profile is absent
+        assertThat(applicationContext.containsBean("testFixtureDataInitializer")).isFalse();
+        // Assert no fixture users are seeded
         assertThat(userRepository.count()).isEqualTo(0);
     }
 }

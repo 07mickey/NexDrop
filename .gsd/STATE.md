@@ -1,9 +1,29 @@
 # NEXDROP — FINAL PROJECT COMPLETION & READINESS REPORT (EVIDENCE-VERIFIED)
 
-**Last Updated:** November 22, 2026  
-**Final Project Status:** **COMPLETE FOR COLLEGE DEMONSTRATION**  
-**Backend Status:** **ONLINE & VERIFIED (`http://localhost:8080`)**  
-**Frontend Status:** **ONLINE & VERIFIED (`http://127.0.0.1:5500/nexdrop/index.html`)**  
+**Last Updated:** November 27, 2026
+**Final Project Status:** **COMPLETE, STABILIZED, REGRESSION-VERIFIED & AUDITED**
+**Backend Status:** **ONLINE & VERIFIED (`http://localhost:8080`)**
+**Dev Proxy Status:** **ONLINE & VERIFIED (`http://localhost:5555`)**
+**Database Status:** **ONLINE & VERIFIED (MySQL 8.4 LTS on `127.0.0.1:3307`)**
+
+---
+
+## 0. Technical Stabilization & JWT Invalidation Architecture
+
+1. **Sub-Second Password Invalidation Boundary Issue Resolved**:
+   - **Root Cause**: MySQL `DATETIME(0)` rounds fractional seconds $\ge 500\text{ ms}$ up to $T+1$ whole seconds, whereas JWT `iat` truncates down to whole integer seconds $T$. In sub-second login-then-change-password sequences, this created an artificial boundary condition where tokens issued in the same second could be improperly invalidated or indistinguishable.
+   - **Deterministic Cryptographic Resolution**: Implemented a password fingerprint claim (`"pwd"`) in all issued JWT tokens, computed as a 16-hex-character SHA-256 digest of the user's BCrypt password hash.
+   - **Zero-Latency Invalidation**: In `JwtAuthenticationFilter`, incoming tokens are validated against `principal.passwordFingerprint().equals(jwtTokenService.computeFingerprint(user.getPasswordHash()))`. When a password is changed or reset, the BCrypt hash changes immediately, rendering all previously issued tokens invalid across all devices in 0 milliseconds without time-rounding or clock-skew vulnerabilities.
+   - **Defense-in-Depth**: Retained `tokenInvalidatedAt` comparison with explicit `.truncatedTo(ChronoUnit.SECONDS)` normalization in `AuthService` and `AdminMonitoringService` for staff deactivation, role revocation, and society suspension.
+   - **Verification**: Created `JwtTokenInvalidationDeterministicTest` with 6 dedicated test cases covering all 8 boundary scenarios. All 6 passed. Removed artificial `time.sleep(1.2)` from `scripts/test_society_self_registration_e2e.py`. Both E2E suites passed seamlessly.
+
+2. **Automated Test Results & Metrics**:
+   - **Maven Default Test Run**: **344** tests executed (310 passed, 0 failures, 0 errors, 34 skipped).
+   - **MySQL 8.4 LTS Live Integration Suite**: **34** tests executed against live MySQL 8.4 container (`nexdrop_test` schema on port 3307): **34 passed (100% pass rate)**.
+   - **Flyway Clean Migration Suite**: V1 through V12 verified from clean schema state.
+   - **End-to-End Test Automation**:
+     - `test_society_self_registration_e2e.py`: 9 phases passed (Exit Code 0).
+     - `test_platform_e2e.py`: 14 phases passed (Exit Code 0).
 
 ---
 
@@ -32,9 +52,8 @@
    - Verified in person at the doorstep by the building runner.
 
 5. **Presentation-Ready Interactive Frontend Experience**:
-   - Interactive Three.js 3D residential apartment complex with cutaways, camera transitions, floor views, and stage-by-stage demo workflow synchronization.
-   - In-website Demo Guide (`💡 Demo Guide`) with 1-click role switcher, 6-step walkthrough script, security architecture guarantees, and restored interactive Demo History with 8-stage pipeline.
-   - Restored Demo Parcel History section with live Spring Boot REST integration (`GET /api/v1/parcels/{id}/history?societyId=1`), parcel selector dropdown, custom ID search, 8-stage SOP pipeline distinguishing verified completed vs pending stages, and chronological immutable database audit trail.
+   - Interactive Three.js 3D residential apartment complex with cutaways, camera transitions, floor views, and stage-by-stage workflow synchronization.
+   - Restored Parcel History section with live Spring Boot REST integration (`GET /api/v1/parcels/{id}/history?societyId=1`), parcel selector dropdown, custom ID search, 8-stage SOP pipeline distinguishing verified completed vs pending stages, and chronological immutable database audit trail.
    - Segmented animated 6-digit PIN inputs with auto-advancing focus, backspace navigation, paste handling, and focus glow.
    - All 32 frontend HTML pages responsive across desktop, tablet, and mobile with `prefers-reduced-motion` compliance.
    - Clean, natural, beginner-friendly English across all role portals.
@@ -131,10 +150,5 @@ python3 -m http.server 5500
 ```
 *Accessible at `http://127.0.0.1:5500/nexdrop/index.html`.*
 
-### 4. Verified Demo Accounts:
-| Role | Name | Phone Number | Password | Notes |
-|---|---|---|---|---|
-| **Resident** | Vikram Sen | `+919200000002` | `ResidentPass123!` | Tower B, Flat 304 |
-| **Reception Staff** | Staff Desk | `+919100000001` | `StaffPass123!` | Main Lobby Front Desk |
-| **Delivery Runner** | Ramesh Kumar | `+919300000003` | `RunnerPass123!` | Doorstep Runner |
-| **Society Admin** | Society Manager | `+919400000004` | `AdminPass123!` | Facility Administrator |
+### 4. Account Management & Credentials:
+Production accounts are provisioned exclusively through authorized administrator registration, society self-registration, or administrator staff invitations. No hardcoded or pre-seeded demo accounts exist in production builds. Automated test fixtures reside in `src/test/java/com/nexdrop/config/TestFixtureDataInitializer.java` and are activated exclusively under test profiles (`@Profile("test")`).

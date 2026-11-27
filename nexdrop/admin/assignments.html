@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEXDROP — Runner Assignments & Doorstep Oversight</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/app-shell.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <style>
+    .nd-table-wrap {
+      overflow-x: auto;
+      border: 1px solid rgba(0,0,0,0.08);
+      border-radius: 8px;
+      background: #fff;
+    }
+    .nd-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.88rem;
+    }
+    .nd-table th {
+      background: var(--nd-color-cream);
+      padding: 12px 16px;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--nd-color-deep-olive);
+      border-bottom: 1px solid rgba(0,0,0,0.08);
+    }
+    .nd-table td {
+      padding: 14px 16px;
+      border-bottom: 1px solid rgba(0,0,0,0.05);
+      vertical-align: middle;
+    }
+    .nd-table tr:last-child td {
+      border-bottom: none;
+    }
+    .nd-modal-overlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+    .nd-modal-box {
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 32px;
+      width: 100%;
+      max-width: 480px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.25);
+    }
+  </style>
+</head>
+<body class="nd-app-layout">
+
+  <!-- Top Bar -->
+  <header class="nd-topbar">
+    <div class="nd-topbar-left">
+      <a href="../index.html" class="nd-brand-link">
+        <span class="nd-brand-dot"></span>
+        NexDrop
+      </a>
+      <div class="nd-topbar-divider"></div>
+      <div class="nd-community-badge">
+        <span class="nd-community-name" id="topbarSocietyName">Loading Society...</span>
+        <span class="nd-community-subtext">Runner Assignments & Delivery Oversight</span>
+      </div>
+    </div>
+    <div class="nd-topbar-right">
+      <span class="nd-date-display" id="dateDisplay">TODAY</span>
+      <span class="nd-role-pill-badge">ADMIN</span>
+    </div>
+  </header>
+
+  <!-- Sidebar -->
+  <aside class="nd-sidebar">
+    <div class="nd-sidebar-header">
+      <div class="nd-sidebar-property" id="sidebarSocietyName">NEXDROP</div>
+      <div class="nd-sidebar-property-sub">Facility Admin ⌄</div>
+    </div>
+
+    <div class="nd-nav-group-label">WORKSPACE</div>
+    <nav class="nd-sidebar-nav">
+      <a href="dashboard.html" class="nd-nav-item">
+        <span>Overview</span>
+      </a>
+      <a href="staff-management.html" class="nd-nav-item">
+        <span>Staff Management</span>
+      </a>
+      <a href="residents.html" class="nd-nav-item">
+        <span>Residents</span>
+      </a>
+      <a href="parcels.html" class="nd-nav-item">
+        <span>Parcel Monitoring</span>
+      </a>
+      <a href="assignments.html" class="nd-nav-item active">
+        <span>Runner Assignments</span>
+      </a>
+      <a href="support.html" class="nd-nav-item">
+        <span>Support Tickets</span>
+      </a>
+      <a href="audit-trail.html" class="nd-nav-item">
+        <span>Activity / Audit Trail</span>
+      </a>
+      <a href="settings.html" class="nd-nav-item">
+        <span>Society Settings</span>
+      </a>
+    </nav>
+
+    <div class="nd-sidebar-footer">
+      <div class="nd-user-card">
+        <div class="nd-user-avatar" id="adminAvatar">AD</div>
+        <div class="nd-user-info">
+          <span class="nd-user-name" id="adminName">Society Admin</span>
+          <span class="nd-user-role-label">Administrator</span>
+        </div>
+        <button class="nd-logout-btn" id="logoutBtn" title="Sign out">✕</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Canvas -->
+  <main class="nd-main-wrapper" style="max-width: 1100px;">
+    <div class="nd-workspace-header">
+      <div class="nd-workspace-category">DOORSTEP DISPATCH & LOGISTICS</div>
+      <h1 class="nd-workspace-title">Runner Assignments.</h1>
+      <p class="nd-workspace-subtitle">Monitor unassigned tasks, runner pick-ups, in-transit deliveries, and reassign runners when necessary.</p>
+    </div>
+
+    <!-- Alert Banner -->
+    <div id="statusAlert" style="display: none; padding: 12px 16px; border-radius: 6px; margin-bottom: 20px; font-size: 0.88rem;"></div>
+
+    <!-- Filter & Search Controls -->
+    <div style="display: flex; gap: 12px; margin-bottom: 16px;">
+      <input type="text" id="assignmentSearchInput" placeholder="Search by assignment ID, booking, runner name..." class="nd-card-input" style="flex: 1; padding: 10px 14px; font-size: 0.88rem;" />
+      <select id="assignmentStatusFilter" class="nd-card-input" style="width: 220px; padding: 10px 14px; font-size: 0.88rem;">
+        <option value="ALL">All Assignment Statuses</option>
+        <option value="ASSIGNED">Assigned (Awaiting Pickup)</option>
+        <option value="ACCEPTED">Picked Up / In Transit</option>
+        <option value="COMPLETED">Completed Handover</option>
+        <option value="FAILED">Failed / Rescheduled</option>
+        <option value="CANCELLED">Cancelled</option>
+      </select>
+    </div>
+
+    <!-- Table -->
+    <div class="nd-table-wrap">
+      <table class="nd-table">
+        <thead>
+          <tr>
+            <th>Assignment ID</th>
+            <th>Booking #</th>
+            <th>Runner</th>
+            <th>Assigned At</th>
+            <th>Status</th>
+            <th style="text-align: right;">Action</th>
+          </tr>
+        </thead>
+        <tbody id="assignmentsTableBody">
+          <tr>
+            <td><div class="nd-skeleton nd-skeleton-text" style="width: 100px;"></div></td>
+            <td><div class="nd-skeleton nd-skeleton-text" style="width: 110px;"></div></td>
+            <td><div class="nd-skeleton nd-skeleton-text" style="width: 130px;"></div></td>
+            <td><div class="nd-skeleton nd-skeleton-text" style="width: 120px;"></div></td>
+            <td><div class="nd-skeleton nd-skeleton-text" style="width: 80px; height: 22px; border-radius: 9999px;"></div></td>
+            <td style="text-align: right;"><div class="nd-skeleton nd-skeleton-text" style="width: 80px; height: 28px; border-radius: 4px; display: inline-block;"></div></td>
+          </tr>
+          <tr>
+            <td><div class="nd-skeleton nd-skeleton-text" style="width: 90px;"></div></td>
+            <td><div class="nd-skeleton nd-skeleton-text" style="width: 100px;"></div></td>
+            <td><div class="nd-skeleton nd-skeleton-text" style="width: 120px;"></div></td>
+            <td><div class="nd-skeleton nd-skeleton-text" style="width: 120px;"></div></td>
+            <td><div class="nd-skeleton nd-skeleton-text" style="width: 80px; height: 22px; border-radius: 9999px;"></div></td>
+            <td style="text-align: right;"><div class="nd-skeleton nd-skeleton-text" style="width: 80px; height: 28px; border-radius: 4px; display: inline-block;"></div></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Reassignment Modal -->
+    <div id="reassignModal" class="nd-modal-overlay" style="display: none;">
+      <div class="nd-modal-box">
+        <h3 style="font-family: var(--nd-font-display); font-size: 1.25rem; margin-top: 0; margin-bottom: 12px;">
+          Reassign Delivery Runner
+        </h3>
+        <p style="font-size: 0.88rem; color: var(--nd-color-deep-olive); margin-bottom: 18px;">
+          Select an active, eligible runner to take over this doorstep delivery run.
+        </p>
+
+        <form id="reassignForm">
+          <input type="hidden" id="modalBookingId" />
+          <div style="margin-bottom: 16px;">
+            <label class="nd-label">CHOOSE ACTIVE RUNNER</label>
+            <select id="modalRunnerSelect" class="nd-card-input" style="width: 100%; padding: 10px 14px; font-size: 0.88rem;" required>
+              <option value="">Loading runners...</option>
+            </select>
+          </div>
+
+          <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 24px;">
+            <button type="button" id="closeReassignModalBtn" class="nd-btn nd-btn-outline">Cancel</button>
+            <button type="submit" class="nd-btn nd-btn-primary" id="submitReassignBtn">Confirm Assignment</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <script type="module">
+    import { enforceRoleAccess } from '../js/core/auth.js';
+    import { NexDropAPI } from '../js/core/api.js';
+    import { openModal, closeModal, setButtonLoading } from '../js/core/motion.js';
+
+    enforceRoleAccess(['ADMIN']);
+
+    const user = NexDropAPI.auth.getCurrentUser();
+    if (user) {
+      if (user.societyName) {
+        document.getElementById('topbarSocietyName').innerText = user.societyName;
+        document.getElementById('sidebarSocietyName').innerText = user.societyName.toUpperCase();
+      }
+      document.getElementById('adminName').innerText = user.fullName || 'Society Admin';
+      const initials = (user.fullName || 'AD').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+      document.getElementById('adminAvatar').innerText = initials;
+    }
+
+    document.getElementById('dateDisplay').innerText = new Date().toLocaleDateString('en-US', {
+      weekday: 'short', day: '2-digit', month: 'short', year: 'numeric'
+    }).toUpperCase();
+
+    document.getElementById('logoutBtn').addEventListener('click', (e) => {
+      e.preventDefault();
+      NexDropAPI.auth.logout();
+    });
+
+    let allAssignments = [];
+    let eligibleRunners = [];
+
+    function showAlert(msg, isError = false) {
+      const el = document.getElementById('statusAlert');
+      el.style.display = 'block';
+      el.style.background = isError ? 'rgba(239, 68, 68, 0.1)' : 'rgba(16, 185, 129, 0.1)';
+      el.style.border = isError ? '1px solid #ef4444' : '1px solid #10b981';
+      el.style.color = isError ? '#991b1b' : '#065f46';
+      el.innerText = msg;
+      setTimeout(() => { el.style.display = 'none'; }, 4000);
+    }
+
+    async function loadData() {
+      try {
+        const assignments = await NexDropAPI.admin.listRunnerAssignments();
+        allAssignments = assignments || [];
+        renderTable();
+
+        const sId = user?.societyId || 1;
+        const uId = user?.userId || user?.id || 1;
+        eligibleRunners = await NexDropAPI.assignments.listEligibleRunners(sId, uId);
+      } catch (err) {
+        document.getElementById('assignmentsTableBody').innerHTML = `
+          <tr><td colspan="6" style="text-align:center; padding: 24px; color: #b91c1c;">Failed to load assignments: ${err.message}</td></tr>
+        `;
+      }
+    }
+
+    function renderTable() {
+      const q = document.getElementById('assignmentSearchInput').value.trim().toLowerCase();
+      const statusFilter = document.getElementById('assignmentStatusFilter').value;
+
+      let filtered = allAssignments.filter(a => {
+        const matchQ = !q ||
+          String(a.id).includes(q) ||
+          String(a.bookingId).includes(q) ||
+          (a.runnerName && a.runnerName.toLowerCase().includes(q)) ||
+          (a.status && a.status.toLowerCase().includes(q));
+
+        if (!matchQ) return false;
+        if (statusFilter !== 'ALL' && a.status !== statusFilter) return false;
+        return true;
+      });
+
+      const tbody = document.getElementById('assignmentsTableBody');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; padding: 32px; color: var(--nd-color-muted);">No runner assignments matching filter.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(a => {
+        const isCompleted = a.status === 'COMPLETED';
+        const isAccepted = a.status === 'ACCEPTED';
+        const badgeClass = isCompleted ? 'nd-badge-success'
+          : (isAccepted ? 'nd-badge-info'
+          : (a.status === 'ASSIGNED' ? 'nd-badge-warning' : 'nd-badge-neutral'));
+
+        const canReassign = a.status === 'ASSIGNED' || a.status === 'FAILED';
+        const actionBtn = canReassign
+          ? `<button class="nd-btn nd-btn-outline nd-btn-sm reassign-btn" data-booking="${a.bookingId}">Reassign ↗</button>`
+          : `<span style="font-size:0.8rem; color:var(--nd-color-muted);">Active in lifecycle</span>`;
+
+        return `
+          <tr>
+            <td>
+              <strong class="nd-mono" style="font-size: 0.95rem;">Run #${a.id}</strong>
+            </td>
+            <td>
+              <span class="nd-mono">Booking #${a.bookingId}</span>
+            </td>
+            <td>
+              <strong>${a.runnerName || 'Runner'}</strong>
+              <div style="font-size: 0.78rem; color: var(--nd-color-muted);">Runner ID: #${a.runnerId}</div>
+            </td>
+            <td>
+              <div>${a.assignedAt ? new Date(a.assignedAt).toLocaleDateString() : 'Today'}</div>
+              <div style="font-size: 0.78rem; color: var(--nd-color-muted);">${a.assignedAt ? new Date(a.assignedAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : '—'}</div>
+            </td>
+            <td><span class="nd-badge ${badgeClass}">${(a.status || '').replace(/_/g, ' ')}</span></td>
+            <td style="text-align: right;">${actionBtn}</td>
+          </tr>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.reassign-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          openReassignModal(e.target.dataset.booking);
+        });
+      });
+    }
+
+    function openReassignModal(bookingId) {
+      document.getElementById('modalBookingId').value = bookingId;
+      const select = document.getElementById('modalRunnerSelect');
+      if (eligibleRunners && eligibleRunners.length > 0) {
+        select.innerHTML = eligibleRunners.map(r => `
+          <option value="${r.id}">${r.fullName} &bull; Active Tasks: ${r.activeAssignmentCount || 0}</option>
+        `).join('');
+      } else {
+        select.innerHTML = '<option value="">No eligible active runners available</option>';
+      }
+      openModal('reassignModal');
+    }
+
+    document.getElementById('closeReassignModalBtn').addEventListener('click', () => {
+      closeModal('reassignModal');
+    });
+
+    document.getElementById('reassignForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const bookingId = Number(document.getElementById('modalBookingId').value);
+      const runnerId = Number(document.getElementById('modalRunnerSelect').value);
+      const sId = user?.societyId || 1;
+      const uId = user?.userId || user?.id || 1;
+
+      if (!runnerId) {
+        alert('Please select an eligible runner');
+        return;
+      }
+
+      const submitBtn = document.getElementById('submitReassignBtn');
+      setButtonLoading(submitBtn, true, 'Assigning...');
+
+      try {
+        await NexDropAPI.assignments.assignRunner({
+          societyId: sId,
+          bookingId: bookingId,
+          runnerId: runnerId,
+          assignedByUserId: uId
+        });
+        showAlert('Runner reassigned successfully.');
+        closeModal('reassignModal');
+        await loadData();
+      } catch (err) {
+        showAlert('Reassignment failed: ' + err.message, true);
+      } finally {
+        setButtonLoading(submitBtn, false);
+      }
+    });
+
+    document.getElementById('assignmentSearchInput').addEventListener('input', renderTable);
+    document.getElementById('assignmentStatusFilter').addEventListener('change', renderTable);
+
+    loadData();
+  </script>
+</body>
+</html>

@@ -12,7 +12,7 @@ public record ResidentRegistrationRequest(
         String fullName,
 
         @NotBlank(message = "Phone number is required")
-        @Pattern(regexp = "^\\+?[0-9]{8,20}$", message = "Phone number must be a valid international format, e.g., +919200000002")
+        @Pattern(regexp = "^\\+?[0-9]{8,20}$", message = "Phone number must use a valid international format")
         String phoneNumber,
 
         String email,

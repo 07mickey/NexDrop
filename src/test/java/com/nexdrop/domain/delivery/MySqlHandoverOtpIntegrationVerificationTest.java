@@ -18,7 +18,6 @@ import com.nexdrop.domain.delivery.model.HandoverOtpStatus;
 import com.nexdrop.domain.delivery.model.ItemDeliveryStatus;
 import com.nexdrop.domain.delivery.repository.BookingParcelRepository;
 import com.nexdrop.domain.delivery.repository.DeliveryAssignmentRepository;
-import com.nexdrop.domain.delivery.repository.DeliveryAttemptRepository;
 import com.nexdrop.domain.delivery.repository.DeliveryBookingRepository;
 import com.nexdrop.domain.delivery.repository.DeliverySlotRepository;
 import com.nexdrop.domain.delivery.repository.HandoverOtpRepository;
@@ -90,8 +89,6 @@ class MySqlHandoverOtpIntegrationVerificationTest {
     @Autowired
     private DeliveryAssignmentRepository deliveryAssignmentRepository;
     @Autowired
-    private DeliveryAttemptRepository deliveryAttemptRepository;
-    @Autowired
     private HandoverOtpRepository handoverOtpRepository;
 
     @Autowired
@@ -126,6 +123,10 @@ class MySqlHandoverOtpIntegrationVerificationTest {
         jdbcTemplate.update("DELETE FROM parcel_intakes");
         jdbcTemplate.update("DELETE FROM parcel_history");
         jdbcTemplate.update("DELETE FROM parcels");
+        jdbcTemplate.update("DELETE FROM staff_invitations");
+        jdbcTemplate.update("DELETE FROM account_audit_logs");
+        jdbcTemplate.update("DELETE FROM platform_audit_logs");
+        jdbcTemplate.update("DELETE FROM society_registration_requests");
         jdbcTemplate.update("DELETE FROM users");
         jdbcTemplate.update("DELETE FROM apartment_units");
         jdbcTemplate.update("DELETE FROM buildings");

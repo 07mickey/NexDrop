@@ -50,7 +50,7 @@
       <div class="nd-topbar-divider"></div>
       <div class="nd-community-badge">
         <span class="nd-community-name">The Grove Residences</span>
-        <span class="nd-community-subtext">The Living Lobby / Prototype community</span>
+        <span class="nd-community-subtext">Residential community operations</span>
       </div>
     </div>
     <div class="nd-topbar-right">
@@ -137,7 +137,20 @@
           </thead>
           <tbody id="parcelsTableBody">
             <tr>
-              <td colspan="6" style="text-align: center; padding: 32px; color: var(--nd-color-deep-olive);">Loading resident parcels...</td>
+              <td><div class="nd-skeleton nd-skeleton-text" style="width: 110px;"></div></td>
+              <td><div class="nd-skeleton nd-skeleton-text" style="width: 140px; margin-bottom: 4px;"></div><div class="nd-skeleton nd-skeleton-text" style="width: 90px; height: 10px;"></div></td>
+              <td><div class="nd-skeleton nd-skeleton-text" style="width: 100px;"></div></td>
+              <td><div class="nd-skeleton nd-skeleton-text" style="width: 80px;"></div></td>
+              <td><div class="nd-skeleton nd-skeleton-text" style="width: 70px; height: 22px; border-radius: 9999px;"></div></td>
+              <td><div class="nd-skeleton nd-skeleton-text" style="width: 90px; height: 28px; border-radius: 4px;"></div></td>
+            </tr>
+            <tr>
+              <td><div class="nd-skeleton nd-skeleton-text" style="width: 95px;"></div></td>
+              <td><div class="nd-skeleton nd-skeleton-text" style="width: 120px; margin-bottom: 4px;"></div><div class="nd-skeleton nd-skeleton-text" style="width: 80px; height: 10px;"></div></td>
+              <td><div class="nd-skeleton nd-skeleton-text" style="width: 90px;"></div></td>
+              <td><div class="nd-skeleton nd-skeleton-text" style="width: 80px;"></div></td>
+              <td><div class="nd-skeleton nd-skeleton-text" style="width: 70px; height: 22px; border-radius: 9999px;"></div></td>
+              <td><div class="nd-skeleton nd-skeleton-text" style="width: 90px; height: 28px; border-radius: 4px;"></div></td>
             </tr>
           </tbody>
         </table>
@@ -152,9 +165,17 @@
     enforceRoleAccess(['RESIDENT', 'ADMIN']);
 
     const user = NexDropAPI.auth.getCurrentUser();
+    const isUnitVerified = user?.unitVerified !== false;
+
     if (user && user.unitNumber) {
       const badge = document.getElementById('residentUnitBadge');
-      if (badge) badge.innerText = `UNIT ${user.unitNumber}`;
+      if (badge) {
+        badge.innerText = isUnitVerified ? `UNIT ${user.unitNumber}` : `UNIT ${user.unitNumber} (PENDING)`;
+        if (!isUnitVerified) {
+          badge.style.background = '#FEF3C7';
+          badge.style.color = '#92400E';
+        }
+      }
     }
 
     const dateDisplay = document.getElementById('currentDateDisplay');
@@ -169,6 +190,37 @@
     let activeFilter = 'ALL';
 
     async function loadData() {
+      if (!isUnitVerified) {
+        const alertsContainer = document.getElementById('otpAuthAlertsContainer');
+        if (alertsContainer) {
+          alertsContainer.innerHTML = `
+            <div class="nd-card" style="background: #FEF3C7; border: 1.5px solid #D97706; margin-bottom: 24px; padding: 20px;">
+              <div style="display: flex; align-items: flex-start; gap: 14px;">
+                <div style="font-size: 1.8rem; line-height: 1;">⚠️</div>
+                <div>
+                  <h3 style="font-family: var(--nd-font-display); font-size: 1.25rem; color: #92400E; margin-bottom: 6px;">
+                    Unit Ownership Pending Administrative Verification
+                  </h3>
+                  <p style="font-size: 0.9rem; color: #78350F; line-height: 1.5; margin: 0;">
+                    Your unit association is awaiting management review. Incoming deliveries and custody details are restricted until verified.
+                  </p>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+        const tbody = document.getElementById('allParcelsTable');
+        if (tbody) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="6" style="text-align: center; padding: 48px; color: #92400E; background: #FFFBEB;">
+                🔒 Parcels ledger locked. Please wait for management approval.
+              </td>
+            </tr>
+          `;
+        }
+        return;
+      }
       try {
         const [parcels, auths] = await Promise.all([
           NexDropAPI.parcels.getAll(),

@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEXDROP — Register Your Apartment Community</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/auth.css">
+  <style>
+    .nd-register-container {
+      max-width: 680px;
+      margin: 40px auto;
+      padding: 0 20px;
+    }
+    .nd-register-card {
+      background: #FFFFFF;
+      border: 1px solid var(--nd-color-sand, #E6E1D8);
+      border-radius: 12px;
+      padding: 36px 40px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+    }
+    .nd-form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 600px) {
+      .nd-form-row {
+        grid-template-columns: 1fr;
+      }
+      .nd-register-card {
+        padding: 24px 20px;
+      }
+    }
+    .nd-form-label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #302F27;
+      margin-bottom: 6px;
+      font-family: var(--nd-font-display, sans-serif);
+      letter-spacing: 0.02em;
+    }
+    .nd-form-input, .nd-form-textarea {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1.5px solid var(--nd-color-sand, #E6E1D8);
+      border-radius: 6px;
+      font-size: 0.9rem;
+      color: #1E293B;
+      background: #FAFAF7;
+      transition: border-color 0.15s ease;
+      box-sizing: border-box;
+    }
+    .nd-form-input:focus, .nd-form-textarea:focus {
+      outline: none;
+      border-color: var(--nd-color-forest-green, #1B382B);
+      background: #FFFFFF;
+    }
+    .nd-form-group {
+      margin-bottom: 18px;
+    }
+    .nd-form-section-title {
+      font-family: var(--nd-font-mono, monospace);
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--nd-color-forest-green, #1B382B);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--nd-color-sand, #E6E1D8);
+      margin: 24px 0 16px 0;
+    }
+    .nd-success-card {
+      display: none;
+      text-align: center;
+      padding: 20px 0;
+    }
+    .nd-success-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: #E8F5E9;
+      color: #2E7D32;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      margin-bottom: 16px;
+    }
+    .credentials-box {
+      background: #F8FAFC;
+      border: 1.5px solid #CBD5E1;
+      border-radius: 10px;
+      padding: 20px;
+      text-align: left;
+      margin: 20px 0;
+    }
+    .cred-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px dashed #E2E8F0;
+    }
+    .cred-row:last-child {
+      border-bottom: none;
+    }
+    .cred-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #64748B;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .cred-value {
+      font-family: var(--nd-font-mono, monospace);
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #0F172A;
+    }
+    .temp-password-highlight {
+      background: #FEF3C7;
+      border: 1px solid #F59E0B;
+      border-radius: 6px;
+      padding: 6px 12px;
+      color: #92400E;
+      font-size: 1.05rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .copy-btn {
+      background: #FFFFFF;
+      border: 1px solid #CBD5E1;
+      border-radius: 4px;
+      padding: 3px 8px;
+      font-size: 0.75rem;
+      cursor: pointer;
+      color: #334155;
+      font-weight: 600;
+    }
+    .copy-btn:hover {
+      background: #F1F5F9;
+    }
+  </style>
+</head>
+<body class="nd-auth-layout">
+  <div class="nd-register-container">
+    <div style="text-align: center; margin-bottom: 24px;">
+      <a href="index.html" style="display: inline-block; text-decoration: none;">
+        <img src="assets/images/nexdrop-logo-horizontal.png" alt="NEXDROP" width="204" height="44" style="max-width:100%; height:auto;" />
+      </a>
+      <h1 style="font-family: var(--nd-font-display); font-size: 1.8rem; margin: 12px 0 6px 0; color: #1E293B;">
+        Register Your Apartment Community
+      </h1>
+      <p style="color: #64748B; font-size: 0.95rem; margin: 0;">
+        Immediate Society Admin account provisioning with provisional operational access.
+      </p>
+    </div>
+
+    <div class="nd-register-card">
+      <div id="registrationFormWrapper">
+        <div style="display: inline-block; padding: 4px 10px; background: rgba(27, 56, 43, 0.08); border-radius: 4px; font-family: var(--nd-font-mono, monospace); font-size: 0.75rem; color: #1B382B; font-weight: 600; margin-bottom: 16px;">
+          🏢 SOCIETY SELF-REGISTRATION
+        </div>
+        <p style="font-size: 0.88rem; color: #475569; margin-bottom: 20px;">
+          Register your society to immediately provision an administrator account, configure front desk reception, and start managing parcel deliveries.
+        </p>
+
+        <form id="societyRegistrationForm">
+          <div class="nd-form-section-title">01 / Society Details</div>
+          
+          <div class="nd-form-group">
+            <label class="nd-form-label" for="societyName">Apartment / Society Name *</label>
+            <input type="text" id="societyName" class="nd-form-input" placeholder="e.g. Prestige Willow Woods" required maxlength="120" />
+          </div>
+
+          <div class="nd-form-group">
+            <label class="nd-form-label" for="address">Street Address *</label>
+            <input type="text" id="address" class="nd-form-input" placeholder="e.g. 45 Outer Ring Road, Bellandur" required maxlength="255" />
+          </div>
+
+          <div class="nd-form-row">
+            <div class="nd-form-group">
+              <label class="nd-form-label" for="city">City *</label>
+              <input type="text" id="city" class="nd-form-input" placeholder="e.g. Bengaluru" required maxlength="60" />
+            </div>
+            <div class="nd-form-group">
+              <label class="nd-form-label" for="state">State *</label>
+              <input type="text" id="state" class="nd-form-input" placeholder="e.g. Karnataka" required maxlength="60" />
+            </div>
+          </div>
+
+          <div class="nd-form-row">
+            <div class="nd-form-group">
+              <label class="nd-form-label" for="pincode">PIN Code *</label>
+              <input type="text" id="pincode" class="nd-form-input" placeholder="e.g. 560103" required pattern="^[0-9]{5,10}$" />
+            </div>
+            <div class="nd-form-group">
+              <label class="nd-form-label" for="unitCount">Estimated Residential Units</label>
+              <input type="number" id="unitCount" class="nd-form-input" placeholder="e.g. 350" min="1" max="10000" />
+            </div>
+          </div>
+
+          <div class="nd-form-section-title">02 / Society Administrator Identity</div>
+
+          <div class="nd-form-group">
+            <label class="nd-form-label" for="applicantName">Administrator Full Name *</label>
+            <input type="text" id="applicantName" class="nd-form-input" placeholder="e.g. Rajesh Sundaram" required maxlength="100" />
+          </div>
+
+          <div class="nd-form-row">
+            <div class="nd-form-group">
+              <label class="nd-form-label" for="applicantPhone">Phone Number (10 digits) *</label>
+              <input type="tel" id="applicantPhone" class="nd-form-input" placeholder="e.g. +919876543210" required pattern="^\+?[0-9]{10,15}$" />
+            </div>
+            <div class="nd-form-group">
+              <label class="nd-form-label" for="applicantEmail">Administrator Email *</label>
+              <input type="email" id="applicantEmail" class="nd-form-input" placeholder="e.g. admin@willowwoods.in" required maxlength="100" />
+            </div>
+          </div>
+
+          <div class="nd-form-group">
+            <label class="nd-form-label" for="additionalNotes">Logistics Requirements / Notes</label>
+            <textarea id="additionalNotes" class="nd-form-textarea" rows="2" placeholder="Gate instructions, storage space details, or tower specifications..." maxlength="500"></textarea>
+          </div>
+
+          <div id="errorBanner" class="nd-card-error-banner" style="display: none; margin-bottom: 16px;"></div>
+
+          <button type="submit" id="submitBtn" class="nd-card-primary-btn" style="width: 100%; margin-top: 10px;">
+            Complete Registration & Provision Admin &rarr;
+          </button>
+        </form>
+
+        <div style="margin-top: 24px; text-align: center; font-size: 0.85rem; color: #64748B;">
+          Already registered? <a href="admin/login.html" style="color: var(--nd-color-forest-green, #1B382B); font-weight: 600; text-decoration: none;">Sign in to Society Admin Portal</a>
+        </div>
+      </div>
+
+      <!-- Success State with Credentials -->
+      <div id="successCard" class="nd-success-card">
+        <div class="nd-success-icon">✓</div>
+        <h2 style="font-family: var(--nd-font-display); font-size: 1.5rem; color: #1E293B; margin-bottom: 6px;">
+          Society Registered Successfully!
+        </h2>
+        <div style="display: inline-block; padding: 4px 10px; background: #FEF3C7; border: 1px solid #F59E0B; border-radius: 4px; font-family: var(--nd-font-mono, monospace); font-size: 0.75rem; color: #92400E; font-weight: 700; margin-bottom: 16px;">
+          STATUS: PENDING REVIEW (PROVISIONAL ACCESS ACTIVE)
+        </div>
+        <p style="color: #475569; font-size: 0.92rem; line-height: 1.5; margin-bottom: 20px;">
+          Your society <strong id="successSocietyName">—</strong> (Code: <code id="successSocietyCode">—</code>) has been created with provisional operational access. You may log in immediately to begin setting up your team.
+        </p>
+
+        <!-- Credentials Card -->
+        <div class="credentials-box">
+          <div style="font-size: 0.82rem; font-weight: 700; color: #0F172A; text-transform: uppercase; margin-bottom: 12px; letter-spacing: 0.05em;">
+            🔑 Society Admin Login Credentials
+          </div>
+          
+          <div class="cred-row">
+            <span class="cred-label">Staff Login ID:</span>
+            <span class="cred-value" id="successLoginId">—</span>
+          </div>
+
+          <div class="cred-row">
+            <span class="cred-label">Administrator:</span>
+            <span class="cred-value" id="successAdminName" style="font-family: inherit;">—</span>
+          </div>
+
+          <div class="cred-row">
+            <span class="cred-label">Registered Phone:</span>
+            <span class="cred-value" id="successPhone">—</span>
+          </div>
+
+          <div class="cred-row">
+            <span class="cred-label">Temporary Password:</span>
+            <div class="temp-password-highlight">
+              <span id="successTempPassword">—</span>
+              <button type="button" class="copy-btn" id="copyPasswordBtn" title="Copy to clipboard">Copy</button>
+            </div>
+          </div>
+        </div>
+
+        <div style="background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 8px; padding: 12px 16px; margin-bottom: 24px; text-align: left; font-size: 0.82rem; color: #92400E; line-height: 1.5;">
+          <strong>⚠️ IMPORTANT SECURITY NOTICE:</strong> Copy and store this temporary password now. For security reasons, it will not be displayed again, and you will be prompted to set your new permanent password upon first login.
+        </div>
+
+        <div style="display: flex; gap: 12px; justify-content: center;">
+          <a id="adminLoginLink" href="admin/login.html" class="nd-btn nd-btn-primary" style="text-decoration: none; padding: 12px 24px;">
+            Proceed to Admin Login &rarr;
+          </a>
+          <a href="index.html" class="nd-btn nd-btn-outline" style="text-decoration: none; padding: 12px 20px;">
+            Return to Home
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { NexDropAPI } from './js/core/api.js';
+
+    const form = document.getElementById('societyRegistrationForm');
+    const submitBtn = document.getElementById('submitBtn');
+    const errorBanner = document.getElementById('errorBanner');
+    const formWrapper = document.getElementById('registrationFormWrapper');
+    const successCard = document.getElementById('successCard');
+    const copyBtn = document.getElementById('copyPasswordBtn');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errorBanner.style.display = 'none';
+      submitBtn.disabled = true;
+      submitBtn.innerText = 'Creating society & provisioning admin...';
+
+      let phone = document.getElementById('applicantPhone').value.trim();
+      if (!phone.startsWith('+')) {
+        if (phone.length === 10) phone = '+91' + phone;
+      }
+
+      const payload = {
+        societyName: document.getElementById('societyName').value.trim(),
+        address: document.getElementById('address').value.trim(),
+        city: document.getElementById('city').value.trim(),
+        state: document.getElementById('state').value.trim(),
+        pincode: document.getElementById('pincode').value.trim(),
+        applicantName: document.getElementById('applicantName').value.trim(),
+        applicantPhone: phone,
+        applicantEmail: document.getElementById('applicantEmail').value.trim().toLowerCase(),
+        unitCount: document.getElementById('unitCount').value ? parseInt(document.getElementById('unitCount').value, 10) : null,
+        additionalNotes: document.getElementById('additionalNotes').value.trim() || null
+      };
+
+      try {
+        const res = await NexDropAPI.public.registerSociety(payload);
+        formWrapper.style.display = 'none';
+        
+        document.getElementById('successSocietyName').innerText = res.societyName || payload.societyName;
+        document.getElementById('successSocietyCode').innerText = res.societyCode || 'SOC-NEW';
+        document.getElementById('successLoginId').innerText = res.adminLoginId || 'ADM-XXXX';
+        document.getElementById('successAdminName').innerText = res.applicantName || payload.applicantName;
+        document.getElementById('successPhone').innerText = res.applicantPhone || payload.applicantPhone;
+        
+        const tempPwd = res.temporaryPassword || '—';
+        document.getElementById('successTempPassword').innerText = tempPwd;
+
+        if (res.adminLoginId) {
+          document.getElementById('adminLoginLink').href = `admin/login.html?loginId=${encodeURIComponent(res.adminLoginId)}`;
+        }
+
+        successCard.style.display = 'block';
+      } catch (err) {
+        errorBanner.innerText = err.message || 'Failed to complete society registration.';
+        errorBanner.style.display = 'block';
+        submitBtn.disabled = false;
+        submitBtn.innerText = 'Complete Registration & Provision Admin →';
+      }
+    });
+
+    copyBtn.addEventListener('click', () => {
+      const pwd = document.getElementById('successTempPassword').innerText;
+      if (pwd && pwd !== '—') {
+        navigator.clipboard.writeText(pwd).then(() => {
+          copyBtn.innerText = 'Copied!';
+          setTimeout(() => { copyBtn.innerText = 'Copy'; }, 2000);
+        }).catch(() => {
+          alert('Password copied: ' + pwd);
+        });
+      }
+    });
+  </script>
+</body>
+</html>

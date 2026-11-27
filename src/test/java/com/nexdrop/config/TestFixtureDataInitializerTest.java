@@ -12,7 +12,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.ApplicationContext;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,17 +22,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Empirical safety tests for Demo Data Initialization and fail-fast cryptographic key validation.
+ * Empirical safety tests for Test Fixture Initialization and fail-fast cryptographic key validation.
  */
 @SpringBootTest
-@ActiveProfiles({"test", "demo"})
-public class DemoDataInitializerTest {
+@ActiveProfiles({"test", "test-fixtures"})
+public class TestFixtureDataInitializerTest {
 
     @Autowired
-    private ApplicationContext applicationContext;
-
-    @Autowired
-    private DemoDataInitializer demoDataInitializer;
+    private TestFixtureDataInitializer testFixtureDataInitializer;
 
     @Autowired
     private SocietyRepository societyRepository;
@@ -54,21 +50,21 @@ public class DemoDataInitializerTest {
     private PasswordEncoder passwordEncoder;
 
     @Test
-    @DisplayName("Scenario 2: Explicit demo startup creates intended demonstration data")
+    @DisplayName("Scenario 2: Explicit test fixture startup creates intended test fixture data")
     @Transactional
-    void shouldCreateIntendedDemoDataWhenDemoProfileActive() {
-        demoDataInitializer.onApplicationReady();
+    void shouldCreateIntendedFixtureDataWhenTestFixtureProfileActive() {
+        testFixtureDataInitializer.onApplicationReady();
 
         // Verify Society
-        assertThat(societyRepository.findByCode("PO-01")).isPresent();
+        assertThat(societyRepository.findByCode("TF-01")).isPresent();
 
         // Verify Building and Unit
-        Long societyId = societyRepository.findByCode("PO-01").get().getId();
+        Long societyId = societyRepository.findByCode("TF-01").get().getId();
         assertThat(buildingRepository.findBySocietyIdAndName(societyId, "Tower B")).isPresent();
         Long buildingId = buildingRepository.findBySocietyIdAndName(societyId, "Tower B").get().getId();
         assertThat(unitRepository.findByBuildingIdAndUnitNumber(buildingId, "304")).isPresent();
 
-        // Verify 4 Demo Roles
+        // Verify 4 Test Roles
         Optional<User> staff = userRepository.findBySocietyIdAndPhoneNumber(societyId, "+919100000001");
         assertThat(staff).isPresent();
         assertThat(staff.get().getRole()).isEqualTo(UserRole.RECEPTION);
@@ -96,10 +92,10 @@ public class DemoDataInitializerTest {
     }
 
     @Test
-    @DisplayName("Scenario 3: Repeated demo startup does not create duplicate entities or modify data")
+    @DisplayName("Scenario 3: Repeated test fixture startup does not create duplicate entities or modify data")
     @Transactional
     void shouldBeIdempotentOnRepeatedRuns() {
-        demoDataInitializer.onApplicationReady();
+        testFixtureDataInitializer.onApplicationReady();
 
         long initialSocieties = societyRepository.count();
         long initialBuildings = buildingRepository.count();
@@ -108,7 +104,7 @@ public class DemoDataInitializerTest {
         long initialSlots = slotRepository.count();
 
         // Execute initializer a second time
-        demoDataInitializer.onApplicationReady();
+        testFixtureDataInitializer.onApplicationReady();
 
         assertThat(societyRepository.count()).isEqualTo(initialSocieties);
         assertThat(buildingRepository.count()).isEqualTo(initialBuildings);

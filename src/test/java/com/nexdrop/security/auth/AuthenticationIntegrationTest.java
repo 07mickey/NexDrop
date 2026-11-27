@@ -192,7 +192,7 @@ class AuthenticationIntegrationTest {
     @Test
     @DisplayName("GET /api/v1/auth/me returns authenticated caller profile when valid JWT is supplied")
     void testGetAuthenticatedUserProfile() throws Exception {
-        String token = jwtTokenService.generateToken(activeResident.getId(), society.getId(), UserRole.RESIDENT);
+        String token = jwtTokenService.generateToken(activeResident.getId(), society.getId(), UserRole.RESIDENT, activeResident.getPasswordHash());
 
         mockMvc.perform(get("/api/v1/auth/me")
                         .header("Authorization", "Bearer " + token))
@@ -215,7 +215,7 @@ class AuthenticationIntegrationTest {
     @Test
     @DisplayName("GET /api/v1/auth/me rejects tampered JWT signature with HTTP 401 Unauthorized")
     void testGetMeWithTamperedSignature() throws Exception {
-        String token = jwtTokenService.generateToken(activeResident.getId(), society.getId(), UserRole.RESIDENT);
+        String token = jwtTokenService.generateToken(activeResident.getId(), society.getId(), UserRole.RESIDENT, activeResident.getPasswordHash());
         String tamperedToken = token.substring(0, token.length() - 5) + "abcde";
 
         mockMvc.perform(get("/api/v1/auth/me")

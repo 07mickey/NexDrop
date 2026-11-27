@@ -64,11 +64,9 @@ public class SseConnectionManager {
     private final Map<RoleKey, CopyOnWriteArrayList<ActiveEmitter>> roleEmitters = new ConcurrentHashMap<>();
 
     private final NotificationRepository notificationRepository;
-    private final ObjectMapper objectMapper;
 
     public SseConnectionManager(NotificationRepository notificationRepository, ObjectMapper objectMapper) {
         this.notificationRepository = notificationRepository;
-        this.objectMapper = objectMapper;
     }
 
     /**

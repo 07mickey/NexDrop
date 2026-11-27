@@ -14,5 +14,15 @@ public interface SocietyRepository extends JpaRepository<Society, Long> {
     Optional<Society> findByCode(String code);
 
     boolean existsByCode(String code);
+
+    boolean existsByName(String name);
+
+    long countByIsActive(boolean isActive);
+
+    long countByStatus(com.nexdrop.domain.user.model.SocietyStatus status);
+
+    java.util.List<Society> findByStatusOrderByCreatedAtDesc(com.nexdrop.domain.user.model.SocietyStatus status);
+
+    java.util.List<Society> findAllByOrderByCreatedAtDesc();
 }
 

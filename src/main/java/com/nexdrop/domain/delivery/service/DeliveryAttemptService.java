@@ -22,7 +22,6 @@ import com.nexdrop.domain.parcel.repository.ParcelRepository;
 import com.nexdrop.domain.user.model.Society;
 import com.nexdrop.domain.user.model.User;
 import com.nexdrop.domain.user.repository.SocietyRepository;
-import com.nexdrop.domain.user.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
@@ -38,7 +37,6 @@ import java.util.stream.Collectors;
 public class DeliveryAttemptService {
 
     private final SocietyRepository societyRepository;
-    private final UserRepository userRepository;
     private final DeliveryAssignmentRepository deliveryAssignmentRepository;
     private final DeliveryAttemptRepository deliveryAttemptRepository;
     private final DeliveryBookingRepository deliveryBookingRepository;
@@ -48,7 +46,6 @@ public class DeliveryAttemptService {
 
     public DeliveryAttemptService(
             SocietyRepository societyRepository,
-            UserRepository userRepository,
             DeliveryAssignmentRepository deliveryAssignmentRepository,
             DeliveryAttemptRepository deliveryAttemptRepository,
             DeliveryBookingRepository deliveryBookingRepository,
@@ -56,7 +53,6 @@ public class DeliveryAttemptService {
             ParcelRepository parcelRepository,
             ParcelHistoryRepository parcelHistoryRepository) {
         this.societyRepository = societyRepository;
-        this.userRepository = userRepository;
         this.deliveryAssignmentRepository = deliveryAssignmentRepository;
         this.deliveryAttemptRepository = deliveryAttemptRepository;
         this.deliveryBookingRepository = deliveryBookingRepository;
@@ -138,8 +134,6 @@ public class DeliveryAttemptService {
         // 9. Process parcel-level outcomes and physical custody state transitions
         Map<Long, ParcelOutcomeItem> outcomeMap = command.parcelOutcomes().stream()
                 .collect(Collectors.toMap(ParcelOutcomeItem::parcelId, item -> item, (a, b) -> a));
-
-        LocalDateTime now = LocalDateTime.now();
 
         for (BookingParcel bp : bundledParcels) {
             Parcel parcel = bp.getParcel();

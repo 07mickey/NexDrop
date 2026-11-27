@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>NEXDROP — Verify Courier Handover & Intake</title>
+  <title>NEXDROP — Parcel Intake & Courier Verification</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
@@ -25,6 +25,22 @@
       text-align: center;
       color: var(--nd-color-deep-forest);
     }
+    .intake-tab-btn {
+      padding: 10px 18px;
+      border-radius: var(--nd-radius-md);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1.5px solid transparent;
+      background: var(--nd-color-cream);
+      color: var(--nd-color-deep-olive);
+      transition: all var(--nd-transition-fast);
+    }
+    .intake-tab-btn.active {
+      background: var(--nd-color-olive-green);
+      color: #FFFFFF;
+      border-color: var(--nd-color-olive-green);
+    }
   </style>
 </head>
 <body class="nd-app-layout">
@@ -38,7 +54,7 @@
       <div class="nd-topbar-divider"></div>
       <div class="nd-community-badge">
         <span class="nd-community-name">The Grove Residences</span>
-        <span class="nd-community-subtext">The Living Lobby / Prototype community</span>
+        <span class="nd-community-subtext">Residential community operations</span>
       </div>
     </div>
     <div class="nd-topbar-right">
@@ -82,61 +98,174 @@
   <main class="nd-main-wrapper">
     <div class="nd-workspace-header">
       <div class="nd-workspace-category">NEXDROP / THE GROVE RECEPTION</div>
-      <h1 class="nd-workspace-title" id="intakeHeadline">Verify courier handover.</h1>
-      <p class="nd-workspace-subtitle" id="intakeSubtitle">Loading parcel intake details...</p>
+      <h1 class="nd-workspace-title" id="intakeHeadline">Intake Desk & Courier Verification</h1>
+      <p class="nd-workspace-subtitle" id="intakeSubtitle">Record physical custody for incoming deliveries or verify courier handover PINs.</p>
     </div>
 
     <div class="nd-workspace-grid">
-      <!-- Left Column: Verification Form & OTP Authorization -->
+      <!-- Left Column: Verification & Registration Forms -->
       <div class="nd-workspace-primary">
         <div class="nd-card" id="intakeCard">
-          <div class="nd-section-tag">GATE INTAKE PROTOCOL</div>
-          <h2 style="font-family: var(--nd-font-display); font-size: 1.5rem; margin-top: 4px; margin-bottom: 12px;">
-            Courier Verification & Vault Intake
-          </h2>
 
-          <!-- Dynamic OTP Authorization Section -->
-          <div id="otpSectionBox" style="background: var(--nd-color-cream); border: 1.5px solid var(--nd-color-soft-sand); border-radius: var(--nd-radius-md); padding: 18px; margin-bottom: 24px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-              <span style="font-size: 0.82rem; font-weight: 700; color: var(--nd-color-deep-forest); font-family: var(--nd-font-mono);">DELIVERY OTP AUTHORIZATION</span>
-              <span id="otpStateBadge" class="nd-badge nd-badge-info">Checking...</span>
-            </div>
-            
-            <p id="otpDescriptionText" style="font-size: 0.85rem; color: var(--nd-color-deep-olive); margin: 6px 0 14px 0; line-height: 1.5;">
-              Front desk staff cannot access resident delivery OTPs without explicit authorization.
-            </p>
-
-            <div id="otpDigitsContainer" style="display: none; justify-content: center; gap: 8px; margin: 16px 0;"></div>
-
-            <div id="otpActionBtnArea">
-              <!-- Dynamically populated buttons -->
-            </div>
+          <!-- Mode Tabs -->
+          <div style="display: flex; gap: 8px; margin-bottom: 20px; border-bottom: 1px solid var(--nd-color-soft-sand); padding-bottom: 16px;">
+            <button type="button" class="intake-tab-btn active" id="tabExpectedMode">
+              📦 Verify Expected Delivery (With OTP)
+            </button>
+            <button type="button" class="intake-tab-btn" id="tabNewMode">
+              + Register New Arrival (Gate / Walk-in)
+            </button>
           </div>
 
-          <form id="verifyCourierForm">
-            <div class="nd-form-group">
-              <label class="nd-label" for="assignShelfSelect">ASSIGN STORAGE SHELF</label>
-              <select id="assignShelfSelect" class="nd-select" required>
-                <option value="Shelf A-12" selected>Shelf A-12 (Ground Vault Rack A)</option>
-                <option value="Shelf B-04">Shelf B-04 (Ground Vault Rack B)</option>
-                <option value="Shelf A-09">Shelf A-09 (Ground Vault Rack A)</option>
-                <option value="Shelf C-02">Shelf C-02 (Secure Lockers)</option>
+          <!-- ==================== SECTION 1: EXPECTED PARCEL INTAKE ==================== -->
+          <div id="expectedSection">
+            <div class="nd-section-tag">GATE INTAKE PROTOCOL</div>
+            <h2 style="font-family: var(--nd-font-display); font-size: 1.4rem; margin-top: 4px; margin-bottom: 12px;">
+              Courier Verification & Vault Intake
+            </h2>
+
+            <!-- Expected Parcel Selector (shown when no specific parcel ID in URL) -->
+            <div id="expectedPickerBox" style="margin-bottom: 18px;">
+              <label class="nd-label" for="expectedParcelSelect">SELECT EXPECTED PARCEL</label>
+              <select id="expectedParcelSelect" class="nd-select">
+                <option value="">-- Choose an incoming expected delivery --</option>
               </select>
             </div>
 
-            <div id="verifySuccessBox" style="display: none; padding: 16px; background: rgba(11,36,24,0.1); border: 1.5px solid var(--nd-color-olive-green); border-radius: var(--nd-radius-md); margin-bottom: 20px;">
-              <h3 style="font-family: var(--nd-font-display); font-size: 1.25rem; color: var(--nd-color-olive-green); margin-bottom: 4px;">
-                Intake verified & stored.
-              </h3>
-              <p style="font-size: 0.88rem; color: var(--nd-color-charcoal);" id="verifySuccessMsg">
-                Parcel is ready for resident pickup or doorstep dispatch.
+            <!-- Dynamic OTP Authorization Section -->
+            <div id="otpSectionBox" style="background: var(--nd-color-cream); border: 1.5px solid var(--nd-color-soft-sand); border-radius: var(--nd-radius-md); padding: 18px; margin-bottom: 24px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                <span style="font-size: 0.82rem; font-weight: 700; color: var(--nd-color-deep-forest); font-family: var(--nd-font-mono);">DELIVERY OTP AUTHORIZATION</span>
+                <span id="otpStateBadge" class="nd-badge nd-badge-info">Checking...</span>
+              </div>
+
+              <p id="otpDescriptionText" style="font-size: 0.85rem; color: var(--nd-color-deep-olive); margin: 6px 0 14px 0; line-height: 1.5;">
+                Select a parcel above to inspect OTP authorization status.
               </p>
+
+              <div id="otpDigitsContainer" style="display: none; justify-content: center; gap: 8px; margin: 16px 0;"></div>
+
+              <div id="otpActionBtnArea">
+                <!-- Dynamically populated buttons -->
+              </div>
             </div>
 
-            <button type="submit" id="verifyBtn" class="nd-btn nd-btn-primary nd-btn-lg" style="width: 100%;">
-              Confirm Intake & Store in Vault <span class="nd-arrow">↗</span>
-            </button>
-          </form>
+            <form id="verifyCourierForm">
+              <div class="nd-form-group">
+                <label class="nd-label" for="assignShelfSelect">ASSIGN STORAGE SHELF</label>
+                <select id="assignShelfSelect" class="nd-select" required>
+                  <option value="Shelf A-12" selected>Shelf A-12 (Ground Vault Rack A)</option>
+                  <option value="Shelf B-04">Shelf B-04 (Ground Vault Rack B)</option>
+                  <option value="Shelf A-09">Shelf A-09 (Ground Vault Rack A)</option>
+                  <option value="Shelf C-02">Shelf C-02 (Secure Lockers)</option>
+                </select>
+              </div>
+
+              <div id="verifySuccessBox" style="display: none; padding: 16px; background: rgba(11,36,24,0.1); border: 1.5px solid var(--nd-color-olive-green); border-radius: var(--nd-radius-md); margin-bottom: 20px;">
+                <h3 style="font-family: var(--nd-font-display); font-size: 1.25rem; color: var(--nd-color-olive-green); margin-bottom: 4px;">
+                  Intake verified & stored.
+                </h3>
+                <p style="font-size: 0.88rem; color: var(--nd-color-charcoal);" id="verifySuccessMsg">
+                  Parcel is ready for resident pickup or doorstep dispatch.
+                </p>
+              </div>
+
+              <button type="submit" id="verifyBtn" class="nd-btn nd-btn-primary nd-btn-lg" style="width: 100%;">
+                Confirm Intake & Store in Vault <span class="nd-arrow">↗</span>
+              </button>
+            </form>
+          </div>
+
+          <!-- ==================== SECTION 2: REGISTER NEW ARRIVAL ==================== -->
+          <div id="newArrivalSection" style="display: none;">
+            <div class="nd-section-tag">WALK-IN / GATE REGISTRATION</div>
+            <h2 style="font-family: var(--nd-font-display); font-size: 1.4rem; margin-top: 4px; margin-bottom: 12px;">
+              Register Newly Arrived Package
+            </h2>
+            <p style="font-size: 0.85rem; color: var(--nd-color-deep-olive); margin-bottom: 20px;">
+              Register packages delivered by couriers that were not pre-registered by the resident.
+            </p>
+
+            <form id="newArrivalForm">
+              <div class="nd-form-group">
+                <label class="nd-label" for="targetResidentSelect">RECIPIENT RESIDENT (VERIFIED ONLY)</label>
+                <select id="targetResidentSelect" class="nd-select" required>
+                  <option value="">-- Loading verified residents... --</option>
+                </select>
+              </div>
+
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+                <div class="nd-form-group">
+                  <label class="nd-label" for="courierPartnerSelect">COURIER PARTNER</label>
+                  <select id="courierPartnerSelect" class="nd-select" required>
+                    <option value="Amazon" selected>Amazon</option>
+                    <option value="Flipkart">Flipkart</option>
+                    <option value="BlueDart">BlueDart</option>
+                    <option value="Delhivery">Delhivery</option>
+                    <option value="DHL">DHL</option>
+                    <option value="Shadowfax">Shadowfax</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+
+                <div class="nd-form-group">
+                  <label class="nd-label" for="trackingInput">TRACKING NUMBER</label>
+                  <input type="text" id="trackingInput" class="nd-input" placeholder="e.g. AMZN-948271" required />
+                </div>
+              </div>
+
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+                <div class="nd-form-group">
+                  <label class="nd-label" for="restrictionSelect">DELIVERY RESTRICTION</label>
+                  <select id="restrictionSelect" class="nd-select">
+                    <option value="STANDARD" selected>Standard Parcel</option>
+                    <option value="HIGH_VALUE">High Value (Vault Required)</option>
+                    <option value="PERISHABLE">Perishable (Priority)</option>
+                  </select>
+                </div>
+
+                <div class="nd-form-group">
+                  <label class="nd-label" for="conditionSelect">PACKAGE CONDITION</label>
+                  <select id="conditionSelect" class="nd-select">
+                    <option value="INTACT" selected>Intact / Good Condition</option>
+                    <option value="TORN">Torn Packaging</option>
+                    <option value="CRUSHED">Crushed Box</option>
+                    <option value="TAMPERED">Tampered / Broken Seal</option>
+                    <option value="LEAKING">Leaking</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="nd-form-group">
+                <label class="nd-label" for="newShelfSelect">ASSIGN STORAGE SHELF</label>
+                <select id="newShelfSelect" class="nd-select" required>
+                  <option value="Shelf A-12" selected>Shelf A-12 (Ground Vault Rack A)</option>
+                  <option value="Shelf B-04">Shelf B-04 (Ground Vault Rack B)</option>
+                  <option value="Shelf A-09">Shelf A-09 (Ground Vault Rack A)</option>
+                  <option value="Shelf C-02">Shelf C-02 (Secure Lockers)</option>
+                </select>
+              </div>
+
+              <div class="nd-form-group">
+                <label class="nd-label" for="itemDescriptionInput">ITEM DESCRIPTION & NOTES</label>
+                <input type="text" id="itemDescriptionInput" class="nd-input" placeholder="e.g. Medium carton, electronics / fragile" />
+              </div>
+
+              <div id="newArrivalSuccessBox" style="display: none; padding: 16px; background: rgba(11,36,24,0.1); border: 1.5px solid var(--nd-color-olive-green); border-radius: var(--nd-radius-md); margin-bottom: 20px;">
+                <h3 style="font-family: var(--nd-font-display); font-size: 1.25rem; color: var(--nd-color-olive-green); margin-bottom: 4px;">
+                  New parcel registered & stored!
+                </h3>
+                <p style="font-size: 0.88rem; color: var(--nd-color-charcoal);" id="newArrivalSuccessMsg">
+                  Custody established. Resident notified.
+                </p>
+              </div>
+
+              <button type="submit" id="newArrivalBtn" class="nd-btn nd-btn-primary nd-btn-lg" style="width: 100%;">
+                Register & Check-In Parcel <span class="nd-arrow">↗</span>
+              </button>
+            </form>
+          </div>
+
         </div>
       </div>
 
@@ -151,27 +280,71 @@
     import { StorageGrid } from '../js/components/storage-grid.js';
     import { enforceRoleAccess } from '../js/core/auth.js';
     import { NexDropAPI } from '../js/core/api.js';
+    import { setButtonLoading } from '../js/core/motion.js';
 
     enforceRoleAccess(['RECEPTION', 'ADMIN']);
 
     new StorageGrid('#receptionStorageGrid');
 
     const params = new URLSearchParams(window.location.search);
-    const parcelIdParam = params.get('id');
+    let parcelIdParam = params.get('id');
 
     let currentParcel = null;
-    let currentAuth = null;
+    let expectedParcels = [];
+    let residentDirectory = [];
+
+    // Tab switching
+    const tabExpected = document.getElementById('tabExpectedMode');
+    const tabNew = document.getElementById('tabNewMode');
+    const expectedSec = document.getElementById('expectedSection');
+    const newSec = document.getElementById('newArrivalSection');
+
+    tabExpected.addEventListener('click', () => {
+      tabExpected.classList.add('active');
+      tabNew.classList.remove('active');
+      expectedSec.style.display = 'block';
+      newSec.style.display = 'none';
+    });
+
+    tabNew.addEventListener('click', () => {
+      tabNew.classList.add('active');
+      tabExpected.classList.remove('active');
+      expectedSec.style.display = 'none';
+      newSec.style.display = 'block';
+      loadResidentsForIntake();
+    });
 
     async function init() {
-      if (!parcelIdParam) {
-        document.getElementById('intakeSubtitle').innerText = 'Select a parcel from the parcels directory to process intake.';
-        document.getElementById('otpDescriptionText').innerText = 'Please select a specific parcel from the directory.';
-        document.getElementById('otpStateBadge').innerText = 'No Parcel Selected';
-        return;
+      // Load all parcels to find EXPECTED ones
+      try {
+        const all = await NexDropAPI.parcels.getAll();
+        expectedParcels = all.filter(p => p.status === 'EXPECTED');
+        const picker = document.getElementById('expectedParcelSelect');
+        picker.innerHTML = '<option value="">-- Choose an incoming expected delivery --</option>' +
+          expectedParcels.map(p => `<option value="${p.id}" ${parcelIdParam && Number(parcelIdParam) === p.id ? 'selected' : ''}>${p.trackingNumber || `NX-${p.id}`} &bull; ${p.residentName || 'Resident'} (${p.unitNumber || 'Unit'}) &bull; ${p.courierPartner || 'Courier'}</option>`).join('');
+
+        picker.addEventListener('change', (e) => {
+          if (e.target.value) {
+            parcelIdParam = e.target.value;
+            loadParcel(Number(parcelIdParam));
+          }
+        });
+      } catch (err) {
+        console.warn('Could not load expected parcels:', err);
       }
 
+      if (parcelIdParam) {
+        loadParcel(Number(parcelIdParam));
+      } else {
+        document.getElementById('intakeSubtitle').innerText = 'Select an expected parcel above or switch to Register New Arrival.';
+        document.getElementById('otpDescriptionText').innerText = 'Select an expected delivery from the dropdown above to view OTP authorization status.';
+        document.getElementById('otpStateBadge').innerText = 'Select Parcel';
+      }
+    }
+
+    async function loadParcel(id) {
       try {
-        currentParcel = await NexDropAPI.parcels.getById(Number(parcelIdParam));
+        currentParcel = await NexDropAPI.parcels.getById(id);
         renderParcelDetails();
       } catch (err) {
         document.getElementById('intakeSubtitle').innerText = 'Error loading parcel: ' + err.message;
@@ -184,7 +357,6 @@
       document.getElementById('intakeHeadline').innerText = `Intake: ${currentParcel.trackingNumber || `NX-${currentParcel.id}`}`;
       document.getElementById('intakeSubtitle').innerText = `${currentParcel.residentName || 'Resident'} · Unit ${currentParcel.unitNumber || 'Flat'} · ${currentParcel.courierPartner || 'Courier'} · ${currentParcel.itemDescription || 'Parcel'}`;
 
-      const box = document.getElementById('otpSectionBox');
       const badge = document.getElementById('otpStateBadge');
       const desc = document.getElementById('otpDescriptionText');
       const btnArea = document.getElementById('otpActionBtnArea');
@@ -311,21 +483,27 @@
       }
     }
 
+    // Expected parcel intake submit
     const form = document.getElementById('verifyCourierForm');
     const btn = document.getElementById('verifyBtn');
     const successBox = document.getElementById('verifySuccessBox');
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
-      btn.disabled = true;
-      btn.innerText = 'Confirming intake...';
+      if (!currentParcel) {
+        alert('Please select an expected parcel first.');
+        return;
+      }
 
+      setButtonLoading(btn, true, 'Confirming intake...');
       const shelf = document.getElementById('assignShelfSelect').value;
 
       try {
-        if (currentParcel) {
-          await NexDropAPI.parcels.receive(currentParcel.id, { shelfLocation: shelf }).catch(() => {});
-        }
+        await NexDropAPI.parcels.recordReceptionIntake(currentParcel.id, {
+          holdingLocation: shelf,
+          conditionStatus: 'INTACT',
+          staffNotes: `Received at reception desk into ${shelf}`
+        });
         successBox.style.display = 'block';
         document.getElementById('verifySuccessMsg').innerText = `Stored on ${shelf}. Custody established.`;
         btn.innerText = 'Stored Safely in Vault';
@@ -334,11 +512,93 @@
           window.location.href = 'parcels.html';
         }, 1200);
       } catch (err) {
-        successBox.style.display = 'block';
-        btn.innerText = 'Stored Safely in Vault';
+        alert('Intake error: ' + err.message);
+        btn.disabled = false;
+        btn.innerText = 'Confirm Intake & Store in Vault ↗';
+      }
+    });
+
+    // New arrival resident loader
+    async function loadResidentsForIntake() {
+      const resSelect = document.getElementById('targetResidentSelect');
+      if (residentDirectory.length > 0) return;
+
+      try {
+        const user = NexDropAPI.auth.getCurrentUser();
+        const societyId = user?.societyId || 1;
+        residentDirectory = await NexDropAPI.directory.listResidents(societyId);
+
+        if (!residentDirectory || residentDirectory.length === 0) {
+          resSelect.innerHTML = '<option value="">No verified residents found</option>';
+          return;
+        }
+
+        resSelect.innerHTML = '<option value="">-- Choose verified resident recipient --</option>' +
+          residentDirectory.map(r => `
+            <option value="${r.id}" data-unit-id="${r.unitId || ''}" data-unit-number="${r.unitNumber || ''}">
+              ${r.fullName} &bull; Unit ${r.unitNumber || 'N/A'} (${r.phoneNumber})
+            </option>
+          `).join('');
+      } catch (err) {
+        console.warn('Failed loading directory:', err);
+        resSelect.innerHTML = `<option value="">Error loading directory: ${err.message}</option>`;
+      }
+    }
+
+    // New arrival submit
+    const newForm = document.getElementById('newArrivalForm');
+    const newBtn = document.getElementById('newArrivalBtn');
+    const newSuccessBox = document.getElementById('newArrivalSuccessBox');
+
+    newForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const user = NexDropAPI.auth.getCurrentUser();
+      const resSelect = document.getElementById('targetResidentSelect');
+      const selectedOption = resSelect.options[resSelect.selectedIndex];
+
+      if (!resSelect.value) {
+        alert('Please choose a recipient resident.');
+        return;
+      }
+
+      const residentId = Number(resSelect.value);
+      const unitId = Number(selectedOption.dataset.unitId) || 1;
+      const tracking = document.getElementById('trackingInput').value.trim();
+      const courier = document.getElementById('courierPartnerSelect').value;
+      const restriction = document.getElementById('restrictionSelect').value;
+      const condition = document.getElementById('conditionSelect').value;
+      const shelf = document.getElementById('newShelfSelect').value;
+      const notes = document.getElementById('itemDescriptionInput').value.trim();
+
+      setButtonLoading(newBtn, true, 'Registering & storing package...');
+
+      try {
+        const payload = {
+          societyId: user?.societyId || 1,
+          staffId: user?.userId || user?.id || 1094,
+          residentId: residentId,
+          unitId: unitId,
+          trackingNumber: tracking,
+          courierPartner: courier,
+          deliveryRestriction: restriction,
+          conditionStatus: condition,
+          holdingLocation: shelf,
+          itemDescription: notes || 'Standard parcel',
+          staffNotes: notes || 'Registered at reception desk'
+        };
+
+        await NexDropAPI.parcels.registerReceivedParcel(payload);
+        newSuccessBox.style.display = 'block';
+        document.getElementById('newArrivalSuccessMsg').innerText = `Parcel ${tracking} registered and stored in ${shelf}.`;
+        newBtn.innerText = 'Package Registered & Stored';
+
         setTimeout(() => {
           window.location.href = 'parcels.html';
-        }, 1000);
+        }, 1200);
+      } catch (err) {
+        alert('Registration error: ' + err.message);
+        newBtn.disabled = false;
+        newBtn.innerText = 'Register & Check-In Parcel ↗';
       }
     });
 

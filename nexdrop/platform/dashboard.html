@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEXDROP — Platform Owner Command Centre</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/app-shell.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <style>
+    .nd-metrics-grid-platform {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+  </style>
+</head>
+<body class="nd-app-layout">
+
+  <!-- Top Bar -->
+  <header class="nd-topbar">
+    <div class="nd-topbar-left">
+      <a href="../index.html" class="nd-brand-link">
+        <span class="nd-brand-dot"></span>
+        NexDrop
+      </a>
+      <div class="nd-topbar-divider"></div>
+      <div class="nd-community-badge">
+        <span class="nd-community-name">NexDrop Command Centre</span>
+        <span class="nd-community-subtext">Root Multi-Society Operations</span>
+      </div>
+    </div>
+    <div class="nd-topbar-right">
+      <span class="nd-date-display" id="dateDisplay">TODAY</span>
+      <span class="nd-role-pill-badge" style="background:#0F172A; color:#F8FAFC;">PLATFORM OWNER</span>
+    </div>
+  </header>
+
+  <!-- Sidebar -->
+  <aside class="nd-sidebar">
+    <div class="nd-sidebar-header">
+      <div class="nd-sidebar-property">NEXDROP ROOT</div>
+      <div class="nd-sidebar-property-sub">Command Centre ⌄</div>
+    </div>
+
+    <div class="nd-nav-group-label">PLATFORM GOVERNANCE</div>
+    <nav class="nd-sidebar-nav">
+      <a href="dashboard.html" class="nd-nav-item active">
+        <span>Platform Overview</span>
+      </a>
+      <a href="societies.html" class="nd-nav-item">
+        <span>Societies & Admins</span>
+      </a>
+      <a href="society-requests.html" class="nd-nav-item">
+        <span>Onboarding Requests</span>
+      </a>
+      <a href="support.html" class="nd-nav-item">
+        <span>Support Desk</span>
+      </a>
+      <a href="audit-logs.html" class="nd-nav-item">
+        <span>Platform Audit Logs</span>
+      </a>
+    </nav>
+
+    <div class="nd-sidebar-footer">
+      <div class="nd-user-card">
+        <div class="nd-user-avatar" id="adminAvatar">PO</div>
+        <div class="nd-user-info">
+          <span class="nd-user-name" id="adminName">Platform Owner</span>
+          <span class="nd-user-role-label">Platform Operator</span>
+        </div>
+        <button class="nd-logout-btn" id="logoutBtn" title="Sign out">✕</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Canvas -->
+  <main class="nd-main-wrapper">
+    <div class="nd-workspace-header">
+      <div class="nd-workspace-category">ROOT / PLATFORM COMMAND CENTRE</div>
+      <h1 class="nd-workspace-title">Platform Operations.</h1>
+      <p class="nd-workspace-subtitle">MULTI-SOCIETY GOVERNANCE, USAGE MONITORING & SUPPORT DESK</p>
+    </div>
+
+    <!-- Network & Tenant Status -->
+    <div class="nd-section-tag" style="margin-bottom: 8px;">TENANT NETWORK HEALTH</div>
+    <div class="nd-metrics-grid-platform">
+      <div class="nd-metric-card">
+        <span class="nd-metric-number" id="mTotalSocieties">—</span>
+        <span class="nd-metric-label">Total Societies</span>
+        <span class="nd-metric-sub">REGISTERED TENANTS</span>
+      </div>
+      <div class="nd-metric-card">
+        <span class="nd-metric-number" id="mActiveSocieties" style="color: #166534;">—</span>
+        <span class="nd-metric-label">Active Communities</span>
+        <span class="nd-metric-sub">OPERATING NORMALLY</span>
+      </div>
+      <div class="nd-metric-card">
+        <span class="nd-metric-number" id="mSuspendedSocieties" style="color: #991b1b;">—</span>
+        <span class="nd-metric-label">Suspended Communities</span>
+        <span class="nd-metric-sub">ACCESS REVOKED</span>
+      </div>
+      <div class="nd-metric-card">
+        <span class="nd-metric-number" id="mPendingApps" style="color: #b45309;">—</span>
+        <span class="nd-metric-label">Pending Onboarding</span>
+        <span class="nd-metric-sub">AWAITING REVIEW</span>
+      </div>
+    </div>
+
+    <!-- User Base & Operations -->
+    <div class="nd-section-tag" style="margin-top: 16px; margin-bottom: 8px;">GLOBAL USER POPULATION</div>
+    <div class="nd-metrics-grid-platform">
+      <div class="nd-metric-card">
+        <span class="nd-metric-number" id="mTotalAdmins" style="color: #0f172a;">—</span>
+        <span class="nd-metric-label">Society Admins</span>
+        <span class="nd-metric-sub">ACTIVE TENANT MANAGERS</span>
+      </div>
+      <div class="nd-metric-card">
+        <span class="nd-metric-number" id="mTotalResidents" style="color: #1d4ed8;">—</span>
+        <span class="nd-metric-label">Total Residents</span>
+        <span class="nd-metric-sub">ALL APARTMENT UNITS</span>
+      </div>
+      <div class="nd-metric-card">
+        <span class="nd-metric-number" id="mTotalStaff" style="color: #059669;">—</span>
+        <span class="nd-metric-label">Operational Staff</span>
+        <span class="nd-metric-sub">RECEPTION & RUNNERS</span>
+      </div>
+      <div class="nd-metric-card">
+        <span class="nd-metric-number" id="mOpenSupport" style="color: #ea580c;">—</span>
+        <span class="nd-metric-label">Open Support Tickets</span>
+        <span class="nd-metric-sub" id="mCriticalSupportSub">0 CRITICAL</span>
+      </div>
+    </div>
+
+    <!-- Parcel & Delivery Throughput -->
+    <div class="nd-section-tag" style="margin-top: 16px; margin-bottom: 8px;">NETWORK PARCEL & DELIVERY THROUGHPUT</div>
+    <div class="nd-metrics-grid-platform">
+      <div class="nd-metric-card">
+        <span class="nd-metric-number" id="mTotalParcels">—</span>
+        <span class="nd-metric-label">Registered Parcels</span>
+        <span class="nd-metric-sub">NETWORK-WIDE TOTAL</span>
+      </div>
+      <div class="nd-metric-card">
+        <span class="nd-metric-number" id="mReceivedAtReception" style="color: #0891b2;">—</span>
+        <span class="nd-metric-label">At Reception</span>
+        <span class="nd-metric-sub">CUSTODY LOGGED</span>
+      </div>
+      <div class="nd-metric-card">
+        <span class="nd-metric-number" id="mAssignedToRunners" style="color: #7c3aed;">—</span>
+        <span class="nd-metric-label">Assigned to Runners</span>
+        <span class="nd-metric-sub">ACTIVE DISPATCH</span>
+      </div>
+      <div class="nd-metric-card">
+        <span class="nd-metric-number" id="mDeliveredParcels" style="color: #166534;">—</span>
+        <span class="nd-metric-label">Delivered Successfully</span>
+        <span class="nd-metric-sub">CONFIRMED HANDOVERS</span>
+      </div>
+    </div>
+
+    <!-- Workspace Grid -->
+    <div class="nd-workspace-grid" style="margin-top: 24px;">
+      <!-- Left: Recent Onboarding Applications & Audit Events -->
+      <div class="nd-workspace-primary">
+        <div class="nd-table-card" style="margin-bottom: 24px;">
+          <div class="nd-card-header">
+            <h3 class="nd-card-title">Pending Onboarding Requests</h3>
+            <a href="society-requests.html" class="nd-btn nd-btn-outline nd-btn-sm">View All Requests ↗</a>
+          </div>
+          <div id="recentRequestsContainer">
+            <div style="padding: 24px; text-align: center; color: var(--nd-color-muted);">Loading requests...</div>
+          </div>
+        </div>
+
+        <div class="nd-table-card">
+          <div class="nd-card-header">
+            <h3 class="nd-card-title">Live Platform Audit Activity</h3>
+            <a href="audit-logs.html" class="nd-btn nd-btn-outline nd-btn-sm">Full Audit Trail ↗</a>
+          </div>
+          <div id="recentAuditEventsContainer">
+            <div style="padding: 24px; text-align: center; color: var(--nd-color-muted);">Loading audit events...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Quick Operations & Actions -->
+      <div class="nd-workspace-secondary">
+        <div class="nd-card" style="margin-bottom: 20px;">
+          <div class="nd-section-tag">QUICK ACTIONS</div>
+          <h3 style="font-family: var(--nd-font-display); font-size: 1.15rem; margin-top: 4px; margin-bottom: 14px;">
+            Platform Control
+          </h3>
+          <div style="display: flex; flex-direction: column; gap: 10px;">
+            <a href="society-requests.html" class="nd-btn nd-btn-primary" style="justify-content: center;">
+              Review Society Applications
+            </a>
+            <a href="societies.html" class="nd-btn nd-btn-outline" style="justify-content: center;">
+              Manage Registered Societies
+            </a>
+            <a href="support.html" class="nd-btn nd-btn-outline" style="justify-content: center;">
+              Open Platform Support Desk
+            </a>
+            <a href="admin-password-requests.html" class="nd-btn nd-btn-outline" style="justify-content: center;">
+              Review Admin Password Requests
+            </a>
+            <a href="audit-logs.html" class="nd-btn nd-btn-outline" style="justify-content: center;">
+              Inspect Platform Audit Trail
+            </a>
+            <a href="../register-society.html" target="_blank" class="nd-btn nd-btn-outline" style="justify-content: center;">
+              Open Public Registration Page ↗
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script type="module">
+    import { enforceRoleAccess } from '../js/core/auth.js';
+    import { NexDropAPI } from '../js/core/api.js';
+
+    enforceRoleAccess(['PLATFORM_SUPER_ADMIN']);
+
+    const user = NexDropAPI.auth.getCurrentUser();
+    if (user) {
+      document.getElementById('adminName').innerText = user.fullName || 'Platform Owner';
+      const parts = (user.fullName || 'PO').split(' ');
+      document.getElementById('adminAvatar').innerText = parts.length > 1 ? `${parts[0][0]}${parts[1][0]}` : 'PO';
+    }
+
+    document.getElementById('dateDisplay').innerText = new Date().toLocaleDateString('en-US', {
+      weekday: 'short', day: '2-digit', month: 'short', year: 'numeric'
+    }).toUpperCase();
+
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      NexDropAPI.auth.logout();
+    });
+
+    async function loadPlatformData() {
+      try {
+        const stats = await NexDropAPI.platform.getStats();
+        if (stats) {
+          document.getElementById('mTotalSocieties').innerText = String(stats.totalSocieties ?? 0).padStart(2, '0');
+          document.getElementById('mActiveSocieties').innerText = String(stats.activeSocieties ?? 0).padStart(2, '0');
+          document.getElementById('mSuspendedSocieties').innerText = String(stats.suspendedSocieties ?? 0).padStart(2, '0');
+          document.getElementById('mPendingApps').innerText = String(stats.pendingApplications ?? 0).padStart(2, '0');
+
+          document.getElementById('mTotalAdmins').innerText = String(stats.totalAdmins ?? 0).padStart(2, '0');
+          document.getElementById('mTotalResidents').innerText = String(stats.totalResidents ?? 0).padStart(2, '0');
+          document.getElementById('mTotalStaff').innerText = String(stats.totalStaff ?? 0).padStart(2, '0');
+          document.getElementById('mOpenSupport').innerText = String(stats.openSupportIssues ?? 0).padStart(2, '0');
+          document.getElementById('mCriticalSupportSub').innerText = `${stats.criticalSupportIssues ?? 0} CRITICAL TICKETS`;
+
+          document.getElementById('mTotalParcels').innerText = String(stats.totalParcels ?? 0).padStart(2, '0');
+          document.getElementById('mReceivedAtReception').innerText = String(stats.totalReceivedAtReception ?? 0).padStart(2, '0');
+          document.getElementById('mAssignedToRunners').innerText = String(stats.totalAssignedToRunners ?? 0).padStart(2, '0');
+          document.getElementById('mDeliveredParcels').innerText = String(stats.totalDeliveredParcels ?? 0).padStart(2, '0');
+
+          renderRecentAudit(stats.recentEvents);
+        }
+      } catch (err) {
+        console.warn('Failed to load platform stats:', err.message);
+      }
+
+      try {
+        const requests = await NexDropAPI.platform.listApplications();
+        const container = document.getElementById('recentRequestsContainer');
+        if (requests && requests.length > 0) {
+          container.innerHTML = `
+            <table class="nd-table" style="width: 100%;">
+              <thead>
+                <tr>
+                  <th>Society</th>
+                  <th>Representative</th>
+                  <th>Location</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${requests.slice(0, 5).map(r => `
+                  <tr>
+                    <td><strong>${escapeHtml(r.societyName)}</strong></td>
+                    <td>${escapeHtml(r.applicantName)}<br><small style="color:#64748B;">${escapeHtml(r.applicantEmail)}</small></td>
+                    <td>${escapeHtml(r.city)}, ${escapeHtml(r.state || '')}</td>
+                    <td><span class="nd-badge ${getStatusBadgeClass(r.status)}">${r.status}</span></td>
+                    <td>
+                      <a href="society-requests.html?id=${r.id}" class="nd-btn nd-btn-outline nd-btn-sm">Inspect ↗</a>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          `;
+        } else {
+          container.innerHTML = '<div style="padding: 24px; text-align: center; color: var(--nd-color-muted);">No pending onboarding requests found.</div>';
+        }
+      } catch (err) {
+        console.warn('Failed to load applications:', err.message);
+        document.getElementById('recentRequestsContainer').innerHTML = '<div style="padding: 16px; color: var(--nd-color-muted);">Unable to load applications.</div>';
+      }
+    }
+
+    function renderRecentAudit(events) {
+      const container = document.getElementById('recentAuditEventsContainer');
+      if (!events || events.length === 0) {
+        container.innerHTML = '<div style="padding: 24px; text-align: center; color: var(--nd-color-muted);">No recent administrative activity.</div>';
+        return;
+      }
+
+      container.innerHTML = `
+        <table class="nd-table" style="width: 100%;">
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>Action</th>
+              <th>Target</th>
+              <th>Details</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${events.slice(0, 6).map(e => `
+              <tr>
+                <td style="font-size: 0.82rem; color: #64748B;">${new Date(e.createdAt).toLocaleString()}</td>
+                <td><span class="nd-badge nd-badge-neutral">${escapeHtml(e.action)}</span></td>
+                <td><code>${escapeHtml(e.targetType)}:${escapeHtml(e.targetId)}</code></td>
+                <td style="font-size: 0.85rem;">${escapeHtml(e.details)}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function getStatusBadgeClass(status) {
+      if (status === 'APPROVED') return 'nd-badge-success';
+      if (status === 'REJECTED') return 'nd-badge-danger';
+      return 'nd-badge-warning';
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m]);
+    }
+
+    window.loadPlatformData = loadPlatformData;
+    loadPlatformData();
+  </script>
+</body>
+</html>

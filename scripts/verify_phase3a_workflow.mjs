@@ -3,6 +3,10 @@ import fs from 'fs';
 import path from 'path';
 
 const ARTIFACT_DIR = '/Users/manojv/.gemini/antigravity/brain/16cfdd6a-b01c-4a7d-9599-7554323d189c';
+const residentPhone = process.env.NEXDROP_E2E_RESIDENT_PHONE;
+const residentPassword = process.env.NEXDROP_E2E_RESIDENT_PASSWORD;
+const receptionPhone = process.env.NEXDROP_E2E_RECEPTION_PHONE;
+const receptionPassword = process.env.NEXDROP_E2E_RECEPTION_PASSWORD;
 
 function sleep(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
@@ -59,6 +63,9 @@ async function createBrowserSession() {
 }
 
 async function main() {
+  for (const [name, value] of Object.entries({ residentPhone, residentPassword, receptionPhone, receptionPassword })) {
+    if (!value) throw new Error(`Set the NEXDROP_E2E ${name} environment variable to run this workflow.`);
+  }
   console.log('===============================================================');
   console.log('  NEXDROP PHASE 3A E2E BROWSER QA VERIFICATION                ');
   console.log('===============================================================');
@@ -73,11 +80,11 @@ async function main() {
     await send('Page.navigate', { url: 'http://localhost:5555/nexdrop/login.html' });
     await sleep(2500);
 
-    console.log('[2/6] Logging in as Resident (+919200000002)...');
+    console.log('[2/6] Logging in as configured resident...');
     const loginResult = await send('Runtime.evaluate', {
       expression: `(async () => {
         const { NexDropAPI } = await import('/nexdrop/js/core/api.js');
-        const res = await NexDropAPI.auth.login('+919200000002', 'ResidentPass123!');
+        const res = await NexDropAPI.auth.login(${JSON.stringify(residentPhone)}, ${JSON.stringify(residentPassword)});
         return { success: !!res?.accessToken, role: res?.role, user: res?.user?.fullName };
       })()`,
       awaitPromise: true,
@@ -141,14 +148,14 @@ async function main() {
     // -------------------------------------------------------------------------
     // STEP 3: Reception Login
     // -------------------------------------------------------------------------
-    console.log('\n[4/6] Logging out and signing in as Reception staff (+919100000001)...');
+    console.log('\n[4/6] Logging out and signing in as configured reception staff...');
     await send('Page.navigate', { url: 'http://localhost:5555/nexdrop/login.html' });
     await sleep(1500);
 
     const recLogin = await send('Runtime.evaluate', {
       expression: `(async () => {
         const { NexDropAPI } = await import('/nexdrop/js/core/api.js');
-        const res = await NexDropAPI.auth.login('+919100000001', 'StaffPass123!');
+        const res = await NexDropAPI.auth.login(${JSON.stringify(receptionPhone)}, ${JSON.stringify(receptionPassword)});
         return { success: !!res?.accessToken, role: res?.role, user: res?.user?.fullName };
       })()`,
       awaitPromise: true,
@@ -253,7 +260,7 @@ async function main() {
     await send('Runtime.evaluate', {
       expression: `(async () => {
         const { NexDropAPI } = await import('/nexdrop/js/core/api.js');
-        await NexDropAPI.auth.login('+919200000002', 'ResidentPass123!');
+        await NexDropAPI.auth.login(${JSON.stringify(residentPhone)}, ${JSON.stringify(residentPassword)});
       })()`,
       awaitPromise: true
     });

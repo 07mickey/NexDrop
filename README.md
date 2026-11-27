@@ -5,8 +5,7 @@
 NexDrop eliminates package-related anxiety, front-desk clutter, and daytime work interruptions for residential apartment communities. It coordinates expected online deliveries, authorized reception acceptance, parcel verification, resident alerts, scheduled evening doorstep delivery, and cryptographic OTP-verified physical handover.
 
 > [!NOTE]
-> **Project State:** Complete & Verified Implementation.
-> The complete Spring Boot 4.1.2 REST backend (Java 21 LTS), MySQL 8.4 LTS persistence layer with Flyway migrations (V1–V5), and responsive web frontend (`nexdrop/`) featuring Three.js 3D residential complex visualization, 4 role portals (Resident, Reception, Runner, Admin), in-app notifications with Server-Sent Events (SSE), and a dedicated Demo Guide are fully implemented and verified.
+> **Project State:** NexDrop includes a Spring Boot REST backend (Java 21), MySQL persistence with Flyway migrations (V1–V12), and the responsive web frontend (`nexdrop/`). It supports resident, reception, runner, Society Admin, and Platform Owner workflows, self-service society onboarding, the Platform Owner Command Centre, and in-app notifications.
 
 ---
 
@@ -24,7 +23,7 @@ NexDrop eliminates package-related anxiety, front-desk clutter, and daytime work
 
 - **Backend Runtime**: Java 21 LTS (OpenJDK 21)
 - **Backend Framework**: Spring Boot 4.1.2 (Spring Web, Spring Data JPA / Hibernate, Spring Security)
-- **Database**: MySQL 8.4 LTS (InnoDB, `utf8mb4_0900_ai_ci`, Flyway versioned migrations V1–V5)
+- **Database**: MySQL 8.4 LTS (InnoDB, `utf8mb4_0900_ai_ci`, Flyway versioned migrations V1–V12)
 - **Security & Cryptography**:
   - Stateless HMAC-SHA256 JWT Authentication & Multi-Tenant Role-Based Access Control (RBAC)
   - AES-256-GCM authenticated encryption for resident delivery OTPs (12-byte IV, 128-bit authentication tag)
@@ -77,7 +76,10 @@ NexDrop follows a clean layered domain architecture with strict multi-society te
 │  - Schema Tables with Composite Multi-Tenant FKs       │
 │  - Flyway Migrations (V1 Initial, V2 Special Requests, │
 │    V3 Notifications SSE, V4 Parcel OTP Authorization,  │
-│    V5 Initial Reveal Entitlement)                      │
+│    V5 Reveal Entitlement, V6 Account Provisioning,     │
+│    V7 Resident Units, V8 Staff Identity, V9 Platform,  │
+│    V10 Support, V11 Self-Registration, V12 Password   │
+│    Assistance Requests)                                │
 └────────────────────────────────────────────────────────┘
 ```
 
@@ -135,7 +137,7 @@ Or directly via Maven:
 mvn spring-boot:run
 ```
 
-*The backend starts on `http://localhost:8080`. Flyway executes migrations V1 through V5, and demo seed data is initialized automatically under the active `demo` profile.*
+*The backend starts on `http://localhost:8080`. Flyway applies the versioned schema migrations. The production application does not seed sample accounts; test data is isolated in the test-only fixture source set.*
 
 - **Health Endpoint**: `http://localhost:8080/api/v1/health`
 - **Swagger UI**: `http://localhost:8080/swagger-ui.html`
@@ -153,30 +155,20 @@ python3 scripts/dev_proxy_server.py
 
 ---
 
-## 7. Demo Accounts & Credentials (Demo-Only)
+## 7. Society Admin Password Assistance
 
-> [!WARNING]
-> **DEVELOPMENT & DEMO USE ONLY**: The following disposable seed accounts are provisioned exclusively when the `demo` profile is active. They must **never** be used in production environments.
+If a Society Admin cannot sign in, they can submit a request from the Society Admin login page using their `ADM-XXXX` login ID and an optional note. The response does not confirm whether an account exists, and it does not change or reveal a password.
 
-All demo accounts belong to **Society ID 1 (Prestige Oasis)**:
-
-| Role | Name | Phone Number | Password | Context |
-|:---|:---|:---|:---|:---|
-| **Resident** | Vikram Sen | `+919200000002` | `ResidentPass123!` | Tower B, Flat 304 |
-| **Reception Staff** | Staff Desk (Anita Sharma) | `+919100000001` | `StaffPass123!` | Ground Floor Lobby Desk |
-| **Delivery Runner** | Ramesh Kumar | `+919300000003` | `RunnerPass123!` | Community Doorstep Runner |
-| **Society Admin** | Priya Nair | `+919400000004` | `AdminPass123!` | Society Facility Manager |
-
-*Note: The sign-in page (`login.html`) provides quick role buttons to auto-fill these demo credentials with a single click.*
+The Platform Owner reviews requests at `/platform/admin-password-requests.html`. They can reject a request with a recorded reason or issue the existing single-use, 24-hour password-reset invitation. NexDrop does not send email or SMS; the Platform Owner must verify the requester through a trusted channel and deliver the invitation manually. The password changes only when the admin completes the invitation flow.
 
 ---
 
 ## 8. Core Workflows Walkthrough
 
 ### Workflow A: Resident Parcel Pre-Registration & Delivery OTP Authorization
-1. **Pre-Register with OTP**: Log in as **Resident** (`+919200000002`). Navigate to **Pre-Register Parcel** (`resident/pre-register.html`). Enter courier (e.g. Amazon), tracking number, and toggle **OTP Required: Yes**. Enter delivery OTP (e.g. `849201`). OTP is encrypted at rest using AES-256-GCM.
-2. **Initial One-Time Reveal at Front Desk**: Log in as **Reception** (`+919100000001`). In **Parcels Directory** (`reception/parcels.html`), find the expected parcel. Click `👁 Reveal OTP (One-Time)`. Reception immediately views the OTP in a temporary modal without prior approval. The initial reveal entitlement is atomically consumed in the database.
-3. **Resident Notification**: Vikram Sen receives an automated alert: *"Reception staff Anita Sharma viewed your delivery OTP at [timestamp]."*
+1. **Pre-Register with OTP**: A resident navigates to **Pre-Register Parcel** (`resident/pre-register.html`), enters courier and tracking details, and sets the delivery OTP requirement. The OTP is encrypted at rest using AES-256-GCM.
+2. **Initial One-Time Reveal at Front Desk**: Reception finds the expected parcel in **Parcels Directory** (`reception/parcels.html`) and chooses `Reveal OTP (One-Time)`. The initial reveal entitlement is atomically consumed in the database.
+3. **Resident Notification**: The resident receives an alert identifying the reception staff member and reveal time.
 4. **Subsequent Access Control**: Reception's button changes to `✓ OTP Already Viewed` with a `Request Access Again` button. Clicking it places a request in `REQUESTED` status.
 5. **Resident Approval**: The resident's portal displays an approval banner: *"Reception requested OTP access for parcel [tracking number]"*. Resident clicks **Approve** (granting a single-use 15-minute window).
 6. **Repeat Reveal**: Reception can now reveal the OTP a second time using the approved grant; the grant is atomically consumed.
@@ -188,28 +180,30 @@ All demo accounts belong to **Society ID 1 (Prestige Oasis)**:
 
 ### Workflow C: Scheduled Doorstep Delivery & Handover OTP
 1. **Schedule Delivery**: Resident selects an arrived parcel and books an available evening delivery slot (e.g., 18:00–20:00). A 6-digit Handover OTP is generated for doorstep verification.
-2. **Assign Runner**: Reception assigns runner **Ramesh Kumar** on `reception/delivery-management.html`.
+2. **Assign Runner**: Reception assigns a delivery runner on `reception/delivery-management.html`.
 3. **Doorstep Handover**: Runner opens `delivery/dashboard.html`, arrives at Flat 304, asks the resident for their Handover OTP, enters it, and clicks **Verify OTP & Complete Delivery**. BCrypt validates the PIN; the parcel transitions to `DELIVERED_TO_DOORSTEP`.
 
 ---
 
 ## 9. Running Tests
 
-### 9.1 Fast In-Memory Test Suite (H2)
-Executes all unit, slice, and integration tests across security, controllers, domain services, SSE, and rate limiting:
+### 9.1 In-Memory & Component Regression Suite
+Executes all unit, slice, and integration tests across security, controllers, domain services, SSE, multi-tenant isolation, platform owner workflows, and rate limiting:
 
 ```bash
-JAVA_HOME=/opt/homebrew/opt/openjdk@21 mvn test
+./mvnw test
 ```
-*Current Suite: 286 passing tests, 0 failures, 0 errors.*
+Latest verification: 347 tests total, 313 passed and 34 MySQL-gated tests skipped in the default run, with no failures or errors. Run the live MySQL suite below for those gated cases.
 
 ### 9.2 Dedicated Live MySQL 8.4 Integration Suite
-Executes the live MySQL tests against the running container, validating Flyway V1–V5 migrations on clean schemas, composite foreign key constraints, and InnoDB multi-tenant isolation:
+Executes the live MySQL tests against a dedicated disposable MySQL test schema. These integration tests clear test tables, so do not point them at the application database:
 
 ```bash
-JAVA_HOME=/opt/homebrew/opt/openjdk@21 SPRING_DATASOURCE_URL="jdbc:mysql://127.0.0.1:3307/nexdrop_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC" mvn test -Dtest=MySqlParcelIntegrationVerificationTest,MySqlParcelManagementIntegrationVerificationTest,FlywayCleanMigrationVerificationTest
+SPRING_DATASOURCE_URL="jdbc:mysql://127.0.0.1:3307/nexdrop_test?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC" mvn test '-Dtest=MySql*,FlywayCleanMigrationVerificationTest'
 ```
-*Current Suite: 8 passing tests, 0 failures, 0 errors.*
+Create the empty `nexdrop_test` schema first, then configure `SPRING_DATASOURCE_USERNAME` and `SPRING_DATASOURCE_PASSWORD` for an account with access to it. The Flyway clean verification test drops and recreates that schema's tables.
+
+The browser E2E scripts that sign in with existing accounts read test credentials from `NEXDROP_E2E_RESIDENT_PHONE`, `NEXDROP_E2E_RESIDENT_PASSWORD`, `NEXDROP_E2E_RECEPTION_PHONE`, `NEXDROP_E2E_RECEPTION_PASSWORD`, `NEXDROP_E2E_RUNNER_PHONE`, `NEXDROP_E2E_RUNNER_PASSWORD`, `NEXDROP_E2E_ADMIN_PHONE`, and `NEXDROP_E2E_ADMIN_PASSWORD`. Supply accounts created for a test environment; these values are not stored in the repository.
 
 ---
 
@@ -220,3 +214,20 @@ JAVA_HOME=/opt/homebrew/opt/openjdk@21 SPRING_DATASOURCE_URL="jdbc:mysql://127.0
 - **Transaction Rollback on Decryption Failure**: Service methods are wrapped in `@Transactional`. If cryptographic decryption fails, the database update is rolled back, preventing premature consumption of entitlements.
 - **Strict Staff Pinning**: Approved repeat OTP grants are strictly non-transferable; other receptionists cannot reveal another staff member's grant.
 - **Composite Society Multi-Tenancy**: All domain tables enforce composite foreign keys referencing `(id, society_id)`, preventing cross-society data leakage at the database engine level.
+- **Mandatory Password-Fingerprint JWT Validation**: All access tokens embed a full 256-bit SHA-256 fingerprint (`pwd`) of the user's credential hash, verified against live database state on every authenticated request so password changes, account deactivation, and society suspension take effect on the next request.
+
+---
+
+## 11. Available Roles & Known Limitations
+
+### Roles
+- **Resident (`RESIDENT`)**: Self-registration, parcel visibility and history, AES-256-GCM delivery OTP pre-registration and repeat-access approval, special handling requests, doorstep delivery booking, and SSE notifications.
+- **Reception (`RECEPTION`)**: Parcel intake, rack assignment, resident association, one-time initial courier OTP reveal, repeat OTP access requests, and runner assignment.
+- **Runner (`RUNNER`)**: Assigned doorstep delivery queue, status progression, and BCrypt-verified Handover OTP completion.
+- **Society Admin (`ADMIN`)**: Society dashboard, resident unit verification, staff identity/password management, support desk tickets, and audit trail.
+- **Platform Owner (`PLATFORM_SUPER_ADMIN`)**: Multi-society onboarding review, society suspension/reactivation, cross-society support desk, admin password assistance review, and platform audit logs.
+
+### Known Limitations
+- **No External Email/SMS Gateway**: Account activation, staff reset invitations, and admin password assistance rely on manual delivery of single-use tokens/codes by operators.
+- **In-Memory Rate Limiting**: Login and OTP rate limiters are node-local in-memory structures rather than distributed Redis counters.
+- **Production Secret Overrides**: Local-development defaults in `application.yml` for `JWT_SECRET` and `NEXDROP_SECURITY_OTP_KEY` must be overridden via environment variables in production deployments, and `SPRING_DATASOURCE_PASSWORD` must be supplied via environment configuration.

@@ -24,6 +24,10 @@ class DevProxyHandler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=DIRECTORY, **kwargs)
 
+    def end_headers(self):
+        self.send_header("Referrer-Policy", "no-referrer")
+        super().end_headers()
+
     def _rewrite_path(self):
         clean_path = self.path.split("?")[0]
         query = ("?" + self.path.split("?", 1)[1]) if "?" in self.path else ""
@@ -46,9 +50,41 @@ class DevProxyHandler(http.server.SimpleHTTPRequestHandler):
             "/admin/dashboard": "/nexdrop/admin/dashboard.html",
             "/admin/staff": "/nexdrop/admin/staff-management.html",
             "/admin/staff-management": "/nexdrop/admin/staff-management.html",
+            "/admin/support": "/nexdrop/admin/support.html",
+            "/register-society": "/nexdrop/register-society.html",
+            "/platform": "/nexdrop/platform/dashboard.html",
+            "/platform/login": "/nexdrop/platform/login.html",
+            "/platform/dashboard": "/nexdrop/platform/dashboard.html",
+            "/platform/society-requests": "/nexdrop/platform/society-requests.html",
+            "/platform/societies": "/nexdrop/platform/societies.html",
+            "/platform/support": "/nexdrop/platform/support.html",
+            "/platform/audit-logs": "/nexdrop/platform/audit-logs.html",
         }
         if clean_path in path_map:
             self.path = path_map[clean_path] + query
+            return
+
+        # Fallback resolution: check if file or .html exists in nexdrop/
+        target = os.path.join(DIRECTORY, clean_path.lstrip("/"))
+        if not os.path.exists(target):
+            nd_rel = clean_path.lstrip("/")
+            nd_target = os.path.join(DIRECTORY, "nexdrop", nd_rel)
+            if os.path.exists(nd_target) and not os.path.isdir(nd_target):
+                self.path = "/nexdrop/" + nd_rel + query
+                return
+            if os.path.exists(nd_target + ".html"):
+                self.path = "/nexdrop/" + nd_rel + ".html" + query
+                return
+
+            if clean_path.startswith("/runner/"):
+                runner_rel = "delivery/" + clean_path[len("/runner/"):]
+                runner_target = os.path.join(DIRECTORY, "nexdrop", runner_rel)
+                if os.path.exists(runner_target) and not os.path.isdir(runner_target):
+                    self.path = "/nexdrop/" + runner_rel + query
+                    return
+                if os.path.exists(runner_target + ".html"):
+                    self.path = "/nexdrop/" + runner_rel + ".html" + query
+                    return
 
     def do_HEAD(self):
         if self.path.startswith("/api/"):

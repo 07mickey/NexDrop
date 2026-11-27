@@ -17,9 +17,9 @@ export class TowerWayfinding {
       { id: 7, label: '07', tag: 'A-706 / Kabir Rao' },
       { id: 6, label: '06', tag: 'A-601 / Penthouse' },
       { id: 5, label: '05', tag: 'A-502 / Dev Mehta' },
-      { id: 4, label: '04', tag: 'A-402 / Ananya Shah (Home)' },
-      { id: 3, label: '03', tag: 'A-304 / Vikram Sen' },
-      { id: 2, label: '02', tag: 'B-203 / Mira Patel' },
+      { id: 4, label: '04', tag: 'A-402 / Resident (Home)' },
+      { id: 3, label: '03', tag: 'A-304 / Resident' },
+      { id: 2, label: '02', tag: 'B-203 / Resident' },
       { id: 1, label: '01', tag: 'A-101 / Community Gym' },
       { id: 0, label: 'G / LOBBY', tag: 'Reception & Storage' },
     ];

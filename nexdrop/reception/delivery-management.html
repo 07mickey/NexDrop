@@ -23,12 +23,12 @@
       <div class="nd-topbar-divider"></div>
       <div class="nd-community-badge">
         <span class="nd-community-name">The Grove Residences</span>
-        <span class="nd-community-subtext">The Living Lobby / Prototype community</span>
+        <span class="nd-community-subtext">Residential community operations</span>
       </div>
     </div>
     <div class="nd-topbar-right">
-      <span class="nd-date-display">SUN, 22 NOV 2026</span>
-      <span class="nd-role-pill-badge">FD</span>
+      <span class="nd-date-display" id="currentDateDisplay">TODAY</span>
+      <span class="nd-role-pill-badge">FRONT DESK</span>
     </div>
   </header>
 
@@ -67,48 +67,61 @@
   <main class="nd-main-wrapper">
     <div class="nd-workspace-header">
       <div class="nd-workspace-category">NEXDROP / THE GROVE DISPATCH</div>
-      <h1 class="nd-workspace-title" id="dispatchHeadline">Give this parcel its next move.</h1>
-      <p class="nd-workspace-subtitle" id="dispatchSubtitle">NX-24079 · Kabir Rao · Flat A-706 · Amazon Delivery</p>
+      <h1 class="nd-workspace-title" id="dispatchHeadline">Dispatch Queue & Allocation.</h1>
+      <p class="nd-workspace-subtitle" id="dispatchSubtitle">Assign stored parcels to available doorstep runners for verified handovers.</p>
     </div>
 
     <div class="nd-workspace-grid">
-      <!-- Left Column: Assignment Card (PDF Pages 40-43) -->
+      <!-- Left Column: Assignment Form -->
       <div class="nd-workspace-primary">
         <div class="nd-card" id="assignCard">
           <div class="nd-section-tag">RUNNER DISPATCH</div>
           <h2 style="font-family: var(--nd-font-display); font-size: 1.5rem; margin-top: 4px; margin-bottom: 16px;">
-            Assign to Available Runner
+            Assign Stored Booking to Runner
           </h2>
 
-          <div style="background: var(--nd-color-cream); border: 1.5px solid var(--nd-color-olive-green); border-radius: var(--nd-radius-md); padding: 16px; margin-bottom: 24px;">
-            <div style="display: flex; align-items: center; justify-content: space-between;">
-              <span class="nd-label" style="margin-bottom: 0;">SELECTED RUNNER</span>
-              <span class="nd-badge nd-badge-success">Available for pickup</span>
+          <div class="nd-form-group">
+            <label class="nd-label" for="bookingSelect">PENDING DELIVERY BOOKING</label>
+            <select id="bookingSelect" class="nd-select">
+              <option value="">-- Loading unassigned bookings... --</option>
+            </select>
+          </div>
+
+          <div class="nd-form-group">
+            <label class="nd-label" for="runnerSelect">SELECT ELIGIBLE RUNNER</label>
+            <select id="runnerSelect" class="nd-select">
+              <option value="">-- Loading available runners... --</option>
+            </select>
+          </div>
+
+          <div id="bookingDetailsCard" style="display: none; background: var(--nd-color-cream); border: 1.5px solid var(--nd-color-olive-green); border-radius: var(--nd-radius-md); padding: 16px; margin-bottom: 24px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+              <span class="nd-label" style="margin-bottom: 0;">DESTINATION & PARCEL</span>
+              <span class="nd-badge nd-badge-info" id="bookingSlotBadge">SLOT WINDOW</span>
             </div>
-            <div style="margin-top: 10px; display: flex; align-items: center; gap: 12px;">
-              <div class="nd-runner-avatar">RK</div>
-              <div>
-                <strong style="font-size: 1.05rem;">Ravi Kumar / Ramesh Kumar · R-03</strong>
-                <p style="font-size: 0.85rem; color: var(--nd-color-deep-olive);">Tower A Core · Ready to collect from reception</p>
-              </div>
+            <div style="font-size: 1.05rem; font-weight: 700; color: var(--nd-color-deep-forest);" id="bookingTargetFlat">
+              Flat Target
+            </div>
+            <div style="font-size: 0.85rem; color: var(--nd-color-deep-olive); margin-top: 4px;" id="bookingParcelMeta">
+              Courier details
             </div>
           </div>
 
           <div id="assignSuccessBox" style="display: none; padding: 18px; background: rgba(11,36,24,0.1); border: 1.5px solid var(--nd-color-olive-green); border-radius: var(--nd-radius-md); margin-bottom: 24px;">
             <h3 style="font-family: var(--nd-font-display); font-size: 1.35rem; color: var(--nd-color-olive-green); margin-bottom: 4px;">
-              A clear next move.
+              Runner Dispatched Successfully.
             </h3>
-            <p style="font-size: 0.92rem; color: var(--nd-color-charcoal); line-height: 1.5;">
-              Ravi Kumar is assigned to NX-24079.<br>
-              Collect from reception shelf A-09 and deliver to Flat A-706.
+            <p style="font-size: 0.92rem; color: var(--nd-color-charcoal); line-height: 1.5;" id="assignSuccessText">
+              Assignment registered. Runner notified on their dispatch console.
             </p>
-            <div style="margin-top: 16px;">
+            <div style="margin-top: 16px; display: flex; gap: 10px;">
               <a href="dashboard.html" class="nd-btn nd-btn-primary nd-btn-sm">Back to parcel desk <span class="nd-arrow">↗</span></a>
+              <button type="button" class="nd-btn nd-btn-outline nd-btn-sm" id="assignAnotherBtn">Assign Another</button>
             </div>
           </div>
 
           <button type="button" id="confirmAssignBtn" class="nd-btn nd-btn-primary nd-btn-lg" style="width: 100%;">
-            Assign NX-24079 to Ravi <span class="nd-arrow">↗</span>
+            Dispatch Runner to Doorstep <span class="nd-arrow">↗</span>
           </button>
         </div>
       </div>
@@ -129,24 +142,136 @@
 
     enforceRoleAccess(['RECEPTION', 'ADMIN']);
 
-    new TowerWayfinding('#dispatchTowerWayfinding', { highlightedFloor: 7, activeTag: 'Floor 07 / A-706 (Target Flat)' });
+    new TowerWayfinding('#dispatchTowerWayfinding', { highlightedFloor: 4, activeTag: 'Floor 04 / Tower A' });
 
+    const urlParams = new URLSearchParams(window.location.search);
+    const preselectedBookingId = urlParams.get('id') || urlParams.get('bookingId');
+
+    const bookingSelect = document.getElementById('bookingSelect');
+    const runnerSelect = document.getElementById('runnerSelect');
+    const detailsCard = document.getElementById('bookingDetailsCard');
     const btn = document.getElementById('confirmAssignBtn');
     const successBox = document.getElementById('assignSuccessBox');
+    const successText = document.getElementById('assignSuccessText');
+
+    let unassignedBookings = [];
+    let eligibleRunners = [];
+
+    async function loadData() {
+      const user = NexDropAPI.auth.getCurrentUser();
+      const societyId = user?.societyId || 1;
+      const staffId = user?.userId || user?.id || 1094;
+
+      try {
+        const [bookings, runners] = await Promise.all([
+          NexDropAPI.assignments.listUnassignedBookings(societyId, staffId).catch(() => []),
+          NexDropAPI.assignments.listEligibleRunners(societyId, staffId).catch(() => [])
+        ]);
+
+        unassignedBookings = bookings || [];
+        eligibleRunners = runners || [];
+
+        // Render bookings
+        if (unassignedBookings.length === 0) {
+          bookingSelect.innerHTML = '<option value="">No unassigned delivery bookings pending</option>';
+        } else {
+          bookingSelect.innerHTML = '<option value="">-- Choose a delivery booking --</option>' +
+            unassignedBookings.map(b => `
+              <option value="${b.id}" ${preselectedBookingId && Number(preselectedBookingId) === b.id ? 'selected' : ''}>
+                Booking #${b.id} &bull; Unit ${b.unitNumber || b.unitId || 'Unit'} &bull; ${b.residentName || 'Resident'}
+              </option>
+            `).join('');
+        }
+
+        // Render runners
+        if (eligibleRunners.length === 0) {
+          runnerSelect.innerHTML = '<option value="">No active runners on duty</option>';
+        } else {
+          runnerSelect.innerHTML = '<option value="">-- Choose an available runner --</option>' +
+            eligibleRunners.map(r => `
+              <option value="${r.runnerId || r.id}">
+                ${r.fullName || r.name} &bull; ${r.staffLoginId || `Runner #${r.runnerId || r.id}`} (${r.activeAssignmentsCount || 0} active runs)
+              </option>
+            `).join('');
+        }
+
+        if (preselectedBookingId) {
+          updateSelectedBookingUI(Number(preselectedBookingId));
+        }
+      } catch (err) {
+        console.warn('Error loading dispatch data:', err);
+      }
+    }
+
+    function updateSelectedBookingUI(bookingId) {
+      const b = unassignedBookings.find(x => x.id === bookingId);
+      if (b) {
+        detailsCard.style.display = 'block';
+        document.getElementById('bookingTargetFlat').innerText = `Destination: Flat ${b.unitNumber || 'Unit'} (${b.residentName || 'Resident'})`;
+        document.getElementById('bookingSlotBadge').innerText = b.slotWindow || 'Immediate Dispatch';
+        document.getElementById('bookingParcelMeta').innerText = `Parcels: ${b.parcelCount || 1} item(s) &bull; Created: ${b.createdAt ? new Date(b.createdAt).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}) : 'Today'}`;
+      } else {
+        detailsCard.style.display = 'none';
+      }
+    }
+
+    bookingSelect.addEventListener('change', (e) => {
+      if (e.target.value) {
+        updateSelectedBookingUI(Number(e.target.value));
+      } else {
+        detailsCard.style.display = 'none';
+      }
+    });
 
     btn.addEventListener('click', async () => {
+      const bookingId = Number(bookingSelect.value);
+      const runnerId = Number(runnerSelect.value);
+
+      if (!bookingId) {
+        alert('Please select a delivery booking.');
+        return;
+      }
+      if (!runnerId) {
+        alert('Please select an eligible runner.');
+        return;
+      }
+
       btn.disabled = true;
       btn.innerText = 'Dispatching runner...';
 
       try {
-        await NexDropAPI.deliveries.assignRunner(237, 3).catch(() => {});
+        const user = NexDropAPI.auth.getCurrentUser();
+        await NexDropAPI.assignments.assignRunner({
+          bookingId: bookingId,
+          runnerId: runnerId,
+          societyId: user?.societyId || 1,
+          staffId: user?.userId || user?.id || 1094
+        });
+
+        const selectedRunnerObj = eligibleRunners.find(r => (r.runnerId || r.id) === runnerId);
+        const runnerName = selectedRunnerObj ? selectedRunnerObj.fullName || selectedRunnerObj.name : 'Runner';
+
         btn.style.display = 'none';
+        detailsCard.style.display = 'none';
         successBox.style.display = 'block';
+        successText.innerText = `Booking #${bookingId} successfully dispatched to ${runnerName}. The runner has received the delivery stop on their console.`;
+
       } catch (err) {
-        btn.style.display = 'none';
-        successBox.style.display = 'block';
+        alert('Assignment error: ' + err.message);
+        btn.disabled = false;
+        btn.innerText = 'Dispatch Runner to Doorstep ↗';
       }
     });
+
+    document.getElementById('assignAnotherBtn').addEventListener('click', () => {
+      btn.style.display = 'block';
+      btn.disabled = false;
+      btn.innerText = 'Dispatch Runner to Doorstep ↗';
+      successBox.style.display = 'none';
+      loadData();
+    });
+
+    loadData();
   </script>
 </body>
 </html>

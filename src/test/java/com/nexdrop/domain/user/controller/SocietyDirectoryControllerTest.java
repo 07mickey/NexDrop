@@ -81,8 +81,8 @@ class SocietyDirectoryControllerTest {
                 "$2a$10$abcdefghijklmnopqrstuvwxyz123456", "Amit Verma", UserRole.RESIDENT
         ));
 
-        staffToken = jwtTokenService.generateToken(staffUser.getId(), society.getId(), UserRole.RECEPTION);
-        residentToken = jwtTokenService.generateToken(residentUser.getId(), society.getId(), UserRole.RESIDENT);
+        staffToken = jwtTokenService.generateToken(staffUser.getId(), society.getId(), UserRole.RECEPTION, staffUser.getPasswordHash());
+        residentToken = jwtTokenService.generateToken(residentUser.getId(), society.getId(), UserRole.RESIDENT, residentUser.getPasswordHash());
     }
 
     @Test

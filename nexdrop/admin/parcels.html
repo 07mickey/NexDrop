@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>NEXDROP — Society Parcels Telemetry</title>
+  <title>NEXDROP — Society Parcel Monitoring & Custody Telemetry</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
@@ -11,9 +11,61 @@
   <link rel="stylesheet" href="../css/base.css">
   <link rel="stylesheet" href="../css/app-shell.css">
   <link rel="stylesheet" href="../css/components.css">
+  <style>
+    .nd-table-wrap {
+      overflow-x: auto;
+      border: 1px solid rgba(0,0,0,0.08);
+      border-radius: 8px;
+      background: #fff;
+    }
+    .nd-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.88rem;
+    }
+    .nd-table th {
+      background: var(--nd-color-cream);
+      padding: 12px 16px;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--nd-color-deep-olive);
+      border-bottom: 1px solid rgba(0,0,0,0.08);
+    }
+    .nd-table td {
+      padding: 14px 16px;
+      border-bottom: 1px solid rgba(0,0,0,0.05);
+      vertical-align: middle;
+    }
+    .nd-table tr:last-child td {
+      border-bottom: none;
+    }
+    .nd-modal-overlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+    .nd-modal-box {
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 32px;
+      width: 100%;
+      max-width: 580px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.25);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+  </style>
 </head>
 <body class="nd-app-layout">
 
+  <!-- Top Bar -->
   <header class="nd-topbar">
     <div class="nd-topbar-left">
       <a href="../index.html" class="nd-brand-link">
@@ -22,20 +74,21 @@
       </a>
       <div class="nd-topbar-divider"></div>
       <div class="nd-community-badge">
-        <span class="nd-community-name">The Grove Residences</span>
-        <span class="nd-community-subtext">The Living Lobby / Prototype community</span>
+        <span class="nd-community-name" id="topbarSocietyName">Loading Society...</span>
+        <span class="nd-community-subtext">Parcel Custody & Lifecycle Monitoring</span>
       </div>
     </div>
     <div class="nd-topbar-right">
-      <span class="nd-date-display">SUN, 22 NOV 2026</span>
-      <span class="nd-role-pill-badge">AD</span>
+      <span class="nd-date-display" id="dateDisplay">TODAY</span>
+      <span class="nd-role-pill-badge">ADMIN</span>
     </div>
   </header>
 
+  <!-- Sidebar -->
   <aside class="nd-sidebar">
     <div class="nd-sidebar-header">
-      <div class="nd-sidebar-property">THE GROVE</div>
-      <div class="nd-sidebar-property-sub">Residences ⌄</div>
+      <div class="nd-sidebar-property" id="sidebarSocietyName">NEXDROP</div>
+      <div class="nd-sidebar-property-sub">Facility Admin ⌄</div>
     </div>
 
     <div class="nd-nav-group-label">WORKSPACE</div>
@@ -43,54 +96,109 @@
       <a href="dashboard.html" class="nd-nav-item">
         <span>Overview</span>
       </a>
+      <a href="staff-management.html" class="nd-nav-item">
+        <span>Staff Management</span>
+      </a>
+      <a href="residents.html" class="nd-nav-item">
+        <span>Residents</span>
+      </a>
       <a href="parcels.html" class="nd-nav-item active">
-        <span>Parcels</span>
+        <span>Parcel Monitoring</span>
       </a>
-      <a href="delivery-personnel.html" class="nd-nav-item">
-        <span>Runners</span>
+      <a href="assignments.html" class="nd-nav-item">
+        <span>Runner Assignments</span>
       </a>
-      <a href="reception-staff.html" class="nd-nav-item">
-        <span>Reception Staff</span>
+      <a href="support.html" class="nd-nav-item">
+        <span>Support Tickets</span>
       </a>
-      <a href="reports.html" class="nd-nav-item">
-        <span>Reports</span>
+      <a href="audit-trail.html" class="nd-nav-item">
+        <span>Activity / Audit Trail</span>
       </a>
-      <a href="complaints.html" class="nd-nav-item">
-        <span>Feedback</span>
+      <a href="settings.html" class="nd-nav-item">
+        <span>Society Settings</span>
       </a>
     </nav>
 
     <div class="nd-sidebar-footer">
-      <a href="dashboard.html" class="nd-switch-role-btn">
-        <span>← Back to overview</span>
-      </a>
+      <div class="nd-user-card">
+        <div class="nd-user-avatar" id="adminAvatar">AD</div>
+        <div class="nd-user-info">
+          <span class="nd-user-name" id="adminName">Society Admin</span>
+          <span class="nd-user-role-label">Administrator</span>
+        </div>
+        <button class="nd-logout-btn" id="logoutBtn" title="Sign out">✕</button>
+      </div>
     </div>
   </aside>
 
-  <main class="nd-main-wrapper">
+  <!-- Main Canvas -->
+  <main class="nd-main-wrapper" style="max-width: 1100px;">
     <div class="nd-workspace-header">
-      <div class="nd-workspace-category">04 / ADMINISTRATOR</div>
-      <h1 class="nd-workspace-title">Society Telemetry.</h1>
-      <p class="nd-workspace-subtitle">Live parcel lifecycle logs across all towers and gates.</p>
+      <div class="nd-workspace-category">PARCEL CUSTODY & LOGISTICS</div>
+      <h1 class="nd-workspace-title">Parcel Monitoring.</h1>
+      <p class="nd-workspace-subtitle">Live parcel lifecycle, intake bays, secure vault occupancy, and handover status.</p>
     </div>
 
-    <div class="nd-table-card">
-      <div class="nd-table-responsive">
-        <table class="nd-table">
-          <thead>
-            <tr>
-              <th>PARCEL ID</th>
-              <th>RESIDENT</th>
-              <th>FLAT</th>
-              <th>PLATFORM</th>
-              <th>STORAGE</th>
-              <th>STATUS</th>
-            </tr>
-          </thead>
-          <tbody id="adminParcelsTbody">
-            <!-- Loaded from backend API -->
-          </tbody>
-        </table>
+    <!-- Filters & Search -->
+    <div style="display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap;">
+      <input type="text" id="parcelSearchInput" placeholder="Search by tracking number, resident, courier..." class="nd-card-input" style="flex: 1; min-width: 240px; padding: 10px 14px; font-size: 0.88rem;" />
+      <select id="parcelStatusFilter" class="nd-card-input" style="width: 220px; padding: 10px 14px; font-size: 0.88rem;">
+        <option value="ALL">All Statuses</option>
+        <option value="RECEIVED_AT_RECEPTION">Stored at Reception</option>
+        <option value="READY_FOR_PICKUP">Ready for Pickup</option>
+        <option value="SCHEDULED_FOR_DELIVERY">Scheduled Doorstep</option>
+        <option value="OUT_FOR_DELIVERY">Out for Delivery</option>
+        <option value="DELIVERED_TO_DOORSTEP">Delivered to Doorstep</option>
+        <option value="COLLECTED_AT_RECEPTION">Collected at Reception</option>
+      </select>
+    </div>
+
+    <!-- Table -->
+    <div class="nd-table-wrap">
+      <table class="nd-table">
+        <thead>
+          <tr>
+            <th>Tracking / Parcel ID</th>
+            <th>Recipient & Unit</th>
+            <th>Courier Partner</th>
+            <th>Holding Location</th>
+            <th>Status</th>
+            <th style="text-align: right;">Action</th>
+          </tr>
+        </thead>
+        <tbody id="parcelsTableBody">
+          <tr>
+            <td><div class="nd-skeleton nd-skeleton-text" style="width: 110px;"></div></td>
+            <td><div class="nd-skeleton nd-skeleton-text" style="width: 130px; margin-bottom: 4px;"></div><div class="nd-skeleton nd-skeleton-text" style="width: 70px; height: 10px;"></div></td>
+            <td><div class="nd-skeleton nd-skeleton-text" style="width: 90px;"></div></td>
+            <td><div class="nd-skeleton nd-skeleton-text" style="width: 90px; height: 22px; border-radius: 9999px;"></div></td>
+            <td><div class="nd-skeleton nd-skeleton-text" style="width: 80px; height: 22px; border-radius: 9999px;"></div></td>
+            <td style="text-align: right;"><div class="nd-skeleton nd-skeleton-text" style="width: 80px; height: 28px; border-radius: 4px; display: inline-block;"></div></td>
+          </tr>
+          <tr>
+            <td><div class="nd-skeleton nd-skeleton-text" style="width: 100px;"></div></td>
+            <td><div class="nd-skeleton nd-skeleton-text" style="width: 120px; margin-bottom: 4px;"></div><div class="nd-skeleton nd-skeleton-text" style="width: 70px; height: 10px;"></div></td>
+            <td><div class="nd-skeleton nd-skeleton-text" style="width: 80px;"></div></td>
+            <td><div class="nd-skeleton nd-skeleton-text" style="width: 90px; height: 22px; border-radius: 9999px;"></div></td>
+            <td><div class="nd-skeleton nd-skeleton-text" style="width: 80px; height: 22px; border-radius: 9999px;"></div></td>
+            <td style="text-align: right;"><div class="nd-skeleton nd-skeleton-text" style="width: 80px; height: 28px; border-radius: 4px; display: inline-block;"></div></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Modal for Parcel Details and History -->
+    <div id="parcelModal" class="nd-modal-overlay" style="display: none;">
+      <div class="nd-modal-box">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px;">
+          <div>
+            <span class="nd-section-tag" id="modalCategory">PARCEL LIFECYCLE</span>
+            <h3 style="font-family: var(--nd-font-display); font-size: 1.3rem; margin: 4px 0 0 0;" id="modalTracking">NX-0000</h3>
+          </div>
+          <button id="closeModalBtn" style="background: none; border: none; font-size: 1.4rem; cursor: pointer;">✕</button>
+        </div>
+
+        <div id="modalDetailsBody">Loading history...</div>
       </div>
     </div>
   </main>
@@ -98,33 +206,147 @@
   <script type="module">
     import { enforceRoleAccess } from '../js/core/auth.js';
     import { NexDropAPI } from '../js/core/api.js';
+    import { openModal, closeModal } from '../js/core/motion.js';
 
     enforceRoleAccess(['ADMIN']);
 
-    async function loadTable() {
+    const user = NexDropAPI.auth.getCurrentUser();
+    if (user) {
+      if (user.societyName) {
+        document.getElementById('topbarSocietyName').innerText = user.societyName;
+        document.getElementById('sidebarSocietyName').innerText = user.societyName.toUpperCase();
+      }
+      document.getElementById('adminName').innerText = user.fullName || 'Society Admin';
+      const initials = (user.fullName || 'AD').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+      document.getElementById('adminAvatar').innerText = initials;
+    }
+
+    document.getElementById('dateDisplay').innerText = new Date().toLocaleDateString('en-US', {
+      weekday: 'short', day: '2-digit', month: 'short', year: 'numeric'
+    }).toUpperCase();
+
+    document.getElementById('logoutBtn').addEventListener('click', (e) => {
+      e.preventDefault();
+      NexDropAPI.auth.logout();
+    });
+
+    let allParcels = [];
+
+    async function loadParcels() {
       try {
         const parcels = await NexDropAPI.admin.listParcels();
-        const tbody = document.getElementById('adminParcelsTbody');
-        if (!parcels || parcels.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 24px; color: var(--nd-color-muted);">No parcels found in society records.</td></tr>';
-          return;
-        }
-        tbody.innerHTML = parcels.map(p => `
-          <tr>
-            <td class="nd-mono" style="font-weight: 700;">${p.trackingNumber || `NX-${p.id}`}</td>
-            <td>${p.residentName || 'Resident'}</td>
-            <td>Unit ${p.unitNumber || p.flatNumber || '—'}</td>
-            <td>${p.courierPartner || p.platform || 'Carrier'}</td>
-            <td><span class="nd-badge nd-badge-neutral">${p.holdingLocation || 'Bay —'}</span></td>
-            <td><span class="nd-badge ${p.status === 'DELIVERED_TO_DOORSTEP' || p.status === 'COLLECTED_AT_RECEPTION' ? 'nd-badge-success' : 'nd-badge-info'}">${(p.status || '').replace(/_/g, ' ')}</span></td>
-          </tr>
-        `).join('');
-      } catch (e) {
-        console.warn('Backend parcels loading error:', e.message);
+        allParcels = parcels || [];
+        renderTable();
+      } catch (err) {
+        document.getElementById('parcelsTableBody').innerHTML = `
+          <tr><td colspan="6" style="text-align:center; padding: 24px; color: #b91c1c;">Failed to load parcels: ${err.message}</td></tr>
+        `;
       }
     }
 
-    loadTable();
+    function renderTable() {
+      const q = document.getElementById('parcelSearchInput').value.trim().toLowerCase();
+      const statusFilter = document.getElementById('parcelStatusFilter').value;
+
+      let filtered = allParcels.filter(p => {
+        const matchQ = !q ||
+          (p.trackingNumber && p.trackingNumber.toLowerCase().includes(q)) ||
+          (p.residentName && p.residentName.toLowerCase().includes(q)) ||
+          (p.unitNumber && String(p.unitNumber).toLowerCase().includes(q)) ||
+          (p.courierPartner && p.courierPartner.toLowerCase().includes(q)) ||
+          (p.holdingLocation && p.holdingLocation.toLowerCase().includes(q));
+
+        if (!matchQ) return false;
+        if (statusFilter !== 'ALL' && p.status !== statusFilter) return false;
+        return true;
+      });
+
+      const tbody = document.getElementById('parcelsTableBody');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; padding: 32px; color: var(--nd-color-muted);">No parcels matching filter.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(p => {
+        const isDelivered = p.status === 'DELIVERED_TO_DOORSTEP' || p.status === 'COLLECTED_AT_RECEPTION';
+        const badgeClass = isDelivered ? 'nd-badge-success'
+          : (p.status === 'OUT_FOR_DELIVERY' ? 'nd-badge-warning'
+          : (p.status === 'RECEIVED_AT_RECEPTION' || p.status === 'READY_FOR_PICKUP' ? 'nd-badge-info' : 'nd-badge-neutral'));
+
+        return `
+          <tr>
+            <td>
+              <strong class="nd-mono" style="font-size: 0.95rem;">${p.trackingNumber || `NX-${p.id}`}</strong>
+              <div style="font-size: 0.78rem; color: var(--nd-color-muted);">ID: #${p.id}</div>
+            </td>
+            <td>
+              <div>${p.residentName || 'Resident'}</div>
+              <div style="font-size: 0.8rem; color: var(--nd-color-muted); font-weight: 600;">Unit ${p.unitNumber || '—'}</div>
+            </td>
+            <td>${p.courierPartner || 'Carrier'}</td>
+            <td><span class="nd-badge nd-badge-neutral">${p.holdingLocation || 'Intake Desk'}</span></td>
+            <td><span class="nd-badge ${badgeClass}">${(p.status || '').replace(/_/g, ' ')}</span></td>
+            <td style="text-align: right;">
+              <button class="nd-btn nd-btn-outline nd-btn-sm view-details-btn" data-id="${p.id}">Lifecycle ↗</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.view-details-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          openParcelModal(e.target.dataset.id);
+        });
+      });
+    }
+
+    async function openParcelModal(parcelId) {
+      const modal = document.getElementById('parcelModal');
+      const container = document.getElementById('modalDetailsBody');
+      const p = allParcels.find(item => String(item.id) === String(parcelId));
+
+      document.getElementById('modalTracking').innerText = p ? (p.trackingNumber || `NX-${p.id}`) : `Parcel #${parcelId}`;
+      openModal(modal);
+      container.innerHTML = '<div style="padding: 24px; text-align: center; color: var(--nd-color-muted);">Loading lifecycle logs...</div>';
+
+      try {
+        const history = await NexDropAPI.parcels.getHistory(parcelId, p?.societyId || 1);
+        let historyHtml = '<div style="margin-top: 16px;"><h4 style="font-size:0.9rem; margin-bottom:8px;">Audit History</h4>';
+        if (history && history.length > 0) {
+          historyHtml += history.map(h => `
+            <div style="padding: 8px 12px; background: #f8fafc; border-left: 3px solid var(--nd-color-olive-green); margin-bottom: 8px; font-size: 0.84rem; border-radius: 4px;">
+              <div style="font-weight: 600;">${(h.toStatus || h.status || '').replace(/_/g, ' ')}</div>
+              <div style="font-size: 0.78rem; color: var(--nd-color-muted);">${h.timestamp ? new Date(h.timestamp).toLocaleString() : 'Recorded'} &bull; ${h.action || 'Status transition'}</div>
+              ${h.notes ? `<div style="font-size: 0.8rem; margin-top: 2px;">${h.notes}</div>` : ''}
+            </div>
+          `).join('');
+        } else {
+          historyHtml += '<div style="font-size: 0.85rem; color: var(--nd-color-muted);">No transition logs recorded.</div>';
+        }
+        historyHtml += '</div>';
+
+        container.innerHTML = `
+          <div style="background: var(--nd-color-cream); padding: 14px; border-radius: 6px; font-size: 0.88rem; margin-bottom: 12px;">
+            <div><strong>Resident:</strong> ${p?.residentName || '—'} (Unit ${p?.unitNumber || '—'})</div>
+            <div><strong>Carrier:</strong> ${p?.courierPartner || '—'} &bull; <strong>Storage:</strong> ${p?.holdingLocation || 'Bay —'}</div>
+            <div><strong>Current Status:</strong> <span class="nd-badge nd-badge-info">${(p?.status || '').replace(/_/g, ' ')}</span></div>
+            <div style="font-size: 0.78rem; color: var(--nd-color-muted); margin-top: 4px;">Security note: Admin telemetry strictly excludes raw OTP access.</div>
+          </div>
+          ${historyHtml}
+        `;
+      } catch (err) {
+        container.innerHTML = `<div style="padding: 16px; color: #b91c1c;">Failed to load parcel history: ${err.message}</div>`;
+      }
+    }
+
+    document.getElementById('closeModalBtn').addEventListener('click', () => {
+      closeModal('parcelModal');
+    });
+
+    document.getElementById('parcelSearchInput').addEventListener('input', renderTable);
+    document.getElementById('parcelStatusFilter').addEventListener('change', renderTable);
+
+    loadParcels();
   </script>
 </body>
 </html>

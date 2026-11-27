@@ -488,24 +488,6 @@
   color: #374151;
 }
 
-/* Demo Credentials Hint */
-.nd-card-demo-hint {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.72rem;
-  color: #0B2418;
-  font-family: var(--nd-font-mono);
-  margin-bottom: 16px;
-}
-
-.nd-card-demo-hint .hint-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #0B2418;
-}
-
 /* Primary Submit Button (Midnight Evergreen Pill with Arrow, aligned with NEXDROP Brand) */
 .nd-card-primary-btn {
   width: 100%;
@@ -695,6 +677,31 @@
   }
   .nd-cinema-auth-card {
     max-width: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  .nd-cinema-header {
+    height: auto;
+    min-height: 64px;
+    padding: 10px 16px;
+    gap: 12px;
+  }
+  .nd-cinema-nav-left,
+  .nd-cinema-nav-right {
+    gap: 8px;
+    font-size: 0.65rem;
+  }
+  .nd-cinema-nav-left > .nd-cinema-sep,
+  .nd-cinema-nav-left > .nd-cinema-tag {
+    display: none;
+  }
+  .nd-cinema-brand {
+    font-size: 1rem;
+  }
+  .nd-cinema-back-btn {
+    padding: 6px 10px;
+    white-space: nowrap;
   }
 }
 

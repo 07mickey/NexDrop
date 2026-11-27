@@ -52,7 +52,7 @@ public class SocietyDirectoryController {
 
         List<ResidentSummaryResponse> residents = userRepository.findResidentsWithUnitAndBuilding(societyId, UserRole.RESIDENT)
                 .stream()
-                .filter(u -> u.isActive() && u.getUnit() != null)
+                .filter(u -> u.isActive() && u.getUnit() != null && u.isUnitVerified())
                 .filter(u -> search == null || search.isEmpty()
                         || u.getFullName().toLowerCase().contains(search)
                         || u.getPhoneNumber().contains(search)

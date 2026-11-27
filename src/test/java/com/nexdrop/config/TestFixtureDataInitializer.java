@@ -12,7 +12,6 @@ import com.nexdrop.domain.delivery.repository.BookingParcelRepository;
 import com.nexdrop.domain.delivery.repository.DeliveryAssignmentRepository;
 import com.nexdrop.domain.delivery.repository.DeliveryBookingRepository;
 import com.nexdrop.domain.delivery.repository.DeliverySlotRepository;
-import com.nexdrop.domain.delivery.repository.HandoverOtpRepository;
 import com.nexdrop.domain.parcel.model.DeliveryRestriction;
 import com.nexdrop.domain.parcel.model.Parcel;
 import com.nexdrop.domain.parcel.model.ParcelHistory;
@@ -43,16 +42,16 @@ import java.time.LocalTime;
 import java.util.List;
 
 /**
- * Seeds local demonstration data only when the explicit "demo" profile is activated.
+ * Seeds local test fixture data only when the explicit "test-fixtures" profile is activated.
  * Provisions multi-tier residential units, realistic residents, parcels across all lifecycle states,
  * append-only custody history timelines, delivery bookings, and runner assignments.
  * Fully idempotent: safe against repeated runs and never overwrites or deletes existing application data.
  */
 @Component
-@Profile("demo")
-public class DemoDataInitializer {
+@Profile("test-fixtures")
+public class TestFixtureDataInitializer {
 
-    private static final Logger log = LoggerFactory.getLogger(DemoDataInitializer.class);
+    private static final Logger log = LoggerFactory.getLogger(TestFixtureDataInitializer.class);
 
     private final SocietyRepository societyRepository;
     private final BuildingRepository buildingRepository;
@@ -64,10 +63,9 @@ public class DemoDataInitializer {
     private final DeliveryBookingRepository bookingRepository;
     private final DeliveryAssignmentRepository assignmentRepository;
     private final BookingParcelRepository bookingParcelRepository;
-    private final HandoverOtpRepository handoverOtpRepository;
     private final PasswordEncoder passwordEncoder;
 
-    public DemoDataInitializer(SocietyRepository societyRepository,
+    public TestFixtureDataInitializer(SocietyRepository societyRepository,
                                BuildingRepository buildingRepository,
                                ApartmentUnitRepository unitRepository,
                                UserRepository userRepository,
@@ -77,7 +75,6 @@ public class DemoDataInitializer {
                                DeliveryBookingRepository bookingRepository,
                                DeliveryAssignmentRepository assignmentRepository,
                                BookingParcelRepository bookingParcelRepository,
-                               HandoverOtpRepository handoverOtpRepository,
                                PasswordEncoder passwordEncoder) {
         this.societyRepository = societyRepository;
         this.buildingRepository = buildingRepository;
@@ -89,40 +86,39 @@ public class DemoDataInitializer {
         this.bookingRepository = bookingRepository;
         this.assignmentRepository = assignmentRepository;
         this.bookingParcelRepository = bookingParcelRepository;
-        this.handoverOtpRepository = handoverOtpRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
     @EventListener(ApplicationReadyEvent.class)
     @Transactional
     public void onApplicationReady() {
-        log.info("Demo profile active. Ensuring comprehensive presentation-ready demo dataset exists...");
+        log.info("Test fixture profile active. Ensuring the integration test fixture dataset exists...");
 
-        // 1. Idempotent Demo Society
-        Society society = societyRepository.findByCode("PO-01")
+        // 1. Idempotent Fixture Society
+        Society society = societyRepository.findByCode("TF-01")
                 .orElseGet(() -> societyRepository.save(new Society(
-                        "Prestige Oasis", "PO-01", "Whitefield Main Road", "Bangalore")));
+                        "Fixture Society", "TF-01", "Whitefield Main Road", "Bangalore")));
 
-        // 2. Idempotent Demo Building (Tower B)
+        // 2. Idempotent Fixture Building (Tower B)
         Society finalSociety = society;
         Building building = buildingRepository.findBySocietyIdAndName(society.getId(), "Tower B")
                 .orElseGet(() -> buildingRepository.save(new Building(finalSociety, "Tower B", 12)));
 
         // 3. Multi-tier Residential Apartment Units across Floors 1, 2, 3, 4
         ApartmentUnit unit101 = seedUnitIfNotExists(finalSociety, building, "101", 1);
-        ApartmentUnit unit102 = seedUnitIfNotExists(finalSociety, building, "102", 1);
+        seedUnitIfNotExists(finalSociety, building, "102", 1);
         ApartmentUnit unit201 = seedUnitIfNotExists(finalSociety, building, "201", 2);
-        ApartmentUnit unit202 = seedUnitIfNotExists(finalSociety, building, "202", 2);
+        seedUnitIfNotExists(finalSociety, building, "202", 2);
         ApartmentUnit unit301 = seedUnitIfNotExists(finalSociety, building, "301", 3);
-        ApartmentUnit unit304 = seedUnitIfNotExists(finalSociety, building, "304", 3); // Primary demo flat
-        ApartmentUnit unit401 = seedUnitIfNotExists(finalSociety, building, "401", 4);
+        ApartmentUnit unit304 = seedUnitIfNotExists(finalSociety, building, "304", 3); // Primary test flat
+        seedUnitIfNotExists(finalSociety, building, "401", 4);
         ApartmentUnit unit402 = seedUnitIfNotExists(finalSociety, building, "402", 4);
 
-        // 4. Primary Role Accounts (Matching frontend demo shortcuts)
+        // 4. Primary Role Accounts (Matching frontend test-only account set)
         User receptionStaff = seedUserIfNotExists(society, null, "+919100000001", "reception@po.com", "StaffPass123!", "Staff Desk", UserRole.RECEPTION);
         User residentVikram = seedUserIfNotExists(society, unit304, "+919200000002", "resident@po.com", "ResidentPass123!", "Vikram Sen", UserRole.RESIDENT);
         User runnerRamesh = seedUserIfNotExists(society, null, "+919300000003", "runner@po.com", "RunnerPass123!", "Ramesh Kumar", UserRole.RUNNER);
-        User adminManager = seedUserIfNotExists(society, null, "+919400000004", "admin@po.com", "AdminPass123!", "Society Manager", UserRole.ADMIN);
+        seedUserIfNotExists(society, null, "+919400000004", "admin@po.com", "AdminPass123!", "Society Manager", UserRole.ADMIN);
 
         // Additional Fictional Residents on other floors
         User residentAnanya = seedUserIfNotExists(society, unit101, "+919200000011", "ananya@po.com", "ResidentPass123!", "Ananya Sharma", UserRole.RESIDENT);
@@ -152,7 +148,7 @@ public class DemoDataInitializer {
         }
 
         // 6. Realistic Parcel Records Covering All Lifecycle States
-        // PARCEL 1: Primary Demo Walkthrough Parcel (Held at Desk / RACK-B2)
+        // PARCEL 1: Primary Test Fixture Parcel (Held at Desk / RACK-B2)
         Parcel p1 = seedParcelIfNotExists(society, unit304, residentVikram, "ND-PO-8821", "Amazon Logistics", "Apple Store Official",
                 "MacBook Pro M3 Sleeve & USB-C Hub", DeliveryRestriction.STANDARD, ParcelStatus.READY_FOR_PICKUP, "RACK-B2",
                 today.minusDays(1), LocalDateTime.now().minusHours(3), null);
@@ -248,7 +244,7 @@ public class DemoDataInitializer {
         seedRunnerDeliveryWorkflow(society, unit201, residentRohan, runnerRamesh, receptionStaff, p7, todaySlotEvening, AssignmentStatus.ACCEPTED);
         seedRunnerDeliveryWorkflow(society, unit304, residentVikram, runnerRamesh, receptionStaff, p2, todaySlotEvening, AssignmentStatus.ASSIGNED);
 
-        log.info("Comprehensive presentation-ready demonstration dataset successfully initialized for Prestige Oasis.");
+        log.info("Integration test fixture dataset successfully initialized for Fixture Society.");
     }
 
     private ApartmentUnit seedUnitIfNotExists(Society society, Building building, String unitNumber, int floor) {
@@ -262,7 +258,7 @@ public class DemoDataInitializer {
                 .orElseGet(() -> {
                     User user = new User(society, unit, phone, email, passwordEncoder.encode(rawPassword), fullName, role);
                     User saved = userRepository.save(user);
-                    log.info("Created demo user [{}] with role {}", phone, role);
+                    log.info("Created fixture user [{}] with role {}", phone, role);
                     return saved;
                 });
     }
@@ -287,7 +283,7 @@ public class DemoDataInitializer {
         parcel.setDeliveredAt(deliveredAt);
 
         Parcel saved = parcelRepository.save(parcel);
-        log.info("Seeded demo parcel [{}] with status {} for Unit {}", tracking, status, unit.getUnitNumber());
+        log.info("Seeded test parcel [{}] with status {} for Unit {}", tracking, status, unit.getUnitNumber());
         return saved;
     }
 
@@ -303,8 +299,8 @@ public class DemoDataInitializer {
 
     private void seedRunnerDeliveryWorkflow(Society society, ApartmentUnit unit, User resident, User runner,
                                            User staff, Parcel parcel, DeliverySlot slot, AssignmentStatus status) {
-        String idempotencyKeyHash = "demo_booking_hash_" + parcel.getId();
-        String payloadHash = "demo_payload_hash_" + parcel.getId();
+        String idempotencyKeyHash = "fixture_booking_hash_" + parcel.getId();
+        String payloadHash = "fixture_payload_hash_" + parcel.getId();
 
         DeliveryBooking booking = bookingRepository
                 .findBySocietyIdAndResidentIdAndIdempotencyKeyHash(society.getId(), resident.getId(), idempotencyKeyHash)
@@ -334,7 +330,7 @@ public class DemoDataInitializer {
                 assignment.complete();
             }
             assignmentRepository.save(assignment);
-            log.info("Seeded demo delivery assignment for runner {} on booking {}", runner.getFullName(), booking.getId());
+            log.info("Seeded test delivery assignment for runner {} on booking {}", runner.getFullName(), booking.getId());
         }
     }
 }

@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEXDROP — Societies & Administrator Management</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/app-shell.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <style>
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(2px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 20px;
+    }
+    .modal-dialog {
+      background: #FFFFFF;
+      border-radius: 12px;
+      max-width: 680px;
+      width: 100%;
+      padding: 28px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .tab-nav {
+      display: flex;
+      gap: 12px;
+      border-bottom: 2px solid #E2E8F0;
+      margin-bottom: 20px;
+    }
+    .tab-btn {
+      padding: 8px 16px;
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -2px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #64748B;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      color: #0F172A;
+      border-bottom-color: #0F172A;
+    }
+    .stats-metric-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .stats-metric-box {
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+    }
+    .stats-metric-val {
+      font-family: var(--nd-font-mono);
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: #0F172A;
+    }
+    .stats-metric-lbl {
+      font-size: 0.72rem;
+      color: #64748B;
+      text-transform: uppercase;
+      font-weight: 600;
+      margin-top: 4px;
+    }
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .search-input {
+      flex: 1;
+      min-width: 220px;
+      padding: 8px 14px;
+      border: 1px solid #CBD5E1;
+      border-radius: 6px;
+      font-size: 0.88rem;
+    }
+    .filter-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .filter-pill {
+      padding: 6px 12px;
+      border-radius: 20px;
+      border: 1px solid #E2E8F0;
+      background: #FFF;
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .filter-pill.active {
+      background: #0F172A;
+      color: #FFF;
+      border-color: #0F172A;
+    }
+  </style>
+</head>
+<body class="nd-app-layout">
+
+  <!-- Top Bar -->
+  <header class="nd-topbar">
+    <div class="nd-topbar-left">
+      <a href="../index.html" class="nd-brand-link">
+        <span class="nd-brand-dot"></span>
+        NexDrop
+      </a>
+      <div class="nd-topbar-divider"></div>
+      <div class="nd-community-badge">
+        <span class="nd-community-name">NexDrop Command Centre</span>
+        <span class="nd-community-subtext">Societies & Administrator Management</span>
+      </div>
+    </div>
+    <div class="nd-topbar-right">
+      <span class="nd-date-display" id="dateDisplay">TODAY</span>
+      <span class="nd-role-pill-badge" style="background:#0F172A; color:#F8FAFC;">PLATFORM OWNER</span>
+    </div>
+  </header>
+
+  <!-- Sidebar -->
+  <aside class="nd-sidebar">
+    <div class="nd-sidebar-header">
+      <div class="nd-sidebar-property">NEXDROP ROOT</div>
+      <div class="nd-sidebar-property-sub">Command Centre ⌄</div>
+    </div>
+
+    <div class="nd-nav-group-label">PLATFORM GOVERNANCE</div>
+    <nav class="nd-sidebar-nav">
+      <a href="dashboard.html" class="nd-nav-item">
+        <span>Platform Overview</span>
+      </a>
+      <a href="societies.html" class="nd-nav-item active">
+        <span>Societies & Review</span>
+      </a>
+      <a href="society-requests.html" class="nd-nav-item">
+        <span>Onboarding Requests</span>
+      </a>
+      <a href="support.html" class="nd-nav-item">
+        <span>Support Desk</span>
+      </a>
+      <a href="audit-logs.html" class="nd-nav-item">
+        <span>Platform Audit Logs</span>
+      </a>
+    </nav>
+
+    <div class="nd-sidebar-footer">
+      <div class="nd-user-card">
+        <div class="nd-user-avatar" id="adminAvatar">PO</div>
+        <div class="nd-user-info">
+          <span class="nd-user-name" id="adminName">Platform Owner</span>
+          <span class="nd-user-role-label">Platform Operator</span>
+        </div>
+        <button class="nd-logout-btn" id="logoutBtn" title="Sign out">✕</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="nd-main-wrapper">
+    <div class="nd-workspace-header">
+      <div class="nd-workspace-category">GOVERNANCE / SOCIETIES</div>
+      <h1 class="nd-workspace-title">Societies Directory & Oversight.</h1>
+      <p class="nd-workspace-subtitle">ONBOARDING REVIEW, OPERATIONAL ACCESS, ADMINISTRATOR CREDENTIALS & SUSPENSION</p>
+    </div>
+
+    <div class="filter-bar">
+      <input type="text" id="societySearchInput" class="search-input" placeholder="Search societies by name, code, city, admin...">
+      <div class="filter-pills">
+        <button class="filter-pill active" data-filter="ALL">All Societies</button>
+        <button class="filter-pill" data-filter="PENDING_REVIEW">Pending Review</button>
+        <button class="filter-pill" data-filter="APPROVED">Approved</button>
+        <button class="filter-pill" data-filter="SUSPENDED">Suspended</button>
+        <button class="filter-pill" data-filter="REJECTED">Rejected</button>
+      </div>
+    </div>
+
+    <div class="nd-table-card">
+      <div id="societiesTableContainer">
+        <div style="padding: 24px; text-align: center; color: var(--nd-color-muted);">Loading societies directory...</div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Society Inspection Drawer / Detail Modal -->
+  <div class="modal-overlay" id="detailModal">
+    <div class="modal-dialog">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px;">
+        <div>
+          <div style="display: flex; gap: 8px; align-items: center;">
+            <span class="nd-section-tag" id="modalSocietyCode">SOC-CODE</span>
+            <span id="modalStatusBadge" class="nd-badge">STATUS</span>
+          </div>
+          <h2 id="modalSocietyName" style="font-family: var(--nd-font-display); font-size: 1.4rem; margin: 4px 0;">Society Name</h2>
+          <p id="modalSocietyAddress" style="color: #64748B; font-size: 0.85rem; margin: 0;">Address info</p>
+        </div>
+        <button id="closeDetailModalBtn" style="background: none; border: none; font-size: 1.4rem; cursor: pointer; color: #64748B;">✕</button>
+      </div>
+
+      <!-- Quick Action Strip inside Drawer -->
+      <div id="drawerActionStrip" style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 12px; margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px;">
+        <span style="font-size: 0.82rem; color: #475569;" id="drawerStatusNotice">Society Review Controls</span>
+        <div style="display: flex; gap: 8px;" id="drawerButtonsContainer">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <div class="tab-nav">
+        <button class="tab-btn active" data-tab="tabUsage">Usage Telemetry</button>
+        <button class="tab-btn" data-tab="tabStaff">Administrators & Staff</button>
+      </div>
+
+      <!-- Tab 1: Usage Telemetry -->
+      <div id="tabUsage" class="tab-content">
+        <div class="stats-metric-strip" id="usageMetricsStrip">
+          <div class="stats-metric-box"><div class="stats-metric-val" id="uResidents">—</div><div class="stats-metric-lbl">Residents</div></div>
+          <div class="stats-metric-box"><div class="stats-metric-val" id="uStaff">—</div><div class="stats-metric-lbl">Staff</div></div>
+          <div class="stats-metric-box"><div class="stats-metric-val" id="uParcels">—</div><div class="stats-metric-lbl">Parcels</div></div>
+          <div class="stats-metric-box"><div class="stats-metric-val" id="uDelivered" style="color:#166534;">—</div><div class="stats-metric-lbl">Delivered</div></div>
+          <div class="stats-metric-box"><div class="stats-metric-val" id="uTickets" style="color:#B45309;">—</div><div class="stats-metric-lbl">Open Tickets</div></div>
+        </div>
+
+        <div style="display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap;">
+          <a id="openFullDetailsLink" href="#" class="nd-btn nd-btn-primary" style="flex: 1; text-align: center; justify-content: center;">
+            Complete Society Workspace ↗
+          </a>
+          <a id="viewSocietyTicketsLink" href="support.html" class="nd-btn nd-btn-outline" style="flex: 1; text-align: center; justify-content: center;">
+            View Society Tickets in Support Desk ↗
+          </a>
+        </div>
+      </div>
+
+      <!-- Tab 2: Administrators & Staff -->
+      <div id="tabStaff" class="tab-content" style="display: none;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+          <h4 style="margin: 0; font-size: 0.95rem;">Society Accounts & Credentials</h4>
+          <button id="triggerAdminResetBtn" class="nd-btn nd-btn-sm nd-btn-primary">
+            Reset Admin Password 🔑
+          </button>
+        </div>
+
+        <div id="staffListContainer">
+          <div style="padding: 16px; text-align: center; color: #64748B;">Loading accounts...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin Password Reset Modal -->
+  <div class="modal-overlay" id="resetModal">
+    <div class="modal-dialog" style="max-width: 520px;">
+      <h3 style="font-family: var(--nd-font-display); font-size: 1.25rem; margin-top: 0; color: #0F172A;">Admin Password Reset Generated</h3>
+      <p style="font-size: 0.88rem; color: #475569; margin-bottom: 16px;">
+        A single-use, 24-hour expiring reset invitation has been issued for <strong id="resetTargetAdmin">—</strong>.
+      </p>
+
+      <div style="background: #F8FAFC; border: 1.5px solid #CBD5E1; border-radius: 8px; padding: 16px; margin-bottom: 20px;">
+        <div style="margin-bottom: 12px;">
+          <span style="font-size: 0.75rem; text-transform: uppercase; font-weight: 600; color: #64748B;">8-Character Reset Code</span>
+          <div style="font-family: var(--nd-font-mono); font-size: 1.4rem; font-weight: 700; color: #0F172A;" id="resetCodeVal">CODE</div>
+        </div>
+        <div>
+          <span style="font-size: 0.75rem; text-transform: uppercase; font-weight: 600; color: #64748B;">Direct Reset Link</span>
+          <input type="text" id="resetLinkVal" readonly style="width: 100%; font-family: var(--nd-font-mono); font-size: 0.8rem; padding: 8px; border: 1px solid #CBD5E1; border-radius: 4px; background: #FFF; box-sizing: border-box; margin-top: 4px;">
+        </div>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end;">
+        <button id="closeResetModalBtn" class="nd-btn nd-btn-primary">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Suspension Modal -->
+  <div class="modal-overlay" id="suspendModal">
+    <div class="modal-dialog" style="max-width: 520px;">
+      <h2 style="font-family: var(--nd-font-display); font-size: 1.3rem; color: #991B1B; margin-bottom: 8px;">Suspend Society</h2>
+      <p style="color: #64748B; font-size: 0.85rem; margin-bottom: 16px;">
+        Suspending <strong id="suspendSocietyName">—</strong> immediately revokes access for all its administrators, reception staff, runners, and residents across authenticated sessions.
+      </p>
+
+      <div style="margin-bottom: 16px;">
+        <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 6px;">Mandatory Suspension Reason *</label>
+        <textarea id="suspendReasonInput" rows="3" style="width: 100%; padding: 10px; border: 1.5px solid #CBD5E1; border-radius: 6px; font-size: 0.88rem; box-sizing: border-box;" placeholder="e.g. Terms of service violation, billing delinquency, or security incident..." required></textarea>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 10px;">
+        <button id="cancelSuspendBtn" class="nd-btn nd-btn-outline">Cancel</button>
+        <button id="confirmSuspendBtn" class="nd-btn nd-btn-danger" style="background:#DC2626; color:#FFF;">Suspend Society Now</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rejection Modal -->
+  <div class="modal-overlay" id="rejectModal">
+    <div class="modal-dialog" style="max-width: 520px;">
+      <h2 style="font-family: var(--nd-font-display); font-size: 1.3rem; color: #991B1B; margin-bottom: 8px;">Reject Society Onboarding</h2>
+      <p style="color: #64748B; font-size: 0.85rem; margin-bottom: 16px;">
+        Rejecting <strong id="rejectSocietyName">—</strong> terminates its provisional access and records the reason in platform compliance audit logs.
+      </p>
+
+      <div style="margin-bottom: 16px;">
+        <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 6px;">Mandatory Rejection Reason *</label>
+        <textarea id="rejectReasonInput" rows="3" style="width: 100%; padding: 10px; border: 1.5px solid #CBD5E1; border-radius: 6px; font-size: 0.88rem; box-sizing: border-box;" placeholder="e.g. Incomplete building documentation, unverifiable society identity..." required></textarea>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 10px;">
+        <button id="cancelRejectBtn" class="nd-btn nd-btn-outline">Cancel</button>
+        <button id="confirmRejectBtn" class="nd-btn nd-btn-danger" style="background:#DC2626; color:#FFF;">Confirm Rejection</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { enforceRoleAccess } from '../js/core/auth.js';
+    import { NexDropAPI } from '../js/core/api.js';
+
+    enforceRoleAccess(['PLATFORM_SUPER_ADMIN']);
+
+    let allSocieties = [];
+    let currentFilter = 'ALL';
+    let currentSearch = '';
+    let selectedSocietyId = null;
+    let targetSuspendId = null;
+    let targetRejectId = null;
+
+    document.getElementById('dateDisplay').innerText = new Date().toLocaleDateString('en-US', {
+      weekday: 'short', day: '2-digit', month: 'short', year: 'numeric'
+    }).toUpperCase();
+
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      NexDropAPI.auth.logout();
+    });
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    async function loadSocieties() {
+      const container = document.getElementById('societiesTableContainer');
+      container.innerHTML = '<div style="padding: 24px; text-align: center; color: var(--nd-color-muted);">Loading societies directory...</div>';
+
+      try {
+        allSocieties = await NexDropAPI.platform.listSocieties() || [];
+        renderSocietiesTable();
+      } catch (err) {
+        console.warn('Failed to load societies:', err.message);
+        container.innerHTML = `<div style="padding: 24px; text-align: center; color: #DC2626;">Error: ${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function renderSocietiesTable() {
+      const container = document.getElementById('societiesTableContainer');
+      let filtered = allSocieties;
+
+      if (currentFilter !== 'ALL') {
+        filtered = filtered.filter(s => {
+          const st = s.status || (s.active ? 'APPROVED' : 'SUSPENDED');
+          return st === currentFilter;
+        });
+      }
+
+      if (currentSearch.trim()) {
+        const q = currentSearch.toLowerCase();
+        filtered = filtered.filter(s =>
+          (s.name && s.name.toLowerCase().includes(q)) ||
+          (s.code && s.code.toLowerCase().includes(q)) ||
+          (s.city && s.city.toLowerCase().includes(q)) ||
+          (s.adminName && s.adminName.toLowerCase().includes(q)) ||
+          (s.adminStaffLoginId && s.adminStaffLoginId.toLowerCase().includes(q))
+        );
+      }
+
+      if (filtered.length === 0) {
+        container.innerHTML = '<div style="padding: 32px; text-align: center; color: var(--nd-color-muted);">No societies matching the criteria.</div>';
+        return;
+      }
+
+      container.innerHTML = `
+        <table class="nd-table" style="width: 100%;">
+          <thead>
+            <tr>
+              <th>Society & Code</th>
+              <th>Location</th>
+              <th>Administrator</th>
+              <th>Residents</th>
+              <th>Staff</th>
+              <th>Review Status</th>
+              <th style="text-align: right;">Operations</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${filtered.map(s => {
+              const status = s.status || (s.active ? 'APPROVED' : 'SUSPENDED');
+              let statusBadge = '';
+              if (status === 'PENDING_REVIEW') {
+                statusBadge = `<span class="nd-badge" style="background:#FEF3C7; color:#92400E; border:1px solid #F59E0B; font-weight:700;">PENDING REVIEW</span>`;
+              } else if (status === 'APPROVED') {
+                statusBadge = `<span class="nd-badge nd-badge-success">APPROVED</span>`;
+              } else if (status === 'SUSPENDED') {
+                statusBadge = `<span class="nd-badge nd-badge-danger">SUSPENDED</span>`;
+              } else if (status === 'REJECTED') {
+                statusBadge = `<span class="nd-badge" style="background:#F1F5F9; color:#475569; border:1px solid #CBD5E1;">REJECTED</span>`;
+              }
+
+              let actionButtons = `
+                <button class="nd-btn nd-btn-outline nd-btn-sm inspect-btn" data-id="${s.id}">
+                  Inspect ↗
+                </button>
+                <a href="society-details.html?id=${s.id}" class="nd-btn nd-btn-outline nd-btn-sm" style="margin-left: 6px;">
+                  Details ↗
+                </a>
+              `;
+
+              if (status === 'PENDING_REVIEW') {
+                actionButtons += `
+                  <button class="nd-btn nd-btn-success nd-btn-sm approve-btn" data-id="${s.id}" data-name="${escapeHtml(s.name)}" style="background:#166534; color:#FFF; margin-left: 6px;">
+                    Approve ✓
+                  </button>
+                  <button class="nd-btn nd-btn-danger nd-btn-sm reject-btn" data-id="${s.id}" data-name="${escapeHtml(s.name)}" style="background:#DC2626; color:#FFF; margin-left: 6px;">
+                    Reject ✕
+                  </button>
+                `;
+              } else if (status === 'APPROVED') {
+                actionButtons += `
+                  <button class="nd-btn nd-btn-danger nd-btn-sm suspend-btn" data-id="${s.id}" data-name="${escapeHtml(s.name)}" style="background:#DC2626; color:#FFF; margin-left: 6px;">
+                    Suspend
+                  </button>
+                `;
+              } else if (status === 'SUSPENDED') {
+                actionButtons += `
+                  <button class="nd-btn nd-btn-success nd-btn-sm reactivate-btn" data-id="${s.id}" style="background:#166534; color:#FFF; margin-left: 6px;">
+                    Reactivate
+                  </button>
+                `;
+              }
+
+              return `
+                <tr>
+                  <td>
+                    <strong>${escapeHtml(s.name)}</strong><br>
+                    <code style="font-size:0.78rem;">${escapeHtml(s.code)}</code>
+                  </td>
+                  <td>${escapeHtml(s.city || '—')}, ${escapeHtml(s.state || '')}</td>
+                  <td>
+                    <strong>${escapeHtml(s.adminName || '—')}</strong><br>
+                    <small style="color: #64748B; font-family: var(--nd-font-mono);">${escapeHtml(s.adminStaffLoginId || s.adminPhone || '')}</small>
+                  </td>
+                  <td>${s.totalResidents ?? 0}</td>
+                  <td>${s.totalStaff ?? 0}</td>
+                  <td>${statusBadge}</td>
+                  <td style="text-align: right; white-space: nowrap;">
+                    ${actionButtons}
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      `;
+
+      attachTableEvents();
+    }
+
+    function attachTableEvents() {
+      document.querySelectorAll('.inspect-btn').forEach(btn => {
+        btn.addEventListener('click', () => openDetailModal(Number(btn.dataset.id)));
+      });
+
+      document.querySelectorAll('.approve-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const id = Number(btn.dataset.id);
+          const name = btn.dataset.name;
+          if (confirm(`Approve society '${name}'? This confirms full platform approval.`)) {
+            try {
+              await NexDropAPI.platform.approveSociety(id);
+              await loadSocieties();
+            } catch (err) {
+              alert('Failed to approve society: ' + err.message);
+            }
+          }
+        });
+      });
+
+      document.querySelectorAll('.reject-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          targetRejectId = Number(btn.dataset.id);
+          document.getElementById('rejectSocietyName').innerText = btn.dataset.name;
+          document.getElementById('rejectReasonInput').value = '';
+          document.getElementById('rejectModal').style.display = 'flex';
+        });
+      });
+
+      document.querySelectorAll('.suspend-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          targetSuspendId = Number(btn.dataset.id);
+          document.getElementById('suspendSocietyName').innerText = btn.dataset.name;
+          document.getElementById('suspendReasonInput').value = '';
+          document.getElementById('suspendModal').style.display = 'flex';
+        });
+      });
+
+      document.querySelectorAll('.reactivate-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const id = Number(btn.dataset.id);
+          try {
+            await NexDropAPI.platform.reactivateSociety(id);
+            await loadSocieties();
+          } catch (err) {
+            alert('Failed to reactivate society: ' + err.message);
+          }
+        });
+      });
+    }
+
+    // Filter bar
+    document.querySelectorAll('.filter-pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        document.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
+        pill.classList.add('active');
+        currentFilter = pill.dataset.filter;
+        renderSocietiesTable();
+      });
+    });
+
+    document.getElementById('societySearchInput').addEventListener('input', (e) => {
+      currentSearch = e.target.value;
+      renderSocietiesTable();
+    });
+
+    // Suspend Modal Events
+    document.getElementById('cancelSuspendBtn').addEventListener('click', () => {
+      document.getElementById('suspendModal').style.display = 'none';
+    });
+
+    document.getElementById('confirmSuspendBtn').addEventListener('click', async () => {
+      const reason = document.getElementById('suspendReasonInput').value.trim();
+      if (!reason) {
+        alert('Please enter a mandatory suspension reason.');
+        return;
+      }
+      try {
+        await NexDropAPI.platform.suspendSociety(targetSuspendId, reason);
+        document.getElementById('suspendModal').style.display = 'none';
+        await loadSocieties();
+      } catch (err) {
+        alert('Failed to suspend society: ' + err.message);
+      }
+    });
+
+    // Reject Modal Events
+    document.getElementById('cancelRejectBtn').addEventListener('click', () => {
+      document.getElementById('rejectModal').style.display = 'none';
+    });
+
+    document.getElementById('confirmRejectBtn').addEventListener('click', async () => {
+      const reason = document.getElementById('rejectReasonInput').value.trim();
+      if (!reason) {
+        alert('Please enter a mandatory rejection reason.');
+        return;
+      }
+      try {
+        await NexDropAPI.platform.rejectSociety(targetRejectId, reason);
+        document.getElementById('rejectModal').style.display = 'none';
+        await loadSocieties();
+      } catch (err) {
+        alert('Failed to reject society: ' + err.message);
+      }
+    });
+
+    // Detail Modal / Inspection Drawer
+    async function openDetailModal(societyId) {
+      selectedSocietyId = societyId;
+      const society = allSocieties.find(s => s.id === societyId);
+      if (!society) return;
+
+      document.getElementById('modalSocietyCode').innerText = society.code;
+      document.getElementById('modalSocietyName').innerText = society.name;
+      document.getElementById('modalSocietyAddress').innerText = `${society.address || ''}, ${society.city || ''} ${society.state || ''} ${society.pincode || ''}`;
+      document.getElementById('viewSocietyTicketsLink').href = `support.html?societyId=${societyId}`;
+
+      const status = society.status || (society.active ? 'APPROVED' : 'SUSPENDED');
+      const badge = document.getElementById('modalStatusBadge');
+      badge.innerText = status;
+      badge.className = 'nd-badge ' + (status === 'APPROVED' ? 'nd-badge-success' : (status === 'PENDING_REVIEW' ? '' : 'nd-badge-danger'));
+      if (status === 'PENDING_REVIEW') {
+        badge.style.background = '#FEF3C7';
+        badge.style.color = '#92400E';
+      }
+
+      // Drawer action buttons
+      const btnContainer = document.getElementById('drawerButtonsContainer');
+      const notice = document.getElementById('drawerStatusNotice');
+      if (status === 'PENDING_REVIEW') {
+        notice.innerText = 'Application Pending Review (Provisional Access)';
+        btnContainer.innerHTML = `
+          <button class="nd-btn nd-btn-sm nd-btn-success" id="drawerApproveBtn" style="background:#166534; color:#FFF;">Approve Society ✓</button>
+          <button class="nd-btn nd-btn-sm nd-btn-danger" id="drawerRejectBtn" style="background:#DC2626; color:#FFF;">Reject ✕</button>
+        `;
+        document.getElementById('drawerApproveBtn').addEventListener('click', async () => {
+          if (confirm(`Approve '${society.name}'?`)) {
+            await NexDropAPI.platform.approveSociety(societyId);
+            document.getElementById('detailModal').style.display = 'none';
+            await loadSocieties();
+          }
+        });
+        document.getElementById('drawerRejectBtn').addEventListener('click', () => {
+          targetRejectId = societyId;
+          document.getElementById('rejectSocietyName').innerText = society.name;
+          document.getElementById('rejectReasonInput').value = '';
+          document.getElementById('rejectModal').style.display = 'flex';
+        });
+      } else if (status === 'APPROVED') {
+        notice.innerText = 'Society is Approved & Active';
+        btnContainer.innerHTML = `
+          <button class="nd-btn nd-btn-sm nd-btn-danger" id="drawerSuspendBtn" style="background:#DC2626; color:#FFF;">Suspend Society</button>
+        `;
+        document.getElementById('drawerSuspendBtn').addEventListener('click', () => {
+          targetSuspendId = societyId;
+          document.getElementById('suspendSocietyName').innerText = society.name;
+          document.getElementById('suspendReasonInput').value = '';
+          document.getElementById('suspendModal').style.display = 'flex';
+        });
+      } else if (status === 'SUSPENDED') {
+        notice.innerText = 'Society is Suspended: ' + (society.suspensionReason || 'No reason recorded');
+        btnContainer.innerHTML = `
+          <button class="nd-btn nd-btn-sm nd-btn-success" id="drawerReactivateBtn" style="background:#166534; color:#FFF;">Reactivate Society</button>
+        `;
+        document.getElementById('drawerReactivateBtn').addEventListener('click', async () => {
+          await NexDropAPI.platform.reactivateSociety(societyId);
+          document.getElementById('detailModal').style.display = 'none';
+          await loadSocieties();
+        });
+      } else {
+        notice.innerText = 'Society Rejected: ' + (society.rejectionReason || 'No reason recorded');
+        btnContainer.innerHTML = '';
+      }
+
+      document.getElementById('detailModal').style.display = 'flex';
+      const fullLinkEl = document.getElementById('openFullDetailsLink');
+      if (fullLinkEl) fullLinkEl.href = `society-details.html?id=${societyId}`;
+      switchTab('tabUsage');
+
+      try {
+        const usage = await NexDropAPI.platform.getSocietyUsage(societyId);
+        document.getElementById('uResidents').innerText = usage.totalResidents ?? 0;
+        document.getElementById('uStaff').innerText = usage.totalStaff ?? 0;
+        document.getElementById('uParcels').innerText = usage.totalParcelsRegistered ?? usage.totalParcels ?? 0;
+        document.getElementById('uDelivered').innerText = usage.completedDeliveries ?? usage.deliveredParcels ?? 0;
+        document.getElementById('uTickets').innerText = usage.openSupportIssues ?? 0;
+      } catch (err) {
+        console.warn('Failed to load usage:', err.message);
+      }
+
+      loadStaffList(societyId);
+    }
+
+    async function loadStaffList(societyId) {
+      const container = document.getElementById('staffListContainer');
+      container.innerHTML = '<div style="padding: 16px; text-align: center; color: #64748B;">Loading accounts...</div>';
+
+      try {
+        const users = await NexDropAPI.platform.getSocietyUsers(societyId);
+        if (!users || users.length === 0) {
+          container.innerHTML = '<div style="padding: 16px; text-align: center; color: #64748B;">No accounts found.</div>';
+          return;
+        }
+
+        container.innerHTML = `
+          <table class="nd-table" style="width: 100%; font-size: 0.85rem;">
+            <thead>
+              <tr>
+                <th>Login ID / Name</th>
+                <th>Role</th>
+                <th>Contact</th>
+                <th>Status</th>
+                <th>Toggle</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${users.map(u => `
+                <tr>
+                  <td>
+                    <strong>${escapeHtml(u.staffLoginId || u.phone || '—')}</strong><br>
+                    <small style="color: #64748B;">${escapeHtml(u.fullName)}</small>
+                  </td>
+                  <td><code>${escapeHtml(u.role)}</code></td>
+                  <td>${escapeHtml(u.email || u.phone || '—')}</td>
+                  <td>
+                    <span class="nd-badge ${u.isActive ? 'nd-badge-success' : 'nd-badge-danger'}">
+                      ${u.isActive ? 'ACTIVE' : 'INACTIVE'}
+                    </span>
+                  </td>
+                  <td>
+                    <button class="nd-btn nd-btn-sm nd-btn-outline toggle-user-btn" data-user-id="${u.id}" data-active="${!u.isActive}">
+                      ${u.isActive ? 'Deactivate' : 'Activate'}
+                    </button>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+
+        container.querySelectorAll('.toggle-user-btn').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const userId = Number(btn.dataset.userId);
+            const active = btn.dataset.active === 'true';
+            try {
+              await NexDropAPI.platform.updateSocietyUserStatus(societyId, userId, active);
+              loadStaffList(societyId);
+            } catch (err) {
+              alert('Failed to update status: ' + err.message);
+            }
+          });
+        });
+
+      } catch (err) {
+        container.innerHTML = `<div style="padding: 16px; color: #DC2626;">Error: ${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    // Trigger Admin Password Reset
+    document.getElementById('triggerAdminResetBtn').addEventListener('click', async () => {
+      if (!selectedSocietyId) return;
+      try {
+        const res = await NexDropAPI.platform.resetSocietyAdminPassword(selectedSocietyId);
+        document.getElementById('resetTargetAdmin').innerText = `${res.adminFullName} (${res.staffLoginId})`;
+        document.getElementById('resetCodeVal').innerText = res.resetCode;
+        document.getElementById('resetLinkVal').value = window.location.origin + res.resetLink;
+        document.getElementById('resetModal').style.display = 'flex';
+      } catch (err) {
+        alert('Failed to reset admin password: ' + err.message);
+      }
+    });
+
+    document.getElementById('closeResetModalBtn').addEventListener('click', () => {
+      document.getElementById('resetModal').style.display = 'none';
+    });
+
+    // Tab switching
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
+      document.querySelectorAll('.tab-content').forEach(c => c.style.display = c.id === tabId ? 'block' : 'none');
+    }
+
+    document.getElementById('closeDetailModalBtn').addEventListener('click', () => {
+      document.getElementById('detailModal').style.display = 'none';
+    });
+
+    loadSocieties();
+  </script>
+</body>
+</html>

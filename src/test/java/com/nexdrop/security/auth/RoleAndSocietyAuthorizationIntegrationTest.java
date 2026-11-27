@@ -58,7 +58,6 @@ class RoleAndSocietyAuthorizationIntegrationTest {
     private User resident1;
     private User reception1;
     private User runner1;
-    private User admin1;
 
     @BeforeEach
     void setUp() {
@@ -80,7 +79,7 @@ class RoleAndSocietyAuthorizationIntegrationTest {
                 passwordEncoder.encode("Pass123!"), "Reception One", UserRole.RECEPTION));
         runner1 = userRepository.saveAndFlush(new User(society1, null, "+919800000030", "run@s1.com",
                 passwordEncoder.encode("Pass123!"), "Runner One", UserRole.RUNNER));
-        admin1 = userRepository.saveAndFlush(new User(society1, null, "+919800000040", "adm@s1.com",
+        userRepository.saveAndFlush(new User(society1, null, "+919800000040", "adm@s1.com",
                 passwordEncoder.encode("Pass123!"), "Admin One", UserRole.ADMIN));
     }
 
@@ -103,7 +102,7 @@ class RoleAndSocietyAuthorizationIntegrationTest {
     @Test
     @DisplayName("Resident role is forbidden (HTTP 403) from accessing staff runner assignment endpoints")
     void testResidentForbiddenFromStaffEndpoints() throws Exception {
-        String residentToken = jwtTokenService.generateToken(resident1.getId(), society1.getId(), UserRole.RESIDENT);
+        String residentToken = jwtTokenService.generateToken(resident1.getId(), society1.getId(), UserRole.RESIDENT, resident1.getPasswordHash());
 
         mockMvc.perform(get("/api/v1/delivery-assignments/unassigned")
                         .header("Authorization", "Bearer " + residentToken)
@@ -116,7 +115,7 @@ class RoleAndSocietyAuthorizationIntegrationTest {
     @Test
     @DisplayName("Resident role is forbidden (HTTP 403) from accessing runner delivery endpoints")
     void testResidentForbiddenFromRunnerEndpoints() throws Exception {
-        String residentToken = jwtTokenService.generateToken(resident1.getId(), society1.getId(), UserRole.RESIDENT);
+        String residentToken = jwtTokenService.generateToken(resident1.getId(), society1.getId(), UserRole.RESIDENT, resident1.getPasswordHash());
 
         mockMvc.perform(get("/api/v1/runner/deliveries")
                         .header("Authorization", "Bearer " + residentToken)
@@ -129,7 +128,7 @@ class RoleAndSocietyAuthorizationIntegrationTest {
     @Test
     @DisplayName("Runner role is forbidden (HTTP 403) from accessing staff unassigned booking lists")
     void testRunnerForbiddenFromStaffEndpoints() throws Exception {
-        String runnerToken = jwtTokenService.generateToken(runner1.getId(), society1.getId(), UserRole.RUNNER);
+        String runnerToken = jwtTokenService.generateToken(runner1.getId(), society1.getId(), UserRole.RUNNER, runner1.getPasswordHash());
 
         mockMvc.perform(get("/api/v1/delivery-assignments/unassigned")
                         .header("Authorization", "Bearer " + runnerToken)
@@ -142,7 +141,7 @@ class RoleAndSocietyAuthorizationIntegrationTest {
     @Test
     @DisplayName("Reception role can access staff runner assignment endpoints")
     void testReceptionAllowedStaffEndpoints() throws Exception {
-        String receptionToken = jwtTokenService.generateToken(reception1.getId(), society1.getId(), UserRole.RECEPTION);
+        String receptionToken = jwtTokenService.generateToken(reception1.getId(), society1.getId(), UserRole.RECEPTION, reception1.getPasswordHash());
 
         mockMvc.perform(get("/api/v1/delivery-assignments/unassigned")
                         .header("Authorization", "Bearer " + receptionToken)
@@ -154,7 +153,7 @@ class RoleAndSocietyAuthorizationIntegrationTest {
     @Test
     @DisplayName("Runner role can access runner delivery endpoints")
     void testRunnerAllowedRunnerEndpoints() throws Exception {
-        String runnerToken = jwtTokenService.generateToken(runner1.getId(), society1.getId(), UserRole.RUNNER);
+        String runnerToken = jwtTokenService.generateToken(runner1.getId(), society1.getId(), UserRole.RUNNER, runner1.getPasswordHash());
 
         mockMvc.perform(get("/api/v1/runner/deliveries")
                         .header("Authorization", "Bearer " + runnerToken)
@@ -166,7 +165,7 @@ class RoleAndSocietyAuthorizationIntegrationTest {
     @Test
     @DisplayName("Cross-society isolation: caller from Society 1 is forbidden from accessing Society 2 data")
     void testCrossSocietyIsolationEnforced() throws Exception {
-        String receptionToken = jwtTokenService.generateToken(reception1.getId(), society1.getId(), UserRole.RECEPTION);
+        String receptionToken = jwtTokenService.generateToken(reception1.getId(), society1.getId(), UserRole.RECEPTION, reception1.getPasswordHash());
 
         // Attempting to query Society 2
         mockMvc.perform(get("/api/v1/delivery-assignments/unassigned")

@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="no-referrer">
   <title>NEXDROP — Staff Account Activation</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -61,7 +62,7 @@
         <div class="nd-cinema-auth-card" style="max-width: 440px;">
           
           <div class="nd-card-brand-row">
-            <img src="assets/images/nexdrop-logo.png" alt="NEXDROP" class="nd-card-brand-img" width="130" height="48" />
+            <img src="assets/images/nexdrop-logo-horizontal.png" alt="NEXDROP" class="nd-card-brand-img" width="204" height="44" />
           </div>
 
           <!-- Loading State -->
@@ -130,8 +131,26 @@
   <script type="module">
     import { NexDropAPI } from './js/core/api.js';
 
-    const params = new URLSearchParams(window.location.search);
-    const token = params.get('token');
+    // Parse parameters from URL fragment (#staffId=...&token=...&mode=reset) to avoid logging plaintext tokens in server logs
+    let token = null;
+    let urlStaffId = null;
+    let urlMode = null;
+
+    if (window.location.hash) {
+      const hashContent = window.location.hash.startsWith('#')
+        ? window.location.hash.substring(1)
+        : window.location.hash;
+      const hashParams = new URLSearchParams(hashContent);
+      token = hashParams.get('token');
+      urlStaffId = hashParams.get('staffId');
+      urlMode = hashParams.get('mode');
+    }
+    if (!token && window.location.search) {
+      const queryParams = new URLSearchParams(window.location.search);
+      token = queryParams.get('token');
+      urlStaffId = urlStaffId || queryParams.get('staffId');
+      urlMode = urlMode || queryParams.get('mode');
+    }
 
     const loadingEl = document.getElementById('activationLoading');
     const errorEl = document.getElementById('activationError');
@@ -139,6 +158,7 @@
     const formContainer = document.getElementById('activationFormContainer');
     const inviteeName = document.getElementById('inviteeName');
     const inviteeRoleInfo = document.getElementById('inviteeRoleInfo');
+    const invitationSubhead = document.getElementById('invitationSubhead');
     const activationForm = document.getElementById('activationForm');
     const actPasswordInput = document.getElementById('actPasswordInput');
     const actConfirmPasswordInput = document.getElementById('actConfirmPasswordInput');
@@ -155,6 +175,8 @@
     }
 
     let assignedRole = null;
+    let effectiveStaffId = null;
+    let invitationType = 'ACTIVATION';
 
     async function init() {
       if (!token || !token.trim()) {
@@ -169,8 +191,22 @@
         loadingEl.style.display = 'none';
 
         assignedRole = details.role;
+        effectiveStaffId = details.staffLoginId || urlStaffId;
+        invitationType = details.invitationType || (urlMode === 'reset' ? 'PASSWORD_RESET' : 'ACTIVATION');
+
         inviteeName.textContent = details.fullName;
-        inviteeRoleInfo.textContent = `${details.role} Account • ${details.societyName} • ${details.email}`;
+
+        let roleText = `${details.role} Account • ${details.societyName} • ${details.email}`;
+        if (effectiveStaffId) {
+          roleText += ` • Staff ID: [${effectiveStaffId}]`;
+        }
+        inviteeRoleInfo.textContent = roleText;
+
+        if (invitationType === 'PASSWORD_RESET') {
+          if (invitationSubhead) invitationSubhead.textContent = 'Admin initiated password reset. Establish your new password.';
+          actSubmitBtn.innerHTML = 'Reset Password &rarr;';
+        }
+
         formContainer.style.display = 'block';
       } catch (err) {
         loadingEl.style.display = 'none';
@@ -200,12 +236,16 @@
       }
 
       actSubmitBtn.disabled = true;
-      actSubmitBtn.innerText = 'Activating account...';
+      actSubmitBtn.innerText = invitationType === 'PASSWORD_RESET' ? 'Resetting password...' : 'Activating account...';
 
       try {
-        await NexDropAPI.auth.activateAccount(token.trim(), pwd);
-
-        actSuccessBanner.innerHTML = '<strong>Account activated!</strong> Your password has been set. Redirecting to your login portal...';
+        if (invitationType === 'PASSWORD_RESET') {
+          await NexDropAPI.auth.resetStaffPasswordWithCode(effectiveStaffId, token.trim(), pwd);
+          actSuccessBanner.innerHTML = '<strong>Password reset!</strong> Your new password is now active. Redirecting to your login portal...';
+        } else {
+          await NexDropAPI.auth.activateAccount(token.trim(), pwd, effectiveStaffId);
+          actSuccessBanner.innerHTML = '<strong>Account activated!</strong> Your password has been set. Redirecting to your login portal...';
+        }
         actSuccessBanner.style.display = 'block';
 
         let targetLogin = 'login.html';
@@ -217,10 +257,10 @@
           window.location.href = targetLogin;
         }, 1500);
       } catch (err) {
-        actErrorBanner.textContent = err.message || 'Activation failed. Please try again.';
+        actErrorBanner.textContent = err.message || 'Action failed. Please try again.';
         actErrorBanner.style.display = 'block';
         actSubmitBtn.disabled = false;
-        actSubmitBtn.innerText = 'Activate Account \u2192';
+        actSubmitBtn.innerText = invitationType === 'PASSWORD_RESET' ? 'Reset Password \u2192' : 'Activate Account \u2192';
       }
     });
 

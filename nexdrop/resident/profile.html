@@ -22,20 +22,20 @@
       </a>
       <div class="nd-topbar-divider"></div>
       <div class="nd-community-badge">
-        <span class="nd-community-name">The Grove Residences</span>
-        <span class="nd-community-subtext">The Living Lobby / Prototype community</span>
+        <span class="nd-community-name" id="profileSocietyName">Your community</span>
+        <span class="nd-community-subtext">Resident account</span>
       </div>
     </div>
     <div class="nd-topbar-right">
-      <span class="nd-date-display">SUN, 22 NOV 2026</span>
-      <span class="nd-role-pill-badge">A-402</span>
+      <span class="nd-date-display" id="profileDate"></span>
+      <span class="nd-role-pill-badge" id="profileUnitNumber">Resident</span>
     </div>
   </header>
 
   <aside class="nd-sidebar">
     <div class="nd-sidebar-header">
-      <div class="nd-sidebar-property">THE GROVE</div>
-      <div class="nd-sidebar-property-sub">Residences ⌄</div>
+      <div class="nd-sidebar-property">RESIDENT PORTAL</div>
+      <div class="nd-sidebar-property-sub">Account details</div>
     </div>
 
     <div class="nd-nav-group-label">WORKSPACE</div>
@@ -71,30 +71,30 @@
     <div class="nd-workspace-header">
       <div class="nd-workspace-category">02 / RESIDENT PORTAL</div>
       <h1 class="nd-workspace-title">My Flat Details.</h1>
-      <p class="nd-workspace-subtitle">Apartment A-402 · Tower A · The Grove Residences</p>
+      <p class="nd-workspace-subtitle" id="profileUnitDetails">Loading account details…</p>
     </div>
 
     <div class="nd-card" style="max-width: 720px;">
       <div class="nd-card-header">
-        <h3 class="nd-card-title">Authorized Household Members</h3>
+        <h3 class="nd-card-title">Resident account</h3>
         <span class="nd-badge nd-badge-success">Account Active</span>
       </div>
 
       <div style="display: flex; flex-direction: column; gap: 16px; margin-top: 12px;">
         <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px; background: var(--nd-color-cream); border-radius: 8px;">
           <div>
-            <strong>Vikram Sen</strong>
-            <div style="font-size: 0.8rem; color: var(--nd-color-deep-olive);">Primary Resident · +919200000002</div>
+            <strong id="profileResidentName">Resident</strong>
+            <div id="profilePhoneNumber" style="font-size: 0.8rem; color: var(--nd-color-deep-olive);"></div>
           </div>
-          <span class="nd-badge nd-badge-info">Owner</span>
+          <span class="nd-badge nd-badge-info">Account holder</span>
         </div>
 
         <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px; background: var(--nd-color-cream); border-radius: 8px;">
           <div>
-            <strong>Ananya Shah</strong>
-            <div style="font-size: 0.8rem; color: var(--nd-color-deep-olive);">Authorized Co-Resident · ananya.shah@example.com</div>
+            <strong>Household access</strong>
+            <div style="font-size: 0.8rem; color: var(--nd-color-deep-olive);">Contact your Society Admin to manage household members.</div>
           </div>
-          <span class="nd-badge nd-badge-neutral">Household</span>
+          <span class="nd-badge nd-badge-neutral">Help</span>
         </div>
       </div>
     </div>
@@ -102,7 +102,25 @@
 
   <script type="module">
     import { enforceRoleAccess } from '../js/core/auth.js';
-    enforceRoleAccess(['RESIDENT']);
+    import { NexDropAPI } from '../js/core/api.js';
+
+    if (enforceRoleAccess(['RESIDENT'])) {
+      document.getElementById('profileDate').textContent = new Intl.DateTimeFormat(undefined, {
+        weekday: 'short', day: '2-digit', month: 'short', year: 'numeric'
+      }).format(new Date()).toUpperCase();
+      NexDropAPI.auth.getProfile().then((profile) => {
+        if (!profile) return;
+        document.getElementById('profileResidentName').textContent = profile.fullName || 'Resident';
+        document.getElementById('profilePhoneNumber').textContent = profile.phoneNumber || '';
+        document.getElementById('profileSocietyName').textContent = profile.societyName || 'Your community';
+        document.getElementById('profileUnitNumber').textContent = profile.unitNumber || 'Resident';
+        document.getElementById('profileUnitDetails').textContent = profile.unitNumber
+          ? `Unit ${profile.unitNumber} · ${profile.societyName || 'Your community'}`
+          : (profile.societyName || 'Resident account');
+      }).catch(() => {
+        document.getElementById('profileUnitDetails').textContent = 'Account details could not be loaded.';
+      });
+    }
   </script>
 </body>
 </html>

@@ -1,6 +1,7 @@
 package com.nexdrop.domain.admin.dto;
 
 import com.nexdrop.domain.admin.model.InvitationStatus;
+import com.nexdrop.domain.admin.model.InvitationType;
 import com.nexdrop.domain.admin.model.StaffInvitation;
 import com.nexdrop.domain.user.model.UserRole;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -20,8 +21,18 @@ public record StaffInvitationResponse(
         LocalDateTime revokedAt,
         LocalDateTime createdAt,
         String activationToken,
-        String activationLink
+        String activationLink,
+        String staffLoginId,
+        InvitationType invitationType
 ) {
+    public StaffInvitationResponse(Long id, Long userId, String fullName, String email, String phoneNumber,
+                                   UserRole role, InvitationStatus status, LocalDateTime expiresAt,
+                                   LocalDateTime activatedAt, LocalDateTime revokedAt, LocalDateTime createdAt,
+                                   String activationToken, String activationLink) {
+        this(id, userId, fullName, email, phoneNumber, role, status, expiresAt, activatedAt, revokedAt, createdAt,
+                activationToken, activationLink, null, InvitationType.ACTIVATION);
+    }
+
     public static StaffInvitationResponse fromEntity(StaffInvitation invitation) {
         return fromEntityWithToken(invitation, null, null);
     }
@@ -40,7 +51,9 @@ public record StaffInvitationResponse(
                 invitation.getRevokedAt(),
                 invitation.getCreatedAt(),
                 rawToken,
-                link
+                link,
+                invitation.getStaffLoginId() != null ? invitation.getStaffLoginId() : invitation.getUser().getStaffLoginId(),
+                invitation.getInvitationType()
         );
     }
 }

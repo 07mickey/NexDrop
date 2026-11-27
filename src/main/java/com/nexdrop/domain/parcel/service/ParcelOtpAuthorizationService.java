@@ -82,6 +82,10 @@ public class ParcelOtpAuthorizationService {
             throw new AccessDeniedException("Only residents can register parcel requests");
         }
 
+        if (resident.getRole() == UserRole.RESIDENT && !resident.isUnitVerified()) {
+            throw new AccessDeniedException("Resident unit ownership is pending verification by society management. Parcel requests are restricted.");
+        }
+
         ApartmentUnit unit = resident.getUnit();
         if (unit == null && request.unitId() != null) {
             unit = unitRepository.findByIdAndSocietyId(request.unitId(), societyId)

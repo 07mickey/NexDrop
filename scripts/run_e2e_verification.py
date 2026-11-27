@@ -2,9 +2,16 @@ import json
 import urllib.request
 import urllib.error
 import sys
+import os
 
 BACKEND_URL = "http://localhost:8080/api/v1"
 FRONTEND_URL = "http://127.0.0.1:5500/nexdrop"
+E2E_CREDENTIALS = {
+    "resident": (os.getenv("NEXDROP_E2E_RESIDENT_PHONE"), os.getenv("NEXDROP_E2E_RESIDENT_PASSWORD")),
+    "reception": (os.getenv("NEXDROP_E2E_RECEPTION_PHONE"), os.getenv("NEXDROP_E2E_RECEPTION_PASSWORD")),
+    "runner": (os.getenv("NEXDROP_E2E_RUNNER_PHONE"), os.getenv("NEXDROP_E2E_RUNNER_PASSWORD")),
+    "admin": (os.getenv("NEXDROP_E2E_ADMIN_PHONE"), os.getenv("NEXDROP_E2E_ADMIN_PASSWORD")),
+}
 
 def make_api_req(endpoint, method="GET", data=None, token=None):
     url = f"{BACKEND_URL}{endpoint}"
@@ -38,6 +45,9 @@ def login(phone, password):
     return token, status, data
 
 def run_e2e_verification():
+    missing = [role for role, credentials in E2E_CREDENTIALS.items() if not all(credentials)]
+    if missing:
+        raise RuntimeError("Set NEXDROP_E2E_* phone and password environment variables for: " + ", ".join(missing))
     print("=================================================================")
     print("  NEXDROP — FULL END-TO-END VERIFICATION & AUDIT RUNNER")
     print("=================================================================\n")
@@ -99,7 +109,7 @@ def run_e2e_verification():
 
     # 3. RESIDENT WORKFLOW: LOGIN, PARCEL DETAILS, SHOPPING OTP DELEGATION
     print("--- 3. Testing Resident Workflow & Shopping Delivery OTP ---")
-    res_token, res_status, res_data = login("+919200000002", "ResidentPass123!")
+    res_token, res_status, res_data = login(*E2E_CREDENTIALS["resident"])
     assert res_status == 200 and res_token, "Resident login failed"
     print(f"  ✔ Resident logged in: {res_data.get('user', {}).get('fullName')}")
 
@@ -132,7 +142,7 @@ def run_e2e_verification():
 
     # 4. RECEPTION WORKFLOW: RECOVER SHOPPING OTP AT MAIN GATE
     print("--- 4. Testing Reception Workflow & Gate OTP Intake ---")
-    rec_token, rec_status, rec_data = login("+919100000001", "StaffPass123!")
+    rec_token, rec_status, rec_data = login(*E2E_CREDENTIALS["reception"])
     assert rec_status == 200 and rec_token, "Reception login failed"
     print(f"  ✔ Reception logged in: {rec_data.get('user', {}).get('fullName')}")
 
@@ -150,7 +160,7 @@ def run_e2e_verification():
     # 5. IDOR & CROSS-ROLE AUTHORIZATION CHECKS
     print("--- 5. Testing Cross-Role & Cross-Resident IDOR Protection ---")
     # Runner cannot access reception recovery
-    run_token, run_status, run_data = login("+919300000003", "RunnerPass123!")
+    run_token, run_status, run_data = login(*E2E_CREDENTIALS["runner"])
     status, run_denied = make_api_req(f"/parcels/{p_id}/recover-courier-otp", method="POST", token=run_token)
     assert status in (401, 403), f"Runner accessed staff OTP recovery! Status: {status}"
     print("  ✔ Runner forbidden from accessing reception OTP recovery (HTTP 403).")
@@ -162,7 +172,7 @@ def run_e2e_verification():
 
     # 6. ADMIN PORTAL TELEMETRY
     print("--- 6. Testing Admin Portal Telemetry ---")
-    adm_token, adm_status, adm_data = login("+919400000004", "AdminPass123!")
+    adm_token, adm_status, adm_data = login(*E2E_CREDENTIALS["admin"])
     assert adm_status == 200 and adm_token, "Admin login failed"
     adm_id = adm_data.get("userId") or adm_data.get("id") or 490
     status, soc_parcels = make_api_req(f"/parcels/society?societyId=1&staffId={adm_id}", token=adm_token)

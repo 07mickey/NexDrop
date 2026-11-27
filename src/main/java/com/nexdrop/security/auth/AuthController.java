@@ -39,25 +39,28 @@ public class AuthController {
     public ResponseEntity<LoginResponse> residentLogin(
             @Valid @RequestBody LoginRequest request,
             jakarta.servlet.http.HttpServletRequest httpRequest) {
-        LoginRequest scopedRequest = new LoginRequest(request.phoneNumber(), request.password(), request.societyId(), com.nexdrop.domain.user.model.UserRole.RESIDENT);
+        String identifier = request.resolveIdentifier();
+        LoginRequest scopedRequest = new LoginRequest(identifier, identifier, request.password(), request.societyId(), com.nexdrop.domain.user.model.UserRole.RESIDENT);
         return ResponseEntity.ok(authService.login(scopedRequest, resolveClientIp(httpRequest)));
     }
 
     @PostMapping("/reception/login")
-    @Operation(summary = "Reception Login", description = "Authenticates reception staff via phone number and password, enforcing RECEPTION role")
+    @Operation(summary = "Reception Login", description = "Authenticates reception staff via Staff Login ID / phone number and password, enforcing RECEPTION role")
     public ResponseEntity<LoginResponse> receptionLogin(
             @Valid @RequestBody LoginRequest request,
             jakarta.servlet.http.HttpServletRequest httpRequest) {
-        LoginRequest scopedRequest = new LoginRequest(request.phoneNumber(), request.password(), request.societyId(), com.nexdrop.domain.user.model.UserRole.RECEPTION);
+        String identifier = request.resolveIdentifier();
+        LoginRequest scopedRequest = new LoginRequest(identifier, identifier, request.password(), request.societyId(), com.nexdrop.domain.user.model.UserRole.RECEPTION);
         return ResponseEntity.ok(authService.login(scopedRequest, resolveClientIp(httpRequest)));
     }
 
     @PostMapping("/runner/login")
-    @Operation(summary = "Runner Login", description = "Authenticates delivery runner via phone number and password, enforcing RUNNER role")
+    @Operation(summary = "Runner Login", description = "Authenticates delivery runner via Staff Login ID / phone number and password, enforcing RUNNER role")
     public ResponseEntity<LoginResponse> runnerLogin(
             @Valid @RequestBody LoginRequest request,
             jakarta.servlet.http.HttpServletRequest httpRequest) {
-        LoginRequest scopedRequest = new LoginRequest(request.phoneNumber(), request.password(), request.societyId(), com.nexdrop.domain.user.model.UserRole.RUNNER);
+        String identifier = request.resolveIdentifier();
+        LoginRequest scopedRequest = new LoginRequest(identifier, identifier, request.password(), request.societyId(), com.nexdrop.domain.user.model.UserRole.RUNNER);
         return ResponseEntity.ok(authService.login(scopedRequest, resolveClientIp(httpRequest)));
     }
 
@@ -66,8 +69,27 @@ public class AuthController {
     public ResponseEntity<LoginResponse> adminLogin(
             @Valid @RequestBody LoginRequest request,
             jakarta.servlet.http.HttpServletRequest httpRequest) {
-        LoginRequest scopedRequest = new LoginRequest(request.phoneNumber(), request.password(), request.societyId(), com.nexdrop.domain.user.model.UserRole.ADMIN);
+        String identifier = request.resolveIdentifier();
+        LoginRequest scopedRequest = new LoginRequest(identifier, identifier, request.password(), request.societyId(), com.nexdrop.domain.user.model.UserRole.ADMIN);
         return ResponseEntity.ok(authService.login(scopedRequest, resolveClientIp(httpRequest)));
+    }
+
+    @PostMapping("/platform/login")
+    @Operation(summary = "Platform Super Admin Login", description = "Authenticates Platform Super Admin via email or phone, enforcing PLATFORM_SUPER_ADMIN role")
+    public ResponseEntity<LoginResponse> platformLogin(
+            @Valid @RequestBody LoginRequest request,
+            jakarta.servlet.http.HttpServletRequest httpRequest) {
+        return ResponseEntity.ok(authService.platformLogin(request, resolveClientIp(httpRequest)));
+    }
+
+    @PostMapping("/bootstrap/platform-super-admin")
+    @Operation(summary = "Platform Super Admin Bootstrap", description = "Secure one-time bootstrap to create the initial Platform Super Admin account")
+    public ResponseEntity<UserProfileResponse> bootstrapPlatformSuperAdmin(
+            @Valid @RequestBody com.nexdrop.domain.platform.dto.PlatformBootstrapRequest request,
+            @RequestHeader(value = "X-Platform-Bootstrap-Secret", required = false) String secretHeader,
+            jakarta.servlet.http.HttpServletRequest httpRequest) {
+        UserProfileResponse profile = authService.bootstrapPlatformSuperAdmin(request, secretHeader, resolveClientIp(httpRequest));
+        return ResponseEntity.status(org.springframework.http.HttpStatus.CREATED).body(profile);
     }
 
     @PostMapping("/register")
@@ -89,19 +111,41 @@ public class AuthController {
         return ResponseEntity.status(org.springframework.http.HttpStatus.CREATED).body(profile);
     }
 
-    @GetMapping("/invitation-details")
-    @Operation(summary = "Get Staff Invitation Details", description = "Inspects single-use staff activation token for verification")
+    @PostMapping("/invitation-details")
+    @Operation(summary = "Get Staff Invitation Details", description = "Inspects single-use staff activation token for verification via POST body to avoid URL logging")
     public ResponseEntity<com.nexdrop.security.auth.dto.InvitationDetailsResponse> getInvitationDetails(
-            @RequestParam("token") String token) {
-        return ResponseEntity.ok(authService.getInvitationDetails(token));
+            @Valid @RequestBody com.nexdrop.security.auth.dto.TokenDetailsRequest request) {
+        return ResponseEntity.ok(authService.getInvitationDetails(request.token()));
     }
 
-    @PostMapping("/activate-account")
+    @PostMapping({"/activate-account", "/staff/activate"})
     @Operation(summary = "Activate Staff Account", description = "Activates a staff member account and establishes their password using a single-use token")
     public ResponseEntity<UserProfileResponse> activateAccount(
             @Valid @RequestBody com.nexdrop.security.auth.dto.ActivateAccountRequest request,
             jakarta.servlet.http.HttpServletRequest httpRequest) {
         UserProfileResponse profile = authService.activateStaffAccount(request, resolveClientIp(httpRequest));
+        return ResponseEntity.ok(profile);
+    }
+
+    @PostMapping({"/staff/change-password", "/change-password"})
+    @Operation(summary = "Change Staff Password", description = "Allows authenticated staff members to change their password securely")
+    public ResponseEntity<UserProfileResponse> changeStaffPassword(
+            @Valid @RequestBody com.nexdrop.security.auth.dto.ChangePasswordRequest request,
+            @AuthenticationPrincipal NexDropPrincipal principal,
+            jakarta.servlet.http.HttpServletRequest httpRequest) {
+        if (principal == null) {
+            throw new org.springframework.security.access.AccessDeniedException("Authentication required");
+        }
+        UserProfileResponse profile = authService.changeStaffPassword(principal.userId(), request.currentPassword(), request.newPassword(), resolveClientIp(httpRequest));
+        return ResponseEntity.ok(profile);
+    }
+
+    @PostMapping("/staff/reset-password")
+    @Operation(summary = "Reset Staff Password", description = "Resets a staff member's password using single-use reset code issued by Admin")
+    public ResponseEntity<UserProfileResponse> resetStaffPassword(
+            @Valid @RequestBody com.nexdrop.security.auth.dto.ResetPasswordWithCodeRequest request,
+            jakarta.servlet.http.HttpServletRequest httpRequest) {
+        UserProfileResponse profile = authService.consumeStaffPasswordReset(request, resolveClientIp(httpRequest));
         return ResponseEntity.ok(profile);
     }
 

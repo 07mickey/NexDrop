@@ -3,7 +3,6 @@ package com.nexdrop.security.auth;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nexdrop.domain.delivery.model.*;
 import com.nexdrop.domain.delivery.repository.*;
-import com.nexdrop.domain.parcel.model.DeliveryRestriction;
 import com.nexdrop.domain.parcel.model.Parcel;
 import com.nexdrop.domain.parcel.model.ParcelStatus;
 import com.nexdrop.domain.parcel.repository.ParcelRepository;
@@ -125,6 +124,9 @@ class RoleScopedLoginIntegrationTest {
 
     @AfterEach
     void tearDown() {
+        jdbcTemplate.execute("DELETE FROM staff_invitations");
+        jdbcTemplate.execute("DELETE FROM account_audit_logs");
+        jdbcTemplate.execute("DELETE FROM platform_audit_logs");
         jdbcTemplate.execute("DELETE FROM notifications");
         jdbcTemplate.execute("DELETE FROM parcel_history");
         jdbcTemplate.execute("DELETE FROM booking_parcels");
@@ -154,16 +156,16 @@ class RoleScopedLoginIntegrationTest {
     }
 
     @Test
-    @DisplayName("Cross-role login: Resident attempting Reception login is rejected with 403 Forbidden")
+    @DisplayName("Cross-role login: Resident attempting Reception login is rejected with uniform 401 Unauthorized without role disclosure")
     void residentAttemptingReceptionLogin_FailsWith403() throws Exception {
         LoginRequest req = new LoginRequest(residentUser.getPhoneNumber(), "Pass123!", society.getId());
 
         mockMvc.perform(post("/api/v1/auth/reception/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(req)))
-                .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.status", is(403)))
-                .andExpect(jsonPath("$.message", containsString("RESIDENT is not authorized for the RECEPTION portal")));
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.status", is(401)))
+                .andExpect(jsonPath("$.message", containsString("Invalid phone number or password")));
     }
 
     @Test
@@ -206,22 +208,22 @@ class RoleScopedLoginIntegrationTest {
     }
 
     @Test
-    @DisplayName("Cross-role login: Runner attempting Admin login is rejected with 403 Forbidden")
+    @DisplayName("Cross-role login: Runner attempting Admin login is rejected with uniform 401 Unauthorized without role disclosure")
     void runnerAttemptingAdminLogin_FailsWith403() throws Exception {
         LoginRequest req = new LoginRequest(runnerUser.getPhoneNumber(), "Pass123!", society.getId());
 
         mockMvc.perform(post("/api/v1/auth/admin/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(req)))
-                .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.status", is(403)))
-                .andExpect(jsonPath("$.message", containsString("RUNNER is not authorized for the ADMIN portal")));
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.status", is(401)))
+                .andExpect(jsonPath("$.message", containsString("Invalid phone number or password")));
     }
 
     @Test
     @DisplayName("Admin dashboard stats returns real counts for authenticated admin")
     void adminDashboardStats_SuccessForAdmin() throws Exception {
-        String adminToken = jwtTokenService.generateToken(adminUser.getId(), society.getId(), UserRole.ADMIN);
+        String adminToken = jwtTokenService.generateToken(adminUser.getId(), society.getId(), UserRole.ADMIN, adminUser.getPasswordHash());
 
         mockMvc.perform(get("/api/v1/admin/dashboard/stats")
                         .header("Authorization", "Bearer " + adminToken))
@@ -234,7 +236,7 @@ class RoleScopedLoginIntegrationTest {
     @Test
     @DisplayName("Admin dashboard stats rejects non-admin users with 403 Forbidden")
     void adminDashboardStats_RejectsResident() throws Exception {
-        String residentToken = jwtTokenService.generateToken(residentUser.getId(), society.getId(), UserRole.RESIDENT);
+        String residentToken = jwtTokenService.generateToken(residentUser.getId(), society.getId(), UserRole.RESIDENT, residentUser.getPasswordHash());
 
         mockMvc.perform(get("/api/v1/admin/dashboard/stats")
                         .header("Authorization", "Bearer " + residentToken))
@@ -257,7 +259,7 @@ class RoleScopedLoginIntegrationTest {
 
         DeliveryAssignment assignment = assignmentRepository.save(new DeliveryAssignment(society, booking, runnerUser, receptionUser));
 
-        String runnerToken = jwtTokenService.generateToken(runnerUser.getId(), society.getId(), UserRole.RUNNER);
+        String runnerToken = jwtTokenService.generateToken(runnerUser.getId(), society.getId(), UserRole.RUNNER, runnerUser.getPasswordHash());
 
         mockMvc.perform(post("/api/v1/runner/deliveries/" + assignment.getId() + "/pickup")
                         .header("Authorization", "Bearer " + runnerToken))

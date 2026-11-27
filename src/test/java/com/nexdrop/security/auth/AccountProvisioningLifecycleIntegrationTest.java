@@ -3,9 +3,7 @@ package com.nexdrop.security.auth;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nexdrop.domain.admin.dto.InviteStaffRequest;
 import com.nexdrop.domain.admin.dto.StaffInvitationResponse;
-import com.nexdrop.domain.admin.model.InvitationStatus;
 import com.nexdrop.domain.admin.model.StaffInvitation;
-import com.nexdrop.domain.admin.model.SystemBootstrap;
 import com.nexdrop.domain.admin.repository.StaffInvitationRepository;
 import com.nexdrop.domain.admin.repository.SystemBootstrapRepository;
 import com.nexdrop.domain.user.model.ApartmentUnit;
@@ -20,7 +18,10 @@ import com.nexdrop.domain.user.repository.UserRepository;
 import com.nexdrop.security.auth.dto.ActivateAccountRequest;
 import com.nexdrop.security.auth.dto.AdminBootstrapRequest;
 import com.nexdrop.security.auth.dto.LoginRequest;
+import com.nexdrop.security.auth.dto.LoginResponse;
 import com.nexdrop.security.auth.dto.ResidentRegistrationRequest;
+import com.nexdrop.security.auth.dto.TokenDetailsRequest;
+import com.nexdrop.security.auth.dto.UserProfileResponse;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -87,7 +88,6 @@ class AccountProvisioningLifecycleIntegrationTest {
 
     private MockMvc mockMvc;
     private Society society;
-    private ApartmentUnit unit;
 
     @BeforeEach
     void setUp() {
@@ -100,7 +100,7 @@ class AccountProvisioningLifecycleIntegrationTest {
 
         society = societyRepository.save(new Society("Provisioning Test Society", "PROV" + System.nanoTime(), "MG Road", "Bangalore"));
         Building building = buildingRepository.save(new Building(society, "Tower P", 12));
-        unit = unitRepository.save(new ApartmentUnit(society, building, "P-401", 4));
+        unitRepository.save(new ApartmentUnit(society, building, "P-401", 4));
     }
 
     @AfterEach
@@ -238,7 +238,7 @@ class AccountProvisioningLifecycleIntegrationTest {
     @DisplayName("4 & 5. Admin can create receptionist and runner invitations with single-use tokens")
     void admin_canCreateStaffInvitations() throws Exception {
         User admin = createActiveUser("+919900000010", "Admin Owner", UserRole.ADMIN);
-        String adminToken = jwtTokenService.generateToken(admin.getId(), society.getId(), UserRole.ADMIN);
+        String adminToken = jwtTokenService.generateToken(admin.getId(), society.getId(), UserRole.ADMIN, admin.getPasswordHash());
 
         // 4. Create Receptionist Invitation
         InviteStaffRequest recReq = new InviteStaffRequest(
@@ -256,7 +256,7 @@ class AccountProvisioningLifecycleIntegrationTest {
                 .andExpect(jsonPath("$.role").value("RECEPTION"))
                 .andExpect(jsonPath("$.status").value("PENDING"))
                 .andExpect(jsonPath("$.activationToken", notNullValue()))
-                .andExpect(jsonPath("$.activationLink", containsString("/activate-account?token=")))
+                .andExpect(jsonPath("$.activationLink", containsString("/activate-account#token=")))
                 .andReturn();
 
         StaffInvitationResponse recResp = objectMapper.readValue(
@@ -293,7 +293,7 @@ class AccountProvisioningLifecycleIntegrationTest {
     @DisplayName("6. Valid invitation activates user, establishes password, and enables role login")
     void validInvitation_activatesCorrectRole() throws Exception {
         User admin = createActiveUser("+919900000020", "Admin", UserRole.ADMIN);
-        String adminToken = jwtTokenService.generateToken(admin.getId(), society.getId(), UserRole.ADMIN);
+        String adminToken = jwtTokenService.generateToken(admin.getId(), society.getId(), UserRole.ADMIN, admin.getPasswordHash());
 
         // Admin invites runner
         InviteStaffRequest req = new InviteStaffRequest("Karan Singh", "karan@po.com", "+919900000021", UserRole.RUNNER);
@@ -308,9 +308,11 @@ class AccountProvisioningLifecycleIntegrationTest {
                 inviteResult.getResponse().getContentAsString(), StaffInvitationResponse.class);
         String rawToken = inviteResp.activationToken();
 
-        // Invitee inspects invitation details (safe public view)
-        mockMvc.perform(get("/api/v1/auth/invitation-details")
-                        .param("token", rawToken))
+        // Invitee inspects invitation details via POST body (safe public view, prevents URL/access-log token leakage)
+        TokenDetailsRequest tokenReq = new TokenDetailsRequest(rawToken);
+        mockMvc.perform(post("/api/v1/auth/invitation-details")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(tokenReq)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.fullName").value("Karan Singh"))
                 .andExpect(jsonPath("$.role").value("RUNNER"))
@@ -345,7 +347,7 @@ class AccountProvisioningLifecycleIntegrationTest {
     @DisplayName("7. Reused and expired invitations are strictly rejected")
     void expiredAndReusedInvitations_areRejected() throws Exception {
         User admin = createActiveUser("+919900000030", "Admin", UserRole.ADMIN);
-        String adminToken = jwtTokenService.generateToken(admin.getId(), society.getId(), UserRole.ADMIN);
+        String adminToken = jwtTokenService.generateToken(admin.getId(), society.getId(), UserRole.ADMIN, admin.getPasswordHash());
 
         // Create invitation
         InviteStaffRequest req = new InviteStaffRequest("Test Staff", "staff@po.com", "+919900000031", UserRole.RECEPTION);
@@ -403,7 +405,7 @@ class AccountProvisioningLifecycleIntegrationTest {
     @DisplayName("8. Residents cannot invite staff or access administrative provisioning")
     void residents_cannotCreateStaffOrAdminAccounts() throws Exception {
         User resident = createActiveUser("+919900000040", "Resident User", UserRole.RESIDENT);
-        String resToken = jwtTokenService.generateToken(resident.getId(), society.getId(), UserRole.RESIDENT);
+        String resToken = jwtTokenService.generateToken(resident.getId(), society.getId(), UserRole.RESIDENT, resident.getPasswordHash());
 
         InviteStaffRequest req = new InviteStaffRequest("Hacker", "hacker@test.com", "+919900000041", UserRole.ADMIN);
 
@@ -419,17 +421,17 @@ class AccountProvisioningLifecycleIntegrationTest {
     // -------------------------------------------------------------------------
 
     @Test
-    @DisplayName("9. Cross-role login attempts are rejected with 403 Forbidden")
+    @DisplayName("9. Cross-role login attempts are rejected with uniform 401 Unauthorized without disclosing role")
     void incorrectRoleLoginAttempts_areRejected() throws Exception {
         createActiveUser("+919900000050", "Resident User", UserRole.RESIDENT);
 
-        // Resident attempting Reception Login portal
+        // Resident attempting Reception Login portal &rarr; returns uniform 401 Unauthorized
         LoginRequest req = new LoginRequest("+919900000050", "TestPass123!", society.getId());
         mockMvc.perform(post("/api/v1/auth/reception/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(req)))
-                .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.message", containsString("RESIDENT is not authorized for the RECEPTION portal")));
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.message", containsString("Invalid phone number or password")));
     }
 
     // -------------------------------------------------------------------------
@@ -442,12 +444,24 @@ class AccountProvisioningLifecycleIntegrationTest {
         User admin = createActiveUser("+919900000060", "Admin", UserRole.ADMIN);
         User runner = createActiveUser("+919900000061", "Runner Active", UserRole.RUNNER);
 
-        String adminToken = jwtTokenService.generateToken(admin.getId(), society.getId(), UserRole.ADMIN);
-        String runnerToken = jwtTokenService.generateToken(runner.getId(), society.getId(), UserRole.RUNNER);
+        String adminToken = jwtTokenService.generateToken(admin.getId(), society.getId(), UserRole.ADMIN, admin.getPasswordHash());
+        String runnerToken = jwtTokenService.generateToken(runner.getId(), society.getId(), UserRole.RUNNER, runner.getPasswordHash());
 
-        // Deactivate runner via admin endpoint
-        mockMvc.perform(patch("/api/v1/admin/staff/" + runner.getId() + "/toggle-status")
-                        .header("Authorization", "Bearer " + adminToken))
+        // Deactivate runner via explicit idempotent status endpoint
+        com.nexdrop.domain.admin.dto.UpdateStaffStatusRequest statusReq =
+                new com.nexdrop.domain.admin.dto.UpdateStaffStatusRequest(false);
+        mockMvc.perform(patch("/api/v1/admin/staff/" + runner.getId() + "/status")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(statusReq)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.isActive").value(false));
+
+        // Idempotency check: repeated deactivation request produces identical state without error
+        mockMvc.perform(patch("/api/v1/admin/staff/" + runner.getId() + "/status")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(statusReq)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.isActive").value(false));
 
@@ -473,7 +487,7 @@ class AccountProvisioningLifecycleIntegrationTest {
     @DisplayName("11. Direct API requests cannot bypass role restrictions")
     void directApiRequests_cannotBypassRoleRestrictions() throws Exception {
         User resident = createActiveUser("+919900000070", "Resident User", UserRole.RESIDENT);
-        String resToken = jwtTokenService.generateToken(resident.getId(), society.getId(), UserRole.RESIDENT);
+        String resToken = jwtTokenService.generateToken(resident.getId(), society.getId(), UserRole.RESIDENT, resident.getPasswordHash());
 
         // Resident directly calling admin stats API
         mockMvc.perform(get("/api/v1/admin/dashboard/stats")
@@ -502,20 +516,53 @@ class AccountProvisioningLifecycleIntegrationTest {
                 "P-401"
         );
 
-        mockMvc.perform(post("/api/v1/auth/register")
+        MvcResult regResult = mockMvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(req)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.role").value("RESIDENT"))
-                .andExpect(jsonPath("$.fullName").value("Anita Desai"));
+                .andExpect(jsonPath("$.fullName").value("Anita Desai"))
+                .andExpect(jsonPath("$.unitVerified").value(false))
+                .andReturn();
+
+        UserProfileResponse regProfile = objectMapper.readValue(
+                regResult.getResponse().getContentAsString(), UserProfileResponse.class);
 
         // Resident logs in
         LoginRequest loginReq = new LoginRequest("+919900000080", "AnitaPass123!", society.getId());
-        mockMvc.perform(post("/api/v1/auth/resident/login")
+        MvcResult loginResult = mockMvc.perform(post("/api/v1/auth/resident/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(loginReq)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.accessToken", notNullValue()));
+                .andExpect(jsonPath("$.accessToken", notNullValue()))
+                .andReturn();
+
+        LoginResponse loginResp = objectMapper.readValue(
+                loginResult.getResponse().getContentAsString(), LoginResponse.class);
+        String anitaToken = loginResp.accessToken();
+
+        // 13. Unverified resident parcel access is strictly denied
+        mockMvc.perform(get("/api/v1/parcels/resident")
+                        .header("Authorization", "Bearer " + anitaToken))
+                .andExpect(status().isForbidden());
+
+        // Admin verifies resident unit
+        User admin = createActiveUser("+919900000081", "Admin Verifier", UserRole.ADMIN);
+        String adminToken = jwtTokenService.generateToken(admin.getId(), society.getId(), UserRole.ADMIN, admin.getPasswordHash());
+
+        com.nexdrop.domain.admin.dto.VerifyResidentUnitRequest verifyReq =
+                new com.nexdrop.domain.admin.dto.VerifyResidentUnitRequest(true);
+        mockMvc.perform(patch("/api/v1/admin/residents/" + regProfile.id() + "/verify-unit")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(verifyReq)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.unitVerified").value(true));
+
+        // Now verified resident can access parcel operations
+        mockMvc.perform(get("/api/v1/parcels/resident")
+                        .header("Authorization", "Bearer " + anitaToken))
+                .andExpect(status().isOk());
     }
 
     private User createActiveUser(String phone, String name, UserRole role) {

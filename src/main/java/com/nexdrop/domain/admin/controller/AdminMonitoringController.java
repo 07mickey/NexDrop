@@ -145,6 +145,44 @@ public class AdminMonitoringController {
         return ResponseEntity.ok(adminMonitoringService.listStaffActivity(societyId));
     }
 
+    @PatchMapping("/staff/{userId}/status")
+    @Operation(summary = "Update Staff Status", description = "Explicitly activates or deactivates a staff member's account access (idempotent)")
+    public ResponseEntity<StaffUserResponse> updateStaffStatus(
+            @PathVariable("userId") Long userId,
+            @Valid @RequestBody com.nexdrop.domain.admin.dto.UpdateStaffStatusRequest request,
+            @RequestParam(value = "societyId", required = false) Long societyId,
+            jakarta.servlet.http.HttpServletRequest httpRequest) {
+        NexDropPrincipal principal = SecurityUtils.getCurrentPrincipal();
+        Long adminUserId = null;
+        if (principal != null) {
+            SecurityUtils.requireRoles(principal, UserRole.ADMIN);
+            societyId = principal.societyId();
+            adminUserId = principal.userId();
+        }
+        String clientIp = resolveClientIp(httpRequest);
+        StaffUserResponse staff = adminMonitoringService.updateStaffStatus(societyId, adminUserId, userId, request.active(), clientIp);
+        return ResponseEntity.ok(staff);
+    }
+
+    @PatchMapping("/residents/{userId}/verify-unit")
+    @Operation(summary = "Verify Resident Unit", description = "Approves or rejects a resident's unit ownership association")
+    public ResponseEntity<com.nexdrop.security.auth.dto.UserProfileResponse> verifyResidentUnit(
+            @PathVariable("userId") Long userId,
+            @Valid @RequestBody com.nexdrop.domain.admin.dto.VerifyResidentUnitRequest request,
+            @RequestParam(value = "societyId", required = false) Long societyId,
+            jakarta.servlet.http.HttpServletRequest httpRequest) {
+        NexDropPrincipal principal = SecurityUtils.getCurrentPrincipal();
+        Long adminUserId = null;
+        if (principal != null) {
+            SecurityUtils.requireRoles(principal, UserRole.ADMIN);
+            societyId = principal.societyId();
+            adminUserId = principal.userId();
+        }
+        String clientIp = resolveClientIp(httpRequest);
+        com.nexdrop.security.auth.dto.UserProfileResponse profile = adminMonitoringService.verifyResidentUnit(societyId, adminUserId, userId, request.verified(), clientIp);
+        return ResponseEntity.ok(profile);
+    }
+
     @PatchMapping("/staff/{userId}/toggle-status")
     @Operation(summary = "Toggle Staff Status", description = "Activates or deactivates a staff member's account access")
     public ResponseEntity<StaffUserResponse> toggleStaffStatus(
@@ -161,6 +199,61 @@ public class AdminMonitoringController {
         String clientIp = resolveClientIp(httpRequest);
         StaffUserResponse staff = adminMonitoringService.toggleStaffStatus(societyId, adminUserId, userId, clientIp);
         return ResponseEntity.ok(staff);
+    }
+
+    @PostMapping("/staff/{userId}/reset-password")
+    @Operation(summary = "Reset Staff Password", description = "Generates a single-use password reset token for a staff member and invalidates their active sessions")
+    public ResponseEntity<com.nexdrop.domain.admin.dto.StaffPasswordResetResponse> resetStaffPassword(
+            @PathVariable("userId") Long userId,
+            @RequestParam(value = "societyId", required = false) Long societyId,
+            jakarta.servlet.http.HttpServletRequest httpRequest) {
+        NexDropPrincipal principal = SecurityUtils.getCurrentPrincipal();
+        Long adminUserId = null;
+        if (principal != null) {
+            SecurityUtils.requireRoles(principal, UserRole.ADMIN);
+            societyId = principal.societyId();
+            adminUserId = principal.userId();
+        }
+        String clientIp = resolveClientIp(httpRequest);
+        com.nexdrop.domain.admin.dto.StaffPasswordResetResponse response = adminMonitoringService.initiateStaffPasswordReset(societyId, adminUserId, userId, clientIp);
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/staff/{userId}")
+    @Operation(summary = "Get Staff Member Details", description = "Retrieves details of a staff member")
+    public ResponseEntity<StaffUserResponse> getStaffUser(
+            @PathVariable("userId") Long userId,
+            @RequestParam(value = "societyId", required = false) Long societyId) {
+        NexDropPrincipal principal = SecurityUtils.getCurrentPrincipal();
+        if (principal != null) {
+            SecurityUtils.requireRoles(principal, UserRole.ADMIN);
+            societyId = principal.societyId();
+        }
+        return ResponseEntity.ok(adminMonitoringService.getStaffUser(societyId, userId));
+    }
+
+    @GetMapping("/residents")
+    @Operation(summary = "List Society Residents", description = "Lists all registered residents in the society including verification status")
+    public ResponseEntity<List<com.nexdrop.security.auth.dto.UserProfileResponse>> listResidents(
+            @RequestParam(value = "societyId", required = false) Long societyId) {
+        NexDropPrincipal principal = SecurityUtils.getCurrentPrincipal();
+        if (principal != null) {
+            SecurityUtils.requireRoles(principal, UserRole.ADMIN);
+            societyId = principal.societyId();
+        }
+        return ResponseEntity.ok(adminMonitoringService.listResidents(societyId));
+    }
+
+    @GetMapping("/runner-assignments")
+    @Operation(summary = "List Society Runner Assignments", description = "Lists all doorstep delivery runner assignments for administrative oversight")
+    public ResponseEntity<List<com.nexdrop.domain.delivery.dto.DeliveryAssignmentResponse>> listRunnerAssignments(
+            @RequestParam(value = "societyId", required = false) Long societyId) {
+        NexDropPrincipal principal = SecurityUtils.getCurrentPrincipal();
+        if (principal != null) {
+            SecurityUtils.requireRoles(principal, UserRole.ADMIN);
+            societyId = principal.societyId();
+        }
+        return ResponseEntity.ok(adminMonitoringService.listRunnerAssignments(societyId));
     }
 
     private String resolveClientIp(jakarta.servlet.http.HttpServletRequest request) {

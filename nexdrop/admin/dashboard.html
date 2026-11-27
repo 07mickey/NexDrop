@@ -11,10 +11,18 @@
   <link rel="stylesheet" href="../css/base.css">
   <link rel="stylesheet" href="../css/app-shell.css">
   <link rel="stylesheet" href="../css/components.css">
+  <style>
+    .nd-metrics-grid-10 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+  </style>
 </head>
 <body class="nd-app-layout">
 
-  <!-- Top Bar (PDF Page 6 Header) -->
+  <!-- Top Bar -->
   <header class="nd-topbar">
     <div class="nd-topbar-left">
       <a href="../index.html" class="nd-brand-link">
@@ -23,21 +31,21 @@
       </a>
       <div class="nd-topbar-divider"></div>
       <div class="nd-community-badge">
-        <span class="nd-community-name">The Grove Residences</span>
-        <span class="nd-community-subtext">The Living Lobby / Prototype community</span>
+        <span class="nd-community-name" id="topbarSocietyName">Your community</span>
+        <span class="nd-community-subtext">Administration & Facility Governance</span>
       </div>
     </div>
     <div class="nd-topbar-right">
-      <span class="nd-date-display">SUN, 22 NOV 2026</span>
-      <span class="nd-role-pill-badge">AD</span>
+      <span class="nd-date-display" id="dateDisplay">TODAY</span>
+      <span class="nd-role-pill-badge">ADMIN</span>
     </div>
   </header>
 
-  <!-- Sidebar (PDF Page 6 Nav) -->
+  <!-- Sidebar -->
   <aside class="nd-sidebar">
     <div class="nd-sidebar-header">
-      <div class="nd-sidebar-property">THE GROVE</div>
-      <div class="nd-sidebar-property-sub">Residences ⌄</div>
+      <div class="nd-sidebar-property">NEXDROP</div>
+      <div class="nd-sidebar-property-sub">Facility Admin ⌄</div>
     </div>
 
     <div class="nd-nav-group-label">WORKSPACE</div>
@@ -45,107 +53,190 @@
       <a href="dashboard.html" class="nd-nav-item active">
         <span>Overview</span>
       </a>
-      <a href="parcels.html" class="nd-nav-item">
-        <span>Parcels</span>
-      </a>
       <a href="staff-management.html" class="nd-nav-item">
         <span>Staff Management</span>
       </a>
-      <a href="delivery-personnel.html" class="nd-nav-item">
-        <span>Runners</span>
+      <a href="residents.html" class="nd-nav-item">
+        <span>Residents</span>
       </a>
-      <a href="reception-staff.html" class="nd-nav-item">
-        <span>Reception Staff</span>
+      <a href="parcels.html" class="nd-nav-item">
+        <span>Parcel Monitoring</span>
       </a>
-      <a href="reports.html" class="nd-nav-item">
-        <span>Reports</span>
+      <a href="assignments.html" class="nd-nav-item">
+        <span>Runner Assignments</span>
       </a>
-      <a href="complaints.html" class="nd-nav-item">
-        <span>Feedback</span>
+      <a href="support.html" class="nd-nav-item">
+        <span>Support Tickets</span>
+      </a>
+      <a href="audit-trail.html" class="nd-nav-item">
+        <span>Activity / Audit Trail</span>
+      </a>
+      <a href="settings.html" class="nd-nav-item">
+        <span>Society Settings</span>
       </a>
     </nav>
 
     <div class="nd-sidebar-footer">
-      <a href="../login.html" class="nd-switch-role-btn">
-        <span>Switch role</span>
-        <span class="nd-arrow">↗</span>
-      </a>
-
       <div class="nd-user-card">
-        <div class="nd-user-avatar">PM</div>
+        <div class="nd-user-avatar" id="adminAvatar">AD</div>
         <div class="nd-user-info">
-          <span class="nd-user-name">Priya Nair</span>
-          <span class="nd-user-role-label">Society Administrator</span>
+          <span class="nd-user-name" id="adminName">Society Manager</span>
+          <span class="nd-user-role-label">Administrator</span>
         </div>
         <button class="nd-logout-btn" id="logoutBtn" title="Sign out">✕</button>
       </div>
     </div>
   </aside>
 
-  <!-- Main Canvas (PDF Page 6 Admin Overview) -->
+  <!-- Main Canvas -->
   <main class="nd-main-wrapper">
     <div class="nd-workspace-header">
       <div class="nd-workspace-category">04 / ADMINISTRATOR</div>
       <h1 class="nd-workspace-title">Facility Overview.</h1>
-      <p class="nd-workspace-subtitle">THE GROVE RESIDENCES / BENGALURU</p>
+      <p class="nd-workspace-subtitle" id="overviewSubtitle">REAL-TIME OPERATIONAL TELEMETRY & GOVERNANCE</p>
     </div>
 
-    <!-- 4 Operational Metrics Cards (PDF Page 6) -->
-    <div class="nd-metrics-row">
+    <!-- Provisional Access Banner for PENDING_REVIEW status -->
+    <div id="pendingReviewBanner" style="display: none; background: #FEF3C7; border: 1.5px solid #F59E0B; border-radius: 8px; padding: 14px 18px; margin-bottom: 20px; color: #92400E; display: flex; align-items: center; justify-content: space-between; gap: 16px;">
+      <div>
+        <div style="font-weight: 700; font-size: 0.95rem; margin-bottom: 3px;">⚠️ Society Review Status: Pending Review</div>
+        <p style="margin: 0; font-size: 0.85rem; color: #B45309; line-height: 1.4;">
+          Your society has immediate provisional operational access. You can configure front desk reception, add runners, and process parcels normally while Platform Administration completes routine application review.
+        </p>
+      </div>
+      <a href="support.html" class="nd-btn nd-btn-outline nd-btn-sm" style="border-color: #B45309; color: #92400E; background: #FFFFFF; white-space: nowrap;">
+        Support Desk &rarr;
+      </a>
+    </div>
+
+    <!-- Mandatory Password Change Modal -->
+    <div id="passwordChangeModal" style="position: fixed; inset: 0; background: rgba(15, 23, 42, 0.7); backdrop-filter: blur(2px); display: none; align-items: center; justify-content: center; z-index: 2000; padding: 20px;">
+      <div style="background: #FFFFFF; border-radius: 12px; max-width: 480px; width: 100%; padding: 28px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);">
+        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
+          <span style="font-size: 24px;">🔒</span>
+          <h3 style="margin: 0; font-size: 1.25rem; font-family: var(--nd-font-display);">Password Change Required</h3>
+        </div>
+        <p style="font-size: 0.88rem; color: #475569; margin-bottom: 20px;">
+          You are currently logged in with a temporary password. For the security of your apartment community, please set a new permanent password.
+        </p>
+        <form id="mandatoryPasswordForm">
+          <div style="margin-bottom: 14px;">
+            <label style="display: block; font-size: 0.8rem; font-weight: 600; color: #334155; margin-bottom: 4px;">Current Temporary Password</label>
+            <input type="password" id="currentTempPwd" style="width: 100%; padding: 10px 12px; border: 1.5px solid #CBD5E1; border-radius: 6px; box-sizing: border-box;" required />
+          </div>
+          <div style="margin-bottom: 14px;">
+            <label style="display: block; font-size: 0.8rem; font-weight: 600; color: #334155; margin-bottom: 4px;">New Permanent Password (min 8 chars, letters & numbers)</label>
+            <input type="password" id="newPermanentPwd" style="width: 100%; padding: 10px 12px; border: 1.5px solid #CBD5E1; border-radius: 6px; box-sizing: border-box;" required minlength="8" />
+          </div>
+          <div style="margin-bottom: 16px;">
+            <label style="display: block; font-size: 0.8rem; font-weight: 600; color: #334155; margin-bottom: 4px;">Confirm New Password</label>
+            <input type="password" id="confirmPermanentPwd" style="width: 100%; padding: 10px 12px; border: 1.5px solid #CBD5E1; border-radius: 6px; box-sizing: border-box;" required minlength="8" />
+          </div>
+          <div id="pwdModalError" style="display: none; color: #DC2626; font-size: 0.85rem; margin-bottom: 14px;"></div>
+          <button type="submit" id="pwdSubmitBtn" class="nd-btn nd-btn-primary" style="width: 100%; justify-content: center;">
+            Set Permanent Password & Continue &rarr;
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- 10 Database-Derived Metrics -->
+    <div class="nd-section-tag" style="margin-bottom: 8px;">SOCIETY INTAKE & PARCELS</div>
+    <div class="nd-metrics-grid-10">
       <div class="nd-metric-card">
-        <span class="nd-metric-number" id="adminTotalParcels">05</span>
-        <span class="nd-metric-label">Total Parcels Today</span>
-        <span class="nd-metric-sub">SOCIETY INTAKE VOLUME</span>
+        <span class="nd-metric-number" id="mTotalParcels">—</span>
+        <span class="nd-metric-label">Total Parcels</span>
+        <span class="nd-metric-sub">LIFETIME INTAKE</span>
       </div>
       <div class="nd-metric-card">
-        <span class="nd-metric-number" id="adminSecureStorage">04</span>
+        <span class="nd-metric-number" id="mStoredParcels">—</span>
         <span class="nd-metric-label">In Secure Storage</span>
         <span class="nd-metric-sub">VAULT OCCUPANCY</span>
       </div>
       <div class="nd-metric-card">
-        <span class="nd-metric-number" id="adminOutForDelivery">01</span>
+        <span class="nd-metric-number" id="mOutForDelivery">—</span>
         <span class="nd-metric-label">Out for Delivery</span>
-        <span class="nd-metric-sub">ACTIVE RUNNERS</span>
+        <span class="nd-metric-sub">IN TRANSIT RUNNERS</span>
       </div>
       <div class="nd-metric-card">
-        <span class="nd-metric-number" id="adminHandedOver">03</span>
-        <span class="nd-metric-label">Handed Over Safely</span>
-        <span class="nd-metric-sub">OTP VERIFIED</span>
+        <span class="nd-metric-number" id="mDeliveredParcels">—</span>
+        <span class="nd-metric-label">Delivered Safely</span>
+        <span class="nd-metric-sub">COMPLETED HANDOVERS</span>
       </div>
     </div>
 
-    <div class="nd-workspace-grid">
-      <!-- Left Column: Live Society Activity & Telemetry -->
+    <div class="nd-section-tag" style="margin-top: 16px; margin-bottom: 8px;">STAFF & RESIDENTS TELEMETRY</div>
+    <div class="nd-metrics-grid-10">
+      <div class="nd-metric-card">
+        <span class="nd-metric-number" id="mTotalResidents">—</span>
+        <span class="nd-metric-label">Total Residents</span>
+        <span class="nd-metric-sub">REGISTERED FLATS</span>
+      </div>
+      <div class="nd-metric-card">
+        <span class="nd-metric-number" id="mUnverifiedResidents" style="color: #b45309;">—</span>
+        <span class="nd-metric-label">Unverified Residents</span>
+        <span class="nd-metric-sub">AWAITING APPROVAL</span>
+      </div>
+      <div class="nd-metric-card">
+        <span class="nd-metric-number" id="mActiveReception">—</span>
+        <span class="nd-metric-label">Active Receptionists</span>
+        <span class="nd-metric-sub">FRONT DESK ROSTER</span>
+      </div>
+      <div class="nd-metric-card">
+        <span class="nd-metric-number" id="mActiveRunners">—</span>
+        <span class="nd-metric-label">Active Runners</span>
+        <span class="nd-metric-sub">DOORSTEP COURIERS</span>
+      </div>
+      <div class="nd-metric-card">
+        <span class="nd-metric-number" id="mPendingInvites" style="color: #1d4ed8;">—</span>
+        <span class="nd-metric-label">Pending Invitations</span>
+        <span class="nd-metric-sub">STAFF ACTIVATIONS</span>
+      </div>
+      <div class="nd-metric-card">
+        <span class="nd-metric-number" id="mActiveAssignments">—</span>
+        <span class="nd-metric-label">Active Assignments</span>
+        <span class="nd-metric-sub">DISPATCH RUNS</span>
+      </div>
+    </div>
+
+    <div class="nd-workspace-grid" style="margin-top: 24px;">
+      <!-- Left Column: Live Society Activity Feed -->
       <div class="nd-workspace-primary">
         <div class="nd-table-card">
           <div class="nd-card-header">
-            <h3 class="nd-card-title">Live Society Activity</h3>
-            <span class="nd-badge nd-badge-success">● Telemetry Online</span>
+            <h3 class="nd-card-title">Live Society Audit Activity</h3>
+            <a href="audit-trail.html" class="nd-btn nd-btn-outline nd-btn-sm">View Full Trail ↗</a>
           </div>
 
           <div class="nd-loop-feed" id="adminLiveActivity">
-            <div class="nd-loop-item active">
-              <span class="nd-loop-time">Today, 12:09 PM</span>
-              <p class="nd-loop-text"><strong>Handover verified:</strong> NX-24081 delivered to Vikram Sen / Ananya Shah at A-402 with OTP.</p>
-            </div>
-            <div class="nd-loop-item active">
-              <span class="nd-loop-time">Today, 12:04 PM</span>
-              <p class="nd-loop-text"><strong>Runner dispatch:</strong> Ramesh Kumar (R-03) dispatched for Flat A-402 delivery.</p>
-            </div>
-            <div class="nd-loop-item active">
-              <span class="nd-loop-time">Today, 11:44 AM</span>
-              <p class="nd-loop-text"><strong>Vault storage allocated:</strong> Shelf A-12 assigned for Amazon parcel NX-24081.</p>
-            </div>
-            <div class="nd-loop-item active">
-              <span class="nd-loop-time">Today, 11:42 AM</span>
-              <p class="nd-loop-text"><strong>Gate intake verified:</strong> Amazon logistics courier OTP verified by reception.</p>
-            </div>
+            <div style="padding: 24px; text-align: center; color: var(--nd-color-muted);">Loading real-time activity...</div>
           </div>
         </div>
       </div>
 
-      <!-- Right Column: Ground Floor Wayfinding Schematic (PDF Page 6, 49) -->
+      <!-- Right Column: Quick Operations & Lobby Schematic -->
       <div class="nd-workspace-secondary">
+        <div class="nd-card" style="margin-bottom: 20px;">
+          <div class="nd-section-tag">ADMINISTRATIVE ACTIONS</div>
+          <h3 style="font-family: var(--nd-font-display); font-size: 1.15rem; margin-top: 4px; margin-bottom: 14px;">
+            Quick Controls
+          </h3>
+          <div style="display: flex; flex-direction: column; gap: 10px;">
+            <a href="staff-management.html" class="nd-btn nd-btn-primary" style="justify-content: center;">
+              + Invite Staff Member
+            </a>
+            <a href="residents.html" class="nd-btn nd-btn-outline" style="justify-content: center;">
+              Review Unverified Residents
+            </a>
+            <a href="parcels.html" class="nd-btn nd-btn-outline" style="justify-content: center;">
+              Monitor Vault Parcels
+            </a>
+            <a href="assignments.html" class="nd-btn nd-btn-outline" style="justify-content: center;">
+              Check Runner Dispatches
+            </a>
+          </div>
+        </div>
+
         <div class="nd-card">
           <div class="nd-section-tag">GROUND FLOOR SCHEMATIC</div>
           <h3 style="font-family: var(--nd-font-display); font-size: 1.15rem; margin-top: 4px; margin-bottom: 12px;">
@@ -155,30 +246,18 @@
             Reception desk, secure vault storage, and transit into Tower A.
           </p>
 
-          <!-- Architectural SVG Schematic (PDF Page 49) -->
-          <div style="background: var(--nd-color-cream); border: 1.5px solid var(--nd-color-soft-sand); border-radius: var(--nd-radius-md); padding: 20px; text-align: center;">
-            <svg viewBox="0 0 300 180" width="100%" height="160" style="display: block; margin: 0 auto;">
-              <!-- Border of lobby -->
+          <div style="background: var(--nd-color-cream); border: 1.5px solid var(--nd-color-soft-sand); border-radius: var(--nd-radius-md); padding: 16px; text-align: center;">
+            <svg viewBox="0 0 300 180" width="100%" height="150" style="display: block; margin: 0 auto;">
               <rect x="10" y="10" width="280" height="160" rx="8" fill="#F5F0E5" stroke="#0B2418" stroke-width="2" />
-              <!-- Reception Desk Area -->
               <rect x="25" y="25" width="100" height="60" rx="4" fill="#0B2418" opacity="0.18" stroke="#0B2418" stroke-width="1.5" />
               <text x="75" y="60" font-family="Space Grotesk" font-size="10" font-weight="700" fill="#302F27" text-anchor="middle">RECEPTION</text>
-
-              <!-- Vault Secure Storage Area -->
               <rect x="140" y="25" width="135" height="60" rx="4" fill="#0B2418" opacity="0.15" stroke="#0B2418" stroke-width="1.5" />
               <text x="207" y="60" font-family="Space Grotesk" font-size="10" font-weight="700" fill="#302F27" text-anchor="middle">SECURE STORAGE</text>
-
-              <!-- Courier Arrival Entrance -->
               <rect x="25" y="110" width="100" height="45" rx="4" fill="#164E35" opacity="0.25" stroke="#164E35" stroke-width="1" />
               <text x="75" y="137" font-family="Space Grotesk" font-size="9" font-weight="600" fill="#302F27" text-anchor="middle">COURIER ARRIVAL</text>
-
-              <!-- Lift Core -->
               <rect x="160" y="110" width="115" height="45" rx="4" fill="#0B2418" opacity="0.2" stroke="#0B2418" stroke-width="1.5" />
-              <text x="217" y="137" font-family="Space Grotesk" font-size="10" font-weight="700" fill="#302F27" text-anchor="middle">LIFT CORE TOWER A</text>
+              <text x="217" y="137" font-family="Space Grotesk" font-size="10" font-weight="700" fill="#302F27" text-anchor="middle">LIFT CORE</text>
             </svg>
-            <div style="font-family: var(--nd-font-mono); font-size: 0.72rem; color: var(--nd-color-deep-olive); margin-top: 10px; letter-spacing: 0.05em;">
-              ARRIVAL → RECEPTION → STORAGE → LIFT
-            </div>
           </div>
         </div>
       </div>
@@ -191,6 +270,73 @@
 
     enforceRoleAccess(['ADMIN']);
 
+    const user = NexDropAPI.auth.getCurrentUser();
+    if (user) {
+      document.getElementById('adminName').innerText = user.fullName || 'Administrator';
+      if (user.societyName) {
+        document.getElementById('topbarSocietyName').innerText = user.societyName;
+        document.getElementById('overviewSubtitle').innerText = `${user.societyName.toUpperCase()} / OPERATIONAL TELEMETRY`;
+      }
+      const parts = (user.fullName || 'AD').split(' ');
+      document.getElementById('adminAvatar').innerText = parts.length > 1 ? `${parts[0][0]}${parts[1][0]}` : 'AD';
+
+      // 1. Maintain society review status visibly
+      if (user.societyStatus === 'PENDING_REVIEW') {
+        const banner = document.getElementById('pendingReviewBanner');
+        if (banner) banner.style.display = 'flex';
+      }
+
+      // 2. Enforce password change requirement if logged in with temporary password
+      if (user.mustChangePassword) {
+        const modal = document.getElementById('passwordChangeModal');
+        if (modal) modal.style.display = 'flex';
+      }
+    }
+
+    const mandatoryPwdForm = document.getElementById('mandatoryPasswordForm');
+    if (mandatoryPwdForm) {
+      mandatoryPwdForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const curPwd = document.getElementById('currentTempPwd').value;
+        const newPwd = document.getElementById('newPermanentPwd').value;
+        const confirmPwd = document.getElementById('confirmPermanentPwd').value;
+        const errEl = document.getElementById('pwdModalError');
+        const submitBtn = document.getElementById('pwdSubmitBtn');
+
+        errEl.style.display = 'none';
+
+        if (newPwd !== confirmPwd) {
+          errEl.innerText = 'New password and confirmation do not match.';
+          errEl.style.display = 'block';
+          return;
+        }
+
+        submitBtn.disabled = true;
+        submitBtn.innerText = 'Updating password...';
+
+        try {
+          const res = await NexDropAPI.auth.changeStaffPassword(curPwd, newPwd);
+          if (res) {
+            // Update cached user
+            user.mustChangePassword = false;
+            sessionStorage.setItem('nexdrop_user_profile', JSON.stringify(user));
+            localStorage.setItem('nexdrop_user_profile', JSON.stringify(user));
+            document.getElementById('passwordChangeModal').style.display = 'none';
+            alert('Password updated successfully! You can now use your permanent password for future logins.');
+          }
+        } catch (err) {
+          errEl.innerText = err.message || 'Failed to update password. Verify current password.';
+          errEl.style.display = 'block';
+          submitBtn.disabled = false;
+          submitBtn.innerText = 'Set Permanent Password & Continue →';
+        }
+      });
+    }
+
+    document.getElementById('dateDisplay').innerText = new Date().toLocaleDateString('en-US', {
+      weekday: 'short', day: '2-digit', month: 'short', year: 'numeric'
+    }).toUpperCase();
+
     document.getElementById('logoutBtn').addEventListener('click', () => {
       NexDropAPI.auth.logout();
     });
@@ -199,13 +345,37 @@
       try {
         const stats = await NexDropAPI.admin.getStats();
         if (stats) {
-          document.getElementById('adminTotalParcels').innerText = String(stats.totalParcels || 0).padStart(2, '0');
-          document.getElementById('adminSecureStorage').innerText = String(stats.storedParcels || 0).padStart(2, '0');
-          document.getElementById('adminOutForDelivery').innerText = String(stats.outForDeliveryParcels || 0).padStart(2, '0');
-          document.getElementById('adminHandedOver').innerText = String(stats.deliveredParcels || 0).padStart(2, '0');
+          document.getElementById('mTotalParcels').innerText = String(stats.totalParcels ?? 0).padStart(2, '0');
+          document.getElementById('mStoredParcels').innerText = String(stats.storedParcels ?? 0).padStart(2, '0');
+          document.getElementById('mOutForDelivery').innerText = String(stats.outForDeliveryParcels ?? 0).padStart(2, '0');
+          document.getElementById('mDeliveredParcels').innerText = String(stats.deliveredParcels ?? 0).padStart(2, '0');
+          document.getElementById('mTotalResidents').innerText = String(stats.totalResidents ?? 0).padStart(2, '0');
+          document.getElementById('mUnverifiedResidents').innerText = String(stats.unverifiedResidents ?? 0).padStart(2, '0');
+          document.getElementById('mActiveReception').innerText = String(stats.activeReception ?? stats.totalReception ?? 0).padStart(2, '0');
+          document.getElementById('mActiveRunners').innerText = String(stats.activeRunners ?? 0).padStart(2, '0');
+          document.getElementById('mPendingInvites').innerText = String(stats.pendingStaffInvitations ?? 0).padStart(2, '0');
+          document.getElementById('mActiveAssignments').innerText = String(stats.activeDeliveries ?? 0).padStart(2, '0');
         }
       } catch (err) {
         console.warn('Failed to load admin stats:', err.message);
+      }
+
+      try {
+        const activity = await NexDropAPI.admin.listStaffActivity();
+        const container = document.getElementById('adminLiveActivity');
+        if (activity && activity.length > 0) {
+          container.innerHTML = activity.slice(0, 8).map(act => `
+            <div class="nd-loop-item active">
+              <span class="nd-loop-time">${act.createdAt ? new Date(act.createdAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : 'Recent'} &bull; ${act.action}</span>
+              <p class="nd-loop-text"><strong>${act.role || 'STAFF'}:</strong> ${act.details || 'Operational event recorded'} <span style="font-size:0.75rem; color:var(--nd-color-muted); font-family:var(--nd-font-mono);">(${act.ipAddress || 'internal'})</span></p>
+            </div>
+          `).join('');
+        } else {
+          container.innerHTML = '<div style="padding: 24px; text-align: center; color: var(--nd-color-muted);">No recent audit events recorded.</div>';
+        }
+      } catch (err) {
+        console.warn('Failed to load activity logs:', err.message);
+        document.getElementById('adminLiveActivity').innerHTML = '<div style="padding: 16px; color: var(--nd-color-muted);">Live activity stream offline.</div>';
       }
     }
 

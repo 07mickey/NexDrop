@@ -24,7 +24,7 @@
       <div class="nd-topbar-divider"></div>
       <div class="nd-community-badge">
         <span class="nd-community-name">The Grove Residences</span>
-        <span class="nd-community-subtext">The Living Lobby / Prototype community</span>
+        <span class="nd-community-subtext">Residential community operations</span>
       </div>
     </div>
     <div class="nd-topbar-right">
@@ -71,7 +71,7 @@
       <div class="nd-user-card">
         <div class="nd-user-avatar">FD</div>
         <div class="nd-user-info">
-          <span class="nd-user-name">Anita Sharma</span>
+          <span class="nd-user-name" id="staffName">Front Desk Staff</span>
           <span class="nd-user-role-label">Reception Front Desk</span>
         </div>
         <button class="nd-logout-btn" id="logoutBtn" title="Sign out">✕</button>
@@ -140,7 +140,7 @@
                 <!-- Dynamically loaded from backend -->
                 <tr>
                   <td class="nd-mono" style="font-weight: 700;">NX-24081</td>
-                  <td>Ananya Shah · A-402</td>
+                  <td>Resident · A-402</td>
                   <td><span class="nd-badge nd-badge-neutral">Shelf A-12</span></td>
                   <td>Amazon</td>
                   <td><span class="nd-badge nd-badge-info">Stored</span></td>
@@ -148,7 +148,7 @@
                 </tr>
                 <tr>
                   <td class="nd-mono" style="font-weight: 700;">NX-24080</td>
-                  <td>Ananya Shah · A-402</td>
+                  <td>Resident · A-402</td>
                   <td><span class="nd-badge nd-badge-neutral">Shelf B-04</span></td>
                   <td>Myntra</td>
                   <td><span class="nd-badge nd-badge-info">Stored</span></td>
@@ -164,7 +164,7 @@
                 </tr>
                 <tr>
                   <td class="nd-mono" style="font-weight: 700;">NX-24078</td>
-                  <td>Mira Patel · B-203</td>
+                  <td>Resident · B-203</td>
                   <td><span class="nd-badge nd-badge-neutral">Shelf C-02</span></td>
                   <td>Flipkart</td>
                   <td><span class="nd-badge nd-badge-warning">Needs Courier OTP</span></td>
@@ -215,10 +215,10 @@
 
         <!-- 3. Active Runner Status (PDF Page 4) -->
         <div class="nd-runner-card">
-          <div class="nd-runner-avatar">RK</div>
+          <div class="nd-runner-avatar">R</div>
           <div class="nd-runner-meta">
-            <div class="nd-runner-name">Ramesh Kumar (R-03)</div>
-            <div class="nd-runner-status">● Available for pickup · Tower A Core</div>
+            <div class="nd-runner-name">Runner availability</div>
+            <div class="nd-runner-status">Check delivery management for current assignments.</div>
           </div>
           <a href="delivery-management.html" class="nd-btn nd-btn-outline nd-btn-sm">Dispatch ↗</a>
         </div>
@@ -323,9 +323,9 @@
         return `
           <tr>
             <td class="nd-mono" style="font-weight: 700; color: var(--nd-color-deep-forest);">${p.trackingNumber || `NX-${p.id}`}</td>
-            <td>${p.residentName || 'Vikram Sen'} · Flat ${p.unitNumber || p.flatNumber || '304'}</td>
+            <td>${p.residentName || 'Resident'} · Flat ${p.unitNumber || p.flatNumber || 'Unit not provided'}</td>
             <td><span class="nd-badge nd-badge-neutral">${p.holdingLocation || p.shelfLocation || (p.status === 'EXPECTED' ? 'Perimeter Gate' : 'Intake Bay')}</span></td>
-            <td>${p.courierPartner || p.platform || 'Amazon'}</td>
+            <td>${p.courierPartner || p.platform || 'Courier'}</td>
             <td><span class="nd-badge ${badgeClass}">${p.status.replace(/_/g, ' ')}</span></td>
             <td>${actionBtn}</td>
           </tr>
@@ -348,15 +348,24 @@
           // 2. Render dynamic master table
           renderFilteredTable();
 
-          // 3. Update StorageGrid with genuine occupied shelf locations
-          const dynamicShelves = [
-            { id: 'Shelf A-12', resident: 'Ananya Shah · A-402', status: 'Occupied · Amazon NX-24081', occupied: true },
-            { id: 'RACK-B2', resident: 'Vikram Sen · Unit 304', status: 'Occupied · ND-PO-8821', occupied: true },
-            { id: 'INTAKE-BAY-1', resident: 'Ananya Sharma · Unit 101', status: 'Occupied · ND-PO-7711', occupied: true },
-            { id: 'Shelf C-02', resident: 'Mira Patel · B-203', status: 'Occupied · Flipkart NX-24078', occupied: true },
-            { id: 'Shelf B-11', resident: 'Vacant', status: 'Available for intake', occupied: false },
-            { id: 'Shelf C-05', resident: 'Vacant', status: 'Available for intake', occupied: false },
-          ];
+          // 3. Build occupied storage slots from the society's actual parcel records
+          const dynamicShelves = parcels
+            .filter(p => p.holdingLocation || p.shelfLocation)
+            .slice(0, 6)
+            .map((p, index) => {
+              const unit = p.unitNumber || p.flatNumber;
+              const tracking = p.trackingNumber ? ` · ${p.trackingNumber}` : '';
+              return {
+                id: p.holdingLocation || p.shelfLocation || `Storage ${index + 1}`,
+                resident: `${p.residentName || 'Resident'}${unit ? ` · Unit ${unit}` : ''}`,
+                status: `Occupied · ${p.courierPartner || p.platform || 'Parcel'}${tracking}`,
+                occupied: true
+              };
+            });
+          while (dynamicShelves.length < 6) {
+            const index = dynamicShelves.length + 1;
+            dynamicShelves.push({ id: `Storage ${index}`, resident: 'Vacant', status: 'Available for intake', occupied: false });
+          }
           storageGrid.updateShelves(dynamicShelves);
         }
       } catch (err) {

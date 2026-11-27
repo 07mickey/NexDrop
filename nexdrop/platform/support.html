@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEXDROP — Platform Owner Support Desk</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/app-shell.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <style>
+    .nd-metrics-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .filter-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .filter-pill {
+      padding: 6px 14px;
+      border-radius: 20px;
+      border: 1px solid #CBD5E1;
+      background: #FFFFFF;
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+      color: #334155;
+      transition: all 0.15s ease;
+    }
+    .filter-pill:hover {
+      background: #F1F5F9;
+    }
+    .filter-pill.active {
+      background: #0F172A;
+      color: #FFFFFF;
+      border-color: #0F172A;
+    }
+    .nd-drawer-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      display: none;
+      justify-content: flex-end;
+      z-index: 1100;
+    }
+    .nd-drawer {
+      background: #FFFFFF;
+      width: 100%;
+      max-width: 680px;
+      height: 100%;
+      box-shadow: -4px 0 24px rgba(0, 0, 0, 0.15);
+      display: flex;
+      flex-direction: column;
+    }
+    .nd-drawer-header {
+      padding: 20px 24px;
+      border-bottom: 1px solid #E2E8F0;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      background: #F8FAFC;
+    }
+    .nd-drawer-body {
+      padding: 24px;
+      overflow-y: auto;
+      flex: 1;
+    }
+    .nd-drawer-footer {
+      padding: 16px 24px;
+      border-top: 1px solid #E2E8F0;
+      background: #F8FAFC;
+    }
+    .msg-bubble {
+      padding: 12px 16px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+    .msg-society {
+      background: #EFF6FF;
+      border: 1px solid #BFDBFE;
+      margin-right: 24px;
+    }
+    .msg-platform {
+      background: #F0FDF4;
+      border: 1px solid #BBF7D0;
+      margin-left: 24px;
+    }
+    .msg-internal {
+      background: #FEF3C7;
+      border: 1px solid #F59E0B;
+      margin-left: 24px;
+    }
+  </style>
+</head>
+<body class="nd-app-layout">
+
+  <!-- Top Bar -->
+  <header class="nd-topbar">
+    <div class="nd-topbar-left">
+      <a href="../index.html" class="nd-brand-link">
+        <span class="nd-brand-dot"></span>
+        NexDrop
+      </a>
+      <div class="nd-topbar-divider"></div>
+      <div class="nd-community-badge">
+        <span class="nd-community-name">NexDrop Command Centre</span>
+        <span class="nd-community-subtext">Root Multi-Society Operations</span>
+      </div>
+    </div>
+    <div class="nd-topbar-right">
+      <span class="nd-date-display" id="dateDisplay">TODAY</span>
+      <span class="nd-role-pill-badge" style="background:#0F172A; color:#F8FAFC;">PLATFORM OWNER</span>
+    </div>
+  </header>
+
+  <!-- Sidebar -->
+  <aside class="nd-sidebar">
+    <div class="nd-sidebar-header">
+      <div class="nd-sidebar-property">NEXDROP ROOT</div>
+      <div class="nd-sidebar-property-sub">Command Centre ⌄</div>
+    </div>
+
+    <div class="nd-nav-group-label">PLATFORM GOVERNANCE</div>
+    <nav class="nd-sidebar-nav">
+      <a href="dashboard.html" class="nd-nav-item">
+        <span>Platform Overview</span>
+      </a>
+      <a href="societies.html" class="nd-nav-item">
+        <span>Societies & Admins</span>
+      </a>
+      <a href="society-requests.html" class="nd-nav-item">
+        <span>Onboarding Requests</span>
+      </a>
+      <a href="support.html" class="nd-nav-item active">
+        <span>Support Desk</span>
+      </a>
+      <a href="audit-logs.html" class="nd-nav-item">
+        <span>Platform Audit Logs</span>
+      </a>
+    </nav>
+
+    <div class="nd-sidebar-footer">
+      <div class="nd-user-card">
+        <div class="nd-user-avatar" id="adminAvatar">PO</div>
+        <div class="nd-user-info">
+          <span class="nd-user-name" id="adminName">Platform Owner</span>
+          <span class="nd-user-role-label">Platform Operator</span>
+        </div>
+        <button class="nd-logout-btn" id="logoutBtn" title="Sign out">✕</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Canvas -->
+  <main class="nd-main-wrapper" style="max-width: 1200px;">
+    <div class="nd-workspace-header">
+      <div class="nd-workspace-category">ROOT / PLATFORM SUPPORT OPERATIONS</div>
+      <h1 class="nd-workspace-title">Platform Support Desk.</h1>
+      <p class="nd-workspace-subtitle">CROSS-SOCIETY INCIDENT TRIAGE, HARDWARE DISPUTES, ACCESS RECOVERY & RESOLUTIONS</p>
+    </div>
+
+    <!-- Alert Banner -->
+    <div id="statusAlert" style="display: none; padding: 12px 16px; border-radius: 6px; margin-bottom: 20px; font-size: 0.88rem;"></div>
+
+    <!-- Metrics -->
+    <div class="nd-metrics-row">
+      <div class="nd-metric-card">
+        <span class="nd-metric-number" id="mTotalTickets">0</span>
+        <span class="nd-metric-label">Total Global Tickets</span>
+        <span class="nd-metric-sub">ALL SOCIETIES</span>
+      </div>
+      <div class="nd-metric-card">
+        <span class="nd-metric-number" id="mOpenTickets" style="color: #ea580c;">0</span>
+        <span class="nd-metric-label">Open / Unassigned</span>
+        <span class="nd-metric-sub">IMMEDIATE ACTION REQUIRED</span>
+      </div>
+      <div class="nd-metric-card">
+        <span class="nd-metric-number" id="mCriticalTickets" style="color: #dc2626;">0</span>
+        <span class="nd-metric-label">Critical Priority</span>
+        <span class="nd-metric-sub">SERVICE BLOCKERS</span>
+      </div>
+      <div class="nd-metric-card">
+        <span class="nd-metric-number" id="mResolvedTickets" style="color: #166534;">0</span>
+        <span class="nd-metric-label">Resolved & Closed</span>
+        <span class="nd-metric-sub">HANDLED COMPLIANTLY</span>
+      </div>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="filter-bar">
+      <input type="text" id="searchInput" placeholder="Search by ticket ref (#ISS-...), title, society name, or admin..." class="nd-card-input" style="flex: 1; min-width: 240px; padding: 9px 14px; font-size: 0.88rem;">
+      
+      <select id="societyFilter" class="nd-card-input" style="width: 220px; padding: 9px 12px; font-size: 0.88rem;">
+        <option value="ALL">All Societies</option>
+      </select>
+
+      <div class="filter-pills">
+        <button class="filter-pill active" data-filter="ALL">All Statuses</button>
+        <button class="filter-pill" data-filter="OPEN">Open</button>
+        <button class="filter-pill" data-filter="IN_PROGRESS">In Progress</button>
+        <button class="filter-pill" data-filter="WAITING_FOR_RESPONSE">Waiting</button>
+        <button class="filter-pill" data-filter="RESOLVED">Resolved</button>
+      </div>
+    </div>
+
+    <!-- Tickets Table Card -->
+    <div class="nd-table-card">
+      <div id="ticketsTableContainer">
+        <div style="padding: 40px; text-align: center; color: var(--nd-color-muted);">Loading platform support tickets...</div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Platform Ticket Detail & Triage Drawer -->
+  <div class="nd-drawer-overlay" id="ticketDrawerOverlay">
+    <div class="nd-drawer">
+      <div class="nd-drawer-header">
+        <div>
+          <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 4px;">
+            <code id="drawerTicketRef" style="font-size: 0.88rem; font-weight: 700; background: #E2E8F0; padding: 2px 6px; border-radius: 4px;">#ISS-000000</code>
+            <span id="drawerStatusBadge" class="nd-badge">STATUS</span>
+            <span id="drawerPriorityBadge" class="nd-badge">PRIORITY</span>
+          </div>
+          <h2 id="drawerTitle" style="font-family: var(--nd-font-display); font-size: 1.25rem; margin: 4px 0;">Ticket Title</h2>
+          <div style="font-size: 0.8rem; color: #64748B;">
+            Society: <strong id="drawerSocietyName" style="color: #0F172A;">Society</strong> &bull; Reporter: <span id="drawerReporter">Admin</span> (<span id="drawerReporterEmail">email</span>)
+          </div>
+        </div>
+        <button id="closeDrawerBtn" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: #64748B;">✕</button>
+      </div>
+
+      <div class="nd-drawer-body">
+        <!-- Quick State Controller Strip -->
+        <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 14px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <label style="font-size: 0.8rem; font-weight: 700; text-transform: uppercase; color: #475569;">Update Status:</label>
+            <select id="drawerStatusSelect" class="nd-card-input" style="padding: 6px 10px; font-size: 0.82rem;">
+              <option value="OPEN">OPEN</option>
+              <option value="IN_PROGRESS">IN PROGRESS</option>
+              <option value="WAITING_FOR_RESPONSE">WAITING FOR SOCIETY</option>
+              <option value="RESOLVED">RESOLVED</option>
+              <option value="CLOSED">CLOSED</option>
+            </select>
+            <button id="applyStatusBtn" class="nd-btn nd-btn-outline nd-btn-sm">Apply</button>
+          </div>
+
+          <button id="openResolveDialogBtn" class="nd-btn nd-btn-primary nd-btn-sm" style="background: #166534; border-color: #166534;">
+            Resolve Ticket ✓
+          </button>
+        </div>
+
+        <!-- Issue Description -->
+        <div style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; padding: 16px; margin-bottom: 20px;">
+          <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+            <span style="font-size: 0.75rem; text-transform: uppercase; font-weight: 700; color: #64748B;">Original Incident Description</span>
+            <span id="drawerCategory" class="nd-badge nd-badge-neutral">CATEGORY</span>
+          </div>
+          <div id="drawerDescription" style="font-size: 0.92rem; line-height: 1.5; color: #1E293B; white-space: pre-wrap;">Description</div>
+        </div>
+
+        <!-- Resolution Box if resolved -->
+        <div id="drawerResolutionBox" style="display: none; background: #F0FDF4; border: 1.5px solid #22C55E; border-radius: 8px; padding: 16px; margin-bottom: 20px;">
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
+            <span style="font-weight: 700; color: #166534; font-size: 0.85rem; text-transform: uppercase;">Resolution Log</span>
+            <span id="drawerResolvedAt" style="font-size: 0.78rem; color: #15803D;">Date</span>
+          </div>
+          <div id="drawerResolutionNotes" style="font-size: 0.9rem; color: #14532D; white-space: pre-wrap;">Resolution details...</div>
+        </div>
+
+        <!-- Messages Thread -->
+        <h4 style="font-size: 0.95rem; margin: 0 0 14px 0; color: #0F172A; text-transform: uppercase; letter-spacing: 0.04em;">
+          Communication Trail
+        </h4>
+        <div id="drawerMessagesContainer">
+          <!-- Messages -->
+        </div>
+      </div>
+
+      <div class="nd-drawer-footer">
+        <form id="drawerReplyForm" style="display: flex; flex-direction: column; gap: 10px;">
+          <textarea id="drawerReplyInput" rows="2" placeholder="Write response to Society Admin or internal staff note..." class="nd-card-input" style="width: 100%; padding: 10px; box-sizing: border-box; resize: none; font-size: 0.88rem;" required></textarea>
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+            <label style="display: flex; align-items: center; gap: 6px; font-size: 0.82rem; color: #475569; cursor: pointer;">
+              <input type="checkbox" id="drawerInternalCheck">
+              <span>🔒 Internal Platform Note (Hidden from society admin)</span>
+            </label>
+            <button type="submit" id="drawerSendBtn" class="nd-btn nd-btn-primary nd-btn-sm">
+              Send Message →
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Resolution Modal Dialog -->
+  <div class="nd-modal-overlay" id="resolveModal" style="position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65); display: none; align-items: center; justify-content: center; z-index: 1200; padding: 20px;">
+    <div style="background: #FFFFFF; border-radius: 12px; padding: 28px; width: 100%; max-width: 520px; box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);">
+      <h3 style="font-family: var(--nd-font-display); font-size: 1.25rem; margin: 0 0 8px 0; color: #166534;">Resolve Support Ticket</h3>
+      <p style="font-size: 0.85rem; color: #475569; margin-bottom: 16px;">
+        Provide comprehensive resolution notes for the Society Administrator explaining actions taken or corrective measures implemented.
+      </p>
+      
+      <div style="margin-bottom: 20px;">
+        <label style="display: block; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; margin-bottom: 6px; color: #475569;">
+          Resolution Notes *
+        </label>
+        <textarea id="resolveNotesInput" rows="4" placeholder="e.g. Smart locker firmware v2.4 flashed remotely and bay doors tested successfully with Society Reception." class="nd-card-input" style="width: 100%; padding: 10px; box-sizing: border-box; font-size: 0.88rem;" required></textarea>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 10px;">
+        <button id="cancelResolveBtn" class="nd-btn nd-btn-outline">Cancel</button>
+        <button id="confirmResolveBtn" class="nd-btn nd-btn-primary" style="background: #166534; border-color: #166534;">
+          Confirm Resolution
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { enforceRoleAccess } from '../js/core/auth.js';
+    import { NexDropAPI } from '../js/core/api.js';
+
+    enforceRoleAccess(['PLATFORM_SUPER_ADMIN']);
+
+    const user = NexDropAPI.auth.getCurrentUser();
+    if (user) {
+      document.getElementById('adminName').innerText = user.fullName || 'Platform Owner';
+      const parts = (user.fullName || 'PO').split(' ');
+      document.getElementById('adminAvatar').innerText = parts.length > 1 ? `${parts[0][0]}${parts[1][0]}` : 'PO';
+    }
+
+    document.getElementById('dateDisplay').innerText = new Date().toLocaleDateString('en-US', {
+      weekday: 'short', day: '2-digit', month: 'short', year: 'numeric'
+    }).toUpperCase();
+
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      NexDropAPI.auth.logout();
+    });
+
+    let allTickets = [];
+    let allSocieties = [];
+    let currentFilter = 'ALL';
+    let currentSocietyFilter = 'ALL';
+    let currentSearch = '';
+    let activeTicket = null;
+
+    function showAlert(msg, isError = false) {
+      const el = document.getElementById('statusAlert');
+      el.style.display = 'block';
+      el.style.background = isError ? '#FEF2F2' : '#F0FDF4';
+      el.style.border = isError ? '1px solid #EF4444' : '1px solid #22C55E';
+      el.style.color = isError ? '#991B1B' : '#166534';
+      el.innerText = msg;
+      setTimeout(() => { el.style.display = 'none'; }, 4000);
+    }
+
+    async function init() {
+      await loadSocietiesDropdown();
+      await loadTickets();
+    }
+
+    async function loadSocietiesDropdown() {
+      try {
+        allSocieties = await NexDropAPI.platform.listSocieties();
+        const sel = document.getElementById('societyFilter');
+        sel.innerHTML = '<option value="ALL">All Societies</option>' +
+          (allSocieties || []).map(s => `<option value="${s.id}">${escapeHtml(s.name)} (${escapeHtml(s.code)})</option>`).join('');
+      } catch (err) {
+        console.warn('Failed to load societies for filter:', err);
+      }
+    }
+
+    async function loadTickets() {
+      try {
+        const filters = {};
+        if (currentSocietyFilter !== 'ALL') {
+          filters.societyId = currentSocietyFilter;
+        }
+        const issues = await NexDropAPI.platform.support.listIssues(filters);
+        allTickets = issues || [];
+        updateMetrics();
+        renderTable();
+      } catch (err) {
+        document.getElementById('ticketsTableContainer').innerHTML = `
+          <div style="padding: 32px; text-align: center; color: #DC2626;">
+            Failed to load platform support tickets: ${escapeHtml(err.message)}
+          </div>
+        `;
+      }
+    }
+
+    function updateMetrics() {
+      const total = allTickets.length;
+      const open = allTickets.filter(t => t.status === 'OPEN').length;
+      const critical = allTickets.filter(t => t.priority === 'CRITICAL' && t.status !== 'RESOLVED' && t.status !== 'CLOSED').length;
+      const resolved = allTickets.filter(t => t.status === 'RESOLVED' || t.status === 'CLOSED').length;
+
+      document.getElementById('mTotalTickets').innerText = String(total).padStart(2, '0');
+      document.getElementById('mOpenTickets').innerText = String(open).padStart(2, '0');
+      document.getElementById('mCriticalTickets').innerText = String(critical).padStart(2, '0');
+      document.getElementById('mResolvedTickets').innerText = String(resolved).padStart(2, '0');
+    }
+
+    function renderTable() {
+      const container = document.getElementById('ticketsTableContainer');
+      let filtered = allTickets;
+
+      if (currentFilter !== 'ALL') {
+        filtered = filtered.filter(t => t.status === currentFilter);
+      }
+
+      if (currentSearch.trim()) {
+        const q = currentSearch.toLowerCase();
+        filtered = filtered.filter(t =>
+          (t.title && t.title.toLowerCase().includes(q)) ||
+          (t.referenceNumber && t.referenceNumber.toLowerCase().includes(q)) ||
+          (t.societyName && t.societyName.toLowerCase().includes(q)) ||
+          (t.reportedByName && t.reportedByName.toLowerCase().includes(q)) ||
+          (t.category && t.category.toLowerCase().includes(q))
+        );
+      }
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div style="padding: 40px; text-align: center; color: var(--nd-color-muted);">
+            <div style="font-size: 28px; margin-bottom: 8px;">🛡️</div>
+            <div style="font-weight: 600; color: #475569; margin-bottom: 4px;">No support issues found</div>
+            <p style="margin: 0; font-size: 0.85rem;">No reported tickets match the current status and society filters.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = `
+        <table class="nd-table" style="width: 100%;">
+          <thead>
+            <tr>
+              <th>Ticket Ref</th>
+              <th>Society</th>
+              <th>Subject / Category</th>
+              <th>Priority</th>
+              <th>Status</th>
+              <th>Submitted</th>
+              <th style="text-align: right;">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${filtered.map(t => {
+              const statusBadge = getStatusBadge(t.status);
+              const priorityBadge = getPriorityBadge(t.priority);
+              const dateStr = new Date(t.createdAt).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
+              return `
+                <tr>
+                  <td><code style="font-weight: 700;">#${escapeHtml(t.referenceNumber)}</code></td>
+                  <td>
+                    <strong>${escapeHtml(t.societyName || 'Society')}</strong>
+                    <div style="font-size: 0.78rem; color: #64748B;">Admin: ${escapeHtml(t.reportedByName || '—')}</div>
+                  </td>
+                  <td>
+                    <strong>${escapeHtml(t.title)}</strong>
+                    <div style="font-size: 0.78rem; color: #64748B;">${escapeHtml(t.category || 'GENERAL')}</div>
+                  </td>
+                  <td>${priorityBadge}</td>
+                  <td>${statusBadge}</td>
+                  <td style="font-size: 0.85rem; color: #64748B;">${dateStr}</td>
+                  <td style="text-align: right;">
+                    <button class="nd-btn nd-btn-outline nd-btn-sm view-ticket-btn" data-id="${t.id}">
+                      Inspect & Triage ↗
+                    </button>
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      `;
+
+      document.querySelectorAll('.view-ticket-btn').forEach(btn => {
+        btn.addEventListener('click', () => openTicketDrawer(btn.dataset.id));
+      });
+    }
+
+    async function openTicketDrawer(ticketId) {
+      try {
+        const ticket = await NexDropAPI.platform.support.getIssue(ticketId);
+        activeTicket = ticket;
+
+        document.getElementById('drawerTicketRef').innerText = `#${ticket.referenceNumber}`;
+        document.getElementById('drawerTitle').innerText = ticket.title;
+        document.getElementById('drawerSocietyName').innerText = ticket.societyName || 'Society';
+        document.getElementById('drawerReporter').innerText = ticket.reportedByName || 'Admin';
+        document.getElementById('drawerReporterEmail').innerText = ticket.reportedByEmail || '';
+        document.getElementById('drawerCategory').innerText = ticket.category || 'GENERAL';
+        document.getElementById('drawerDescription').innerText = ticket.description;
+
+        const statusEl = document.getElementById('drawerStatusBadge');
+        statusEl.className = `nd-badge ${getStatusBadgeClass(ticket.status)}`;
+        statusEl.innerText = ticket.status;
+
+        const priorityEl = document.getElementById('drawerPriorityBadge');
+        priorityEl.className = `nd-badge ${getPriorityBadgeClass(ticket.priority)}`;
+        priorityEl.innerText = ticket.priority;
+
+        document.getElementById('drawerStatusSelect').value = ticket.status;
+
+        const resBox = document.getElementById('drawerResolutionBox');
+        if (ticket.status === 'RESOLVED' || ticket.status === 'CLOSED') {
+          resBox.style.display = 'block';
+          document.getElementById('drawerResolutionNotes').innerText = ticket.resolutionNotes || 'No notes provided.';
+          document.getElementById('drawerResolvedAt').innerText = ticket.resolvedAt ? new Date(ticket.resolvedAt).toLocaleString() : '';
+        } else {
+          resBox.style.display = 'none';
+        }
+
+        renderDrawerMessages(ticket.messages || []);
+        document.getElementById('ticketDrawerOverlay').style.display = 'flex';
+      } catch (err) {
+        showAlert('Failed to load ticket details: ' + err.message, true);
+      }
+    }
+
+    function renderDrawerMessages(messages) {
+      const container = document.getElementById('drawerMessagesContainer');
+      if (!messages || messages.length === 0) {
+        container.innerHTML = '<div style="padding: 16px; text-align: center; color: #94A3B8; font-size: 0.88rem;">No messages exchanged yet. Reply to the Society Admin below.</div>';
+        return;
+      }
+
+      container.innerHTML = messages.map(m => {
+        let bubbleClass = 'msg-society';
+        let badge = 'SOCIETY ADMIN';
+        if (m.senderRole === 'PLATFORM_SUPER_ADMIN') {
+          bubbleClass = m.isInternalNote ? 'msg-internal' : 'msg-platform';
+          badge = m.isInternalNote ? '🔒 INTERNAL PLATFORM NOTE' : 'PLATFORM TEAM';
+        }
+
+        return `
+          <div class="msg-bubble ${bubbleClass}">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 0.75rem; font-weight: 700; color: #475569;">
+              <span>${escapeHtml(m.senderName)} (${badge})</span>
+              <span style="font-weight: 400; color: #64748B;">${new Date(m.createdAt).toLocaleString()}</span>
+            </div>
+            <div>${escapeHtml(m.message)}</div>
+          </div>
+        `;
+      }).join('');
+      container.scrollTop = container.scrollHeight;
+    }
+
+    // Apply Status Update
+    document.getElementById('applyStatusBtn').addEventListener('click', async () => {
+      if (!activeTicket) return;
+      const newStatus = document.getElementById('drawerStatusSelect').value;
+
+      try {
+        await NexDropAPI.platform.support.updateStatus(activeTicket.id, newStatus);
+        showAlert(`Status updated to ${newStatus}.`);
+        await openTicketDrawer(activeTicket.id);
+        await loadTickets();
+      } catch (err) {
+        showAlert('Failed to update status: ' + err.message, true);
+      }
+    });
+
+    // Send Message
+    document.getElementById('drawerReplyForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('drawerReplyInput');
+      const text = input.value.trim();
+      const isInternal = document.getElementById('drawerInternalCheck').checked;
+      if (!text || !activeTicket) return;
+
+      const sendBtn = document.getElementById('drawerSendBtn');
+      sendBtn.disabled = true;
+      sendBtn.innerText = 'Sending...';
+
+      try {
+        await NexDropAPI.platform.support.addMessage(activeTicket.id, {
+          message: text,
+          isInternalNote: isInternal
+        });
+        input.value = '';
+        document.getElementById('drawerInternalCheck').checked = false;
+        await openTicketDrawer(activeTicket.id);
+        showAlert('Message recorded successfully.');
+      } catch (err) {
+        showAlert('Failed to send message: ' + err.message, true);
+      } finally {
+        sendBtn.disabled = false;
+        sendBtn.innerText = 'Send Message →';
+      }
+    });
+
+    // Resolve Ticket Dialog
+    document.getElementById('openResolveDialogBtn').addEventListener('click', () => {
+      document.getElementById('resolveNotesInput').value = '';
+      document.getElementById('resolveModal').style.display = 'flex';
+    });
+    document.getElementById('cancelResolveBtn').addEventListener('click', () => {
+      document.getElementById('resolveModal').style.display = 'none';
+    });
+    document.getElementById('confirmResolveBtn').addEventListener('click', async () => {
+      const notes = document.getElementById('resolveNotesInput').value.trim();
+      if (!notes) {
+        alert('Please provide resolution notes before confirming.');
+        return;
+      }
+
+      try {
+        await NexDropAPI.platform.support.resolveIssue(activeTicket.id, notes);
+        document.getElementById('resolveModal').style.display = 'none';
+        showAlert('Ticket resolved and closed successfully.');
+        await openTicketDrawer(activeTicket.id);
+        await loadTickets();
+      } catch (err) {
+        showAlert('Failed to resolve ticket: ' + err.message, true);
+      }
+    });
+
+    // Close Drawer
+    document.getElementById('closeDrawerBtn').addEventListener('click', () => {
+      document.getElementById('ticketDrawerOverlay').style.display = 'none';
+      activeTicket = null;
+    });
+
+    // Filter pills
+    document.querySelectorAll('.filter-pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        document.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
+        pill.classList.add('active');
+        currentFilter = pill.dataset.filter;
+        renderTable();
+      });
+    });
+
+    document.getElementById('societyFilter').addEventListener('change', (e) => {
+      currentSocietyFilter = e.target.value;
+      loadTickets();
+    });
+
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      currentSearch = e.target.value;
+      renderTable();
+    });
+
+    function getStatusBadge(status) {
+      return `<span class="nd-badge ${getStatusBadgeClass(status)}">${status}</span>`;
+    }
+    function getStatusBadgeClass(status) {
+      if (status === 'OPEN') return 'nd-badge-warning';
+      if (status === 'IN_PROGRESS') return 'nd-badge-info';
+      if (status === 'WAITING_FOR_RESPONSE') return 'nd-badge-neutral';
+      if (status === 'RESOLVED') return 'nd-badge-success';
+      return 'nd-badge-neutral';
+    }
+
+    function getPriorityBadge(priority) {
+      return `<span class="nd-badge ${getPriorityBadgeClass(priority)}">${priority}</span>`;
+    }
+    function getPriorityBadgeClass(p) {
+      if (p === 'CRITICAL') return 'nd-badge-danger';
+      if (p === 'HIGH') return 'nd-badge-warning';
+      return 'nd-badge-neutral';
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    init();
+  </script>
+</body>
+</html>
+

@@ -38,6 +38,13 @@ public class StaffInvitation {
     @Column(name = "token_hash", nullable = false, unique = true, length = 64)
     private String tokenHash;
 
+    @Column(name = "staff_login_id", length = 32)
+    private String staffLoginId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "invitation_type", nullable = false, length = 30)
+    private InvitationType invitationType = InvitationType.ACTIVATION;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "role", nullable = false, length = 30)
     private UserRole role;
@@ -51,8 +58,8 @@ public class StaffInvitation {
     @Column(name = "phone_number", nullable = false, length = 20)
     private String phoneNumber;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "invited_by_user_id", nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY, optional = true)
+    @JoinColumn(name = "invited_by_user_id", nullable = true)
     private User invitedByUser;
 
     @Column(name = "expires_at", nullable = false)
@@ -135,6 +142,22 @@ public class StaffInvitation {
         this.tokenHash = tokenHash;
     }
 
+    public String getStaffLoginId() {
+        return staffLoginId;
+    }
+
+    public void setStaffLoginId(String staffLoginId) {
+        this.staffLoginId = staffLoginId;
+    }
+
+    public InvitationType getInvitationType() {
+        return invitationType;
+    }
+
+    public void setInvitationType(InvitationType invitationType) {
+        this.invitationType = invitationType;
+    }
+
     public UserRole getRole() {
         return role;
     }
@@ -205,6 +228,11 @@ public class StaffInvitation {
 
     public void setRevokedAt(LocalDateTime revokedAt) {
         this.revokedAt = revokedAt;
+    }
+
+    public void revoke() {
+        this.status = InvitationStatus.REVOKED;
+        this.revokedAt = LocalDateTime.now();
     }
 
     public LocalDateTime getCreatedAt() {

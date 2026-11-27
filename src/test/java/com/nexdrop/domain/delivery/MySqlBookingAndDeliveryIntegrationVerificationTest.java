@@ -73,12 +73,6 @@ class MySqlBookingAndDeliveryIntegrationVerificationTest {
     private DeliveryAssignmentRepository deliveryAssignmentRepository;
 
     @Autowired
-    private DeliveryAttemptRepository deliveryAttemptRepository;
-
-    @Autowired
-    private HandoverOtpRepository handoverOtpRepository;
-
-    @Autowired
     private DeliveryService deliveryService;
 
     @Autowired
@@ -106,6 +100,10 @@ class MySqlBookingAndDeliveryIntegrationVerificationTest {
         jdbcTemplate.update("DELETE FROM delivery_slots");
         jdbcTemplate.update("DELETE FROM notifications");
         jdbcTemplate.update("DELETE FROM parcels");
+        jdbcTemplate.update("DELETE FROM staff_invitations");
+        jdbcTemplate.update("DELETE FROM account_audit_logs");
+        jdbcTemplate.update("DELETE FROM platform_audit_logs");
+        jdbcTemplate.update("DELETE FROM society_registration_requests");
         jdbcTemplate.update("DELETE FROM users");
         jdbcTemplate.update("DELETE FROM apartment_units");
         jdbcTemplate.update("DELETE FROM buildings");

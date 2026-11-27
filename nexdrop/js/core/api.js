@@ -24,7 +24,7 @@ export const STORAGE_KEYS = {
  */
 export async function apiRequest(endpoint, options = {}) {
   const url = `${API_CONFIG.BASE_URL}${endpoint}`;
-  const token = localStorage.getItem(STORAGE_KEYS.TOKEN) || sessionStorage.getItem(STORAGE_KEYS.TOKEN);
+  const token = sessionStorage.getItem(STORAGE_KEYS.TOKEN) || localStorage.getItem(STORAGE_KEYS.TOKEN);
 
   const headers = {
     'Content-Type': 'application/json',
@@ -137,9 +137,9 @@ export const NexDropAPI = {
       return response;
     },
 
-    async loginRole(role, phoneNumber, password, societyId = null) {
+    async loginRole(role, identifier, password, societyId = null) {
       const endpoint = `/auth/${role.toLowerCase()}/login`;
-      const payload = { phoneNumber, password };
+      const payload = { phoneNumber: identifier, loginId: identifier, password };
       if (societyId) payload.societyId = Number(societyId);
 
       const response = await apiRequest(endpoint, {
@@ -162,16 +162,50 @@ export const NexDropAPI = {
       return this.loginRole('RESIDENT', phoneNumber, password, societyId);
     },
 
-    async receptionLogin(phoneNumber, password, societyId) {
-      return this.loginRole('RECEPTION', phoneNumber, password, societyId);
+    async receptionLogin(identifier, password, societyId) {
+      return this.loginRole('RECEPTION', identifier, password, societyId);
     },
 
-    async runnerLogin(phoneNumber, password, societyId) {
-      return this.loginRole('RUNNER', phoneNumber, password, societyId);
+    async runnerLogin(identifier, password, societyId) {
+      return this.loginRole('RUNNER', identifier, password, societyId);
     },
 
     async adminLogin(phoneNumber, password, societyId) {
       return this.loginRole('ADMIN', phoneNumber, password, societyId);
+    },
+
+    async platformLogin(identifier, password) {
+      const payload = { phoneNumber: identifier, loginId: identifier, password };
+      const response = await apiRequest('/auth/platform/login', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+
+      if (response && response.accessToken) {
+        sessionStorage.setItem(STORAGE_KEYS.TOKEN, response.accessToken);
+        sessionStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(response.user));
+        localStorage.setItem(STORAGE_KEYS.TOKEN, response.accessToken);
+        localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(response.user));
+        response.token = response.accessToken;
+        response.role = response.user?.role;
+      }
+      return response;
+    },
+
+    async requestAdminPasswordReset(staffLoginId, requestNote = '') {
+      return await apiRequest('/public/admin-password-requests', {
+        method: 'POST',
+        body: JSON.stringify({ staffLoginId, requestNote })
+      });
+    },
+
+    async bootstrapPlatformSuperAdmin(payload, secret = null) {
+      const headers = secret ? { 'X-Platform-Bootstrap-Secret': secret } : {};
+      return await apiRequest('/auth/bootstrap/platform-super-admin', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(payload)
+      });
     },
 
     async registerResident(payload) {
@@ -191,13 +225,32 @@ export const NexDropAPI = {
     },
 
     async getInvitationDetails(token) {
-      return await apiRequest(`/auth/invitation-details?token=${encodeURIComponent(token)}`);
+      return await apiRequest('/auth/invitation-details', {
+        method: 'POST',
+        body: JSON.stringify({ token: token ? token.trim() : '' })
+      });
     },
 
-    async activateAccount(token, password) {
+    async activateAccount(token, password, staffLoginId = null) {
+      const payload = { token, password };
+      if (staffLoginId) payload.staffLoginId = staffLoginId;
       return await apiRequest('/auth/activate-account', {
         method: 'POST',
-        body: JSON.stringify({ token, password })
+        body: JSON.stringify(payload)
+      });
+    },
+
+    async changeStaffPassword(currentPassword, newPassword) {
+      return await apiRequest('/auth/staff/change-password', {
+        method: 'POST',
+        body: JSON.stringify({ currentPassword, newPassword })
+      });
+    },
+
+    async resetStaffPasswordWithCode(staffLoginId, resetCode, newPassword) {
+      return await apiRequest('/auth/staff/reset-password', {
+        method: 'POST',
+        body: JSON.stringify({ staffLoginId, resetCode, newPassword })
       });
     },
 
@@ -573,10 +626,80 @@ export const NexDropAPI = {
       return await apiRequest(q);
     },
 
+    async updateStaffStatus(userId, active) {
+      return await apiRequest(`/admin/staff/${userId}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify({ active })
+      });
+    },
+
     async toggleStaffStatus(userId) {
       return await apiRequest(`/admin/staff/${userId}/toggle-status`, {
         method: 'PATCH'
       });
+    },
+
+    async verifyResidentUnit(residentId, verified) {
+      return await apiRequest(`/admin/residents/${residentId}/verify-unit`, {
+        method: 'PATCH',
+        body: JSON.stringify({ verified })
+      });
+    },
+
+    async resetStaffPassword(userId, societyId = null) {
+      let q = `/admin/staff/${userId}/reset-password`;
+      if (societyId) q += `?societyId=${societyId}`;
+      return await apiRequest(q, {
+        method: 'POST'
+      });
+    },
+
+    async getStaffDetails(userId, societyId = null) {
+      let q = `/admin/staff/${userId}`;
+      if (societyId) q += `?societyId=${societyId}`;
+      return await apiRequest(q);
+    },
+
+    async listResidents(societyId = null) {
+      let q = '/admin/residents';
+      if (societyId) q += `?societyId=${societyId}`;
+      return await apiRequest(q);
+    },
+
+    async listRunnerAssignments(societyId = null) {
+      let q = '/admin/runner-assignments';
+      if (societyId) q += `?societyId=${societyId}`;
+      return await apiRequest(q);
+    },
+
+    support: {
+      async createIssue(payload) {
+        return await apiRequest('/admin/support-issues', {
+          method: 'POST',
+          body: JSON.stringify(payload)
+        });
+      },
+
+      async listIssues() {
+        return await apiRequest('/admin/support-issues');
+      },
+
+      async getIssue(id) {
+        return await apiRequest(`/admin/support-issues/${id}`);
+      },
+
+      async addMessage(id, payload) {
+        return await apiRequest(`/admin/support-issues/${id}/messages`, {
+          method: 'POST',
+          body: JSON.stringify(payload)
+        });
+      },
+
+      async reopenIssue(id) {
+        return await apiRequest(`/admin/support-issues/${id}/reopen`, {
+          method: 'POST'
+        });
+      }
     }
   },
 
@@ -656,6 +779,170 @@ export const NexDropAPI = {
       return await apiRequest('/notifications/stream/ticket', {
         method: 'POST',
       });
+    }
+  },
+
+  // Public Onboarding
+  public: {
+    async registerSociety(payload) {
+      return await apiRequest('/public/society-registrations', {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      });
+    }
+  },
+
+  // Platform Super Admin
+  platform: {
+    async getStats() {
+      return await apiRequest('/platform/stats');
+    },
+
+    async listApplications(status = null) {
+      let q = '/platform/society-requests';
+      if (status && status !== 'ALL') q += `?status=${encodeURIComponent(status)}`;
+      return await apiRequest(q);
+    },
+
+    async getApplicationDetails(id) {
+      return await apiRequest(`/platform/society-requests/${id}`);
+    },
+
+    async approveApplication(id) {
+      return await apiRequest(`/platform/society-requests/${id}/approve`, {
+        method: 'POST'
+      });
+    },
+
+    async rejectApplication(id, reason) {
+      return await apiRequest(`/platform/society-requests/${id}/reject`, {
+        method: 'POST',
+        body: JSON.stringify({ reason })
+      });
+    },
+
+    async listSocieties(status = null) {
+      let q = '/platform/societies';
+      if (status && status !== 'ALL') q += `?status=${encodeURIComponent(status)}`;
+      return await apiRequest(q);
+    },
+
+    async approveSociety(id) {
+      return await apiRequest(`/platform/societies/${id}/approve`, {
+        method: 'POST'
+      });
+    },
+
+    async rejectSociety(id, reason) {
+      return await apiRequest(`/platform/societies/${id}/reject`, {
+        method: 'POST',
+        body: JSON.stringify({ reason })
+      });
+    },
+
+    async getSocietyDetails(id) {
+      return await apiRequest(`/platform/societies/${id}`);
+    },
+
+    async getSociety(id) {
+      return await this.getSocietyDetails(id);
+    },
+
+    async suspendSociety(id, reason) {
+      return await apiRequest(`/platform/societies/${id}/suspend`, {
+        method: 'POST',
+        body: JSON.stringify({ reason })
+      });
+    },
+
+    async reactivateSociety(id) {
+      return await apiRequest(`/platform/societies/${id}/reactivate`, {
+        method: 'POST'
+      });
+    },
+
+    async listAuditLogs() {
+      return await apiRequest('/platform/audit-logs');
+    },
+
+    async getSocietyUsers(societyId) {
+      return await apiRequest(`/platform/societies/${societyId}/users`);
+    },
+
+    async updateSocietyUserStatus(societyId, userId, active) {
+      return await apiRequest(`/platform/societies/${societyId}/users/${userId}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify({ active })
+      });
+    },
+
+    async resetSocietyAdminPassword(societyId) {
+      return await apiRequest(`/platform/societies/${societyId}/admin/reset-password`, {
+        method: 'POST'
+      });
+    },
+
+    async listAdminPasswordRequests(status = null) {
+      const query = status ? `?status=${encodeURIComponent(status)}` : '';
+      return await apiRequest(`/platform/admin-password-requests${query}`);
+    },
+
+    async issueAdminPasswordRequestReset(requestId) {
+      return await apiRequest(`/platform/admin-password-requests/${requestId}/issue-reset`, { method: 'POST' });
+    },
+
+    async rejectAdminPasswordRequest(requestId, reason) {
+      return await apiRequest(`/platform/admin-password-requests/${requestId}/reject`, {
+        method: 'POST', body: JSON.stringify({ reason })
+      });
+    },
+
+    async getSocietyUsage(societyId) {
+      return await apiRequest(`/platform/societies/${societyId}/usage`);
+    },
+
+    support: {
+      async listIssues(filters = {}) {
+        let q = '/platform/support-issues';
+        const params = new URLSearchParams();
+        if (filters.societyId) params.append('societyId', filters.societyId);
+        if (filters.status) params.append('status', filters.status);
+        if (filters.priority) params.append('priority', filters.priority);
+        const qs = params.toString();
+        if (qs) q += `?${qs}`;
+        return await apiRequest(q);
+      },
+
+      async getIssue(id) {
+        return await apiRequest(`/platform/support-issues/${id}`);
+      },
+
+      async addMessage(id, payload) {
+        return await apiRequest(`/platform/support-issues/${id}/messages`, {
+          method: 'POST',
+          body: JSON.stringify(payload)
+        });
+      },
+
+      async updateStatus(id, status) {
+        return await apiRequest(`/platform/support-issues/${id}/status`, {
+          method: 'PATCH',
+          body: JSON.stringify({ status })
+        });
+      },
+
+      async resolveIssue(id, resolutionNotes) {
+        return await apiRequest(`/platform/support-issues/${id}/resolve`, {
+          method: 'POST',
+          body: JSON.stringify({ resolutionNotes })
+        });
+      },
+
+      async reopenIssue(id) {
+        return await apiRequest(`/platform/support-issues/${id}/reopen`, {
+          method: 'POST'
+        });
+      }
     }
   }
 };

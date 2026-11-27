@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEXDROP — Platform Compliance Audit Logs</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/app-shell.css">
+  <link rel="stylesheet" href="../css/components.css">
+</head>
+<body class="nd-app-layout">
+
+  <!-- Top Bar -->
+  <header class="nd-topbar">
+    <div class="nd-topbar-left">
+      <a href="../index.html" class="nd-brand-link">
+        <span class="nd-brand-dot"></span>
+        NexDrop
+      </a>
+      <div class="nd-topbar-divider"></div>
+      <div class="nd-community-badge">
+        <span class="nd-community-name">NexDrop Platform</span>
+        <span class="nd-community-subtext">Root Multi-Society Governance</span>
+      </div>
+    </div>
+    <div class="nd-topbar-right">
+      <span class="nd-date-display" id="dateDisplay">TODAY</span>
+      <span class="nd-role-pill-badge" style="background:#0F172A; color:#F8FAFC;">SUPER ADMIN</span>
+    </div>
+  </header>
+
+  <!-- Sidebar -->
+  <aside class="nd-sidebar">
+    <div class="nd-sidebar-header">
+      <div class="nd-sidebar-property">NEXDROP ROOT</div>
+      <div class="nd-sidebar-property-sub">Platform Admin ⌄</div>
+    </div>
+
+    <div class="nd-nav-group-label">GOVERNANCE</div>
+    <nav class="nd-sidebar-nav">
+      <a href="dashboard.html" class="nd-nav-item">
+        <span>Platform Overview</span>
+      </a>
+      <a href="society-requests.html" class="nd-nav-item">
+        <span>Society Requests</span>
+      </a>
+      <a href="societies.html" class="nd-nav-item">
+        <span>Societies Directory</span>
+      </a>
+      <a href="support.html" class="nd-nav-item">
+        <span>Support Desk</span>
+      </a>
+      <a href="audit-logs.html" class="nd-nav-item active">
+        <span>Platform Audit Logs</span>
+      </a>
+    </nav>
+
+    <div class="nd-sidebar-footer">
+      <div class="nd-user-card">
+        <div class="nd-user-avatar" id="adminAvatar">SA</div>
+        <div class="nd-user-info">
+          <span class="nd-user-name" id="adminName">Super Administrator</span>
+          <span class="nd-user-role-label">Platform Operator</span>
+        </div>
+        <button class="nd-logout-btn" id="logoutBtn" title="Sign out">✕</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="nd-main-wrapper">
+    <div class="nd-workspace-header">
+      <div class="nd-workspace-category">COMPLIANCE / AUDIT LOGS</div>
+      <h1 class="nd-workspace-title">Platform Audit Trail.</h1>
+      <p class="nd-workspace-subtitle">IMMUTABLE ADMINISTRATIVE AUDIT LOGS ACROSS ALL TENANTS</p>
+    </div>
+
+    <div class="nd-table-card">
+      <div id="logsTableContainer">
+        <div style="padding: 24px; text-align: center; color: var(--nd-color-muted);">Loading audit trail...</div>
+      </div>
+    </div>
+  </main>
+
+  <script type="module">
+    import { enforceRoleAccess } from '../js/core/auth.js';
+    import { NexDropAPI } from '../js/core/api.js';
+
+    enforceRoleAccess(['PLATFORM_SUPER_ADMIN']);
+
+    const user = NexDropAPI.auth.getCurrentUser();
+    if (user) {
+      document.getElementById('adminName').innerText = user.fullName || 'Platform Super Admin';
+    }
+
+    document.getElementById('dateDisplay').innerText = new Date().toLocaleDateString('en-US', {
+      weekday: 'short', day: '2-digit', month: 'short', year: 'numeric'
+    }).toUpperCase();
+
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      NexDropAPI.auth.logout();
+    });
+
+    async function loadAuditLogs() {
+      const container = document.getElementById('logsTableContainer');
+      container.innerHTML = '<div style="padding: 24px; text-align: center; color: var(--nd-color-muted);">Loading audit trail...</div>';
+
+      try {
+        const logs = await NexDropAPI.platform.listAuditLogs();
+        if (!logs || logs.length === 0) {
+          container.innerHTML = '<div style="padding: 32px; text-align: center; color: var(--nd-color-muted);">No platform audit events recorded yet.</div>';
+          return;
+        }
+
+        container.innerHTML = `
+          <table class="nd-table" style="width: 100%;">
+            <thead>
+              <tr>
+                <th>Timestamp</th>
+                <th>Action</th>
+                <th>Target</th>
+                <th>Details</th>
+                <th>Actor</th>
+                <th>IP Address</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${logs.map(log => `
+                <tr>
+                  <td style="font-family: var(--nd-font-mono); font-size: 0.8rem; white-space: nowrap;">
+                    ${new Date(log.createdAt).toLocaleString()}
+                  </td>
+                  <td>
+                    <code style="font-family: var(--nd-font-mono); font-weight: 700; color: #0F172A; background: #F1F5F9; padding: 2px 6px; border-radius: 4px;">
+                      ${escapeHtml(log.action)}
+                    </code>
+                  </td>
+                  <td style="font-size: 0.82rem;">
+                    <span style="font-weight: 600;">${escapeHtml(log.targetType || 'SYSTEM')}</span>
+                    ${log.targetId ? `<span style="font-family: var(--nd-font-mono); color: #64748B;"> #${escapeHtml(log.targetId)}</span>` : ''}
+                  </td>
+                  <td style="font-size: 0.85rem; max-width: 320px;">
+                    ${escapeHtml(log.details || '—')}
+                  </td>
+                  <td>
+                    ${escapeHtml(log.actorName || 'Platform System')}
+                  </td>
+                  <td style="font-family: var(--nd-font-mono); font-size: 0.8rem; color: #64748B;">
+                    ${escapeHtml(log.ipAddress || '127.0.0.1')}
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+      } catch (err) {
+        container.innerHTML = `<div style="padding: 24px; color: #DC2626; text-align: center;">Error loading audit logs: ${escapeHtml(err.message)}</div>`;
+      }
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m]);
+    }
+
+    loadAuditLogs();
+  </script>
+</body>
+</html>

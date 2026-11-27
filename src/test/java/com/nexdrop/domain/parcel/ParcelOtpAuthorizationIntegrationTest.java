@@ -2,7 +2,7 @@ package com.nexdrop.domain.parcel;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
-import com.nexdrop.config.DemoDataInitializer;
+import com.nexdrop.config.TestFixtureDataInitializer;
 import com.nexdrop.domain.parcel.dto.CreateParcelRequestDto;
 import com.nexdrop.domain.parcel.dto.RequestOtpAccessRequest;
 import com.nexdrop.domain.parcel.dto.RespondOtpAccessRequest;
@@ -38,14 +38,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
-@ActiveProfiles({"test", "demo"})
+@ActiveProfiles({"test", "test-fixtures"})
 public class ParcelOtpAuthorizationIntegrationTest {
 
     @Autowired
     private WebApplicationContext webApplicationContext;
 
     @Autowired
-    private DemoDataInitializer demoDataInitializer;
+    private TestFixtureDataInitializer testFixtureDataInitializer;
 
     @Autowired
     private ParcelRepository parcelRepository;
@@ -80,7 +80,7 @@ public class ParcelOtpAuthorizationIntegrationTest {
     private String adminToken;
     private Long residentId;
     private Long staffId;
-    private Long demoSocietyId;
+    private Long fixtureSocietyId;
 
     @BeforeEach
     void setUp() throws Exception {
@@ -101,10 +101,10 @@ public class ParcelOtpAuthorizationIntegrationTest {
             otpRateLimiter.resetForTesting();
         }
 
-        demoDataInitializer.onApplicationReady();
-        Society demoSociety = societyRepository.findByCode("PO-01")
+        testFixtureDataInitializer.onApplicationReady();
+        Society fixtureSociety = societyRepository.findByCode("TF-01")
                 .orElseGet(() -> societyRepository.findAll().stream().findFirst().orElseThrow());
-        demoSocietyId = demoSociety.getId();
+        fixtureSocietyId = fixtureSociety.getId();
 
         // 1. Login Resident (+919200000002)
         String resLogin = mockMvc.perform(post("/api/v1/auth/login")
@@ -115,7 +115,7 @@ public class ParcelOtpAuthorizationIntegrationTest {
                                     "password": "ResidentPass123!",
                                     "societyId": %d
                                 }
-                                """, demoSocietyId)))
+                                """, fixtureSocietyId)))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
 
@@ -131,7 +131,7 @@ public class ParcelOtpAuthorizationIntegrationTest {
                                     "password": "StaffPass123!",
                                     "societyId": %d
                                 }
-                                """, demoSocietyId)))
+                                """, fixtureSocietyId)))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
 
@@ -147,7 +147,7 @@ public class ParcelOtpAuthorizationIntegrationTest {
                                     "password": "AdminPass123!",
                                     "societyId": %d
                                 }
-                                """, demoSocietyId)))
+                                """, fixtureSocietyId)))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
 
@@ -181,7 +181,7 @@ public class ParcelOtpAuthorizationIntegrationTest {
     @DisplayName("Resident creates parcel request with delivery OTP: Encrypted at rest, never exposed in normal APIs")
     void testResidentCreatesParcelWithOtp() throws Exception {
         CreateParcelRequestDto req = new CreateParcelRequestDto(
-                demoSocietyId,
+                fixtureSocietyId,
                 residentId,
                 null,
                 "Amazon Logistics",
@@ -221,7 +221,7 @@ public class ParcelOtpAuthorizationIntegrationTest {
     @DisplayName("Resident creates parcel request WITHOUT OTP: Reception processes directly without OTP workflow")
     void testResidentCreatesParcelWithoutOtp() throws Exception {
         CreateParcelRequestDto req = new CreateParcelRequestDto(
-                demoSocietyId,
+                fixtureSocietyId,
                 residentId,
                 null,
                 "Blue Dart",
@@ -248,7 +248,7 @@ public class ParcelOtpAuthorizationIntegrationTest {
     void testInitialOneTimeRevealWithoutPriorApproval() throws Exception {
         // 1. Resident registers parcel with OTP
         CreateParcelRequestDto req = new CreateParcelRequestDto(
-                demoSocietyId, residentId, null,
+                fixtureSocietyId, residentId, null,
                 "Amazon Logistics", "Headphones", "AMZ-INIT-101",
                 LocalDate.now(), null, true, "773322"
         );
@@ -295,7 +295,7 @@ public class ParcelOtpAuthorizationIntegrationTest {
     @DisplayName("Concurrency: Simultaneous initial reveal attempts allow exactly one success")
     void testConcurrentInitialRevealAttempts() throws Exception {
         CreateParcelRequestDto req = new CreateParcelRequestDto(
-                demoSocietyId, residentId, null,
+                fixtureSocietyId, residentId, null,
                 "DHL Express", "Important Document", "DHL-INIT-CONC",
                 LocalDate.now(), null, true, "449911"
         );
@@ -319,7 +319,7 @@ public class ParcelOtpAuthorizationIntegrationTest {
             new Thread(() -> {
                 try {
                     startLatch.await();
-                    authorizationService.revealInitialOtp(parcelId, demoSocietyId, staffId);
+                    authorizationService.revealInitialOtp(parcelId, fixtureSocietyId, staffId);
                     successCount.incrementAndGet();
                 } catch (Exception e) {
                     failCount.incrementAndGet();
@@ -345,7 +345,7 @@ public class ParcelOtpAuthorizationIntegrationTest {
     void testCompleteOtpLifecycle() throws Exception {
         // 1. Resident registers parcel with OTP
         CreateParcelRequestDto req = new CreateParcelRequestDto(
-                demoSocietyId, residentId, null,
+                fixtureSocietyId, residentId, null,
                 "Flipkart", "Smartphone", "FLP-88219",
                 LocalDate.now(), null, true, "914820"
         );
@@ -419,7 +419,7 @@ public class ParcelOtpAuthorizationIntegrationTest {
     void testDenyAndRevokeWorkflows() throws Exception {
         // Register parcel
         CreateParcelRequestDto req = new CreateParcelRequestDto(
-                demoSocietyId, residentId, null,
+                fixtureSocietyId, residentId, null,
                 "Delhivery", "Watch", "DLH-992", null, null, true, "1234"
         );
         String createJson = mockMvc.perform(post("/api/v1/parcels/request")
@@ -474,7 +474,7 @@ public class ParcelOtpAuthorizationIntegrationTest {
     @DisplayName("Concurrency: Simultaneous reveals for same authorization grant allows exactly one success")
     void testConcurrentRevealAttempts() throws Exception {
         CreateParcelRequestDto req = new CreateParcelRequestDto(
-                demoSocietyId, residentId, null,
+                fixtureSocietyId, residentId, null,
                 "Amazon", "Kindle", "KND-7711", null, null, true, "554433"
         );
         String createJson = mockMvc.perform(post("/api/v1/parcels/request")
@@ -505,7 +505,7 @@ public class ParcelOtpAuthorizationIntegrationTest {
             new Thread(() -> {
                 try {
                     startLatch.await();
-                    authorizationService.revealOtp(parcelId, authId, demoSocietyId, staffId);
+                    authorizationService.revealOtp(parcelId, authId, fixtureSocietyId, staffId);
                     successCount.incrementAndGet();
                 } catch (Exception e) {
                     failCount.incrementAndGet();
@@ -527,7 +527,7 @@ public class ParcelOtpAuthorizationIntegrationTest {
     @DisplayName("Security & Access Control: IDOR and cross-role violation rejections")
     void testSecurityAndAccessControl() throws Exception {
         CreateParcelRequestDto req = new CreateParcelRequestDto(
-                demoSocietyId, residentId, null,
+                fixtureSocietyId, residentId, null,
                 "Amazon", "Tablet", "SEC-001", null, null, true, "998877"
         );
         String createJson = mockMvc.perform(post("/api/v1/parcels/request")
@@ -554,7 +554,7 @@ public class ParcelOtpAuthorizationIntegrationTest {
     @DisplayName("Security: Admin and Resident roles cannot reveal delivery OTP (Least Privilege)")
     void testUnauthorizedRolesCannotRevealOtp() throws Exception {
         CreateParcelRequestDto req = new CreateParcelRequestDto(
-                demoSocietyId, residentId, null,
+                fixtureSocietyId, residentId, null,
                 "Amazon", "Watch", "SEC-ROLE-001", null, null, true, "123456"
         );
         String createJson = mockMvc.perform(post("/api/v1/parcels/request")
@@ -606,7 +606,7 @@ public class ParcelOtpAuthorizationIntegrationTest {
     @DisplayName("Security: Another staff member cannot reveal a grant assigned to a specific receptionist")
     void testStaffCannotReuseAnotherStaffGrant() throws Exception {
         // Seed a second receptionist in society 1
-        Society society = societyRepository.findById(demoSocietyId).orElseThrow();
+        Society society = societyRepository.findById(fixtureSocietyId).orElseThrow();
         userRepository.findByPhoneNumber("+919100000099").forEach(userRepository::delete);
         User staff2 = new User(society, null, "+919100000099", "staff2@po.com", passwordEncoder.encode("StaffPass123!"), "Staff Two", UserRole.RECEPTION);
         userRepository.save(staff2);
@@ -620,13 +620,13 @@ public class ParcelOtpAuthorizationIntegrationTest {
                                     "password": "StaffPass123!",
                                     "societyId": %d
                                 }
-                                """, demoSocietyId)))
+                                """, fixtureSocietyId)))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         String staff2Token = objectMapper.readTree(staff2Login).get("accessToken").asText();
 
         CreateParcelRequestDto req = new CreateParcelRequestDto(
-                demoSocietyId, residentId, null,
+                fixtureSocietyId, residentId, null,
                 "Amazon", "Phone", "STAFF-GRANT-01", null, null, true, "554433"
         );
         String createJson = mockMvc.perform(post("/api/v1/parcels/request")
@@ -662,7 +662,7 @@ public class ParcelOtpAuthorizationIntegrationTest {
     @DisplayName("Security: NULL expiry or expired grant cannot be revealed")
     void testExpiredAndNullExpiryGrantCannotBeRevealed() throws Exception {
         CreateParcelRequestDto req = new CreateParcelRequestDto(
-                demoSocietyId, residentId, null,
+                fixtureSocietyId, residentId, null,
                 "Amazon", "Laptop", "EXP-001", null, null, true, "991122"
         );
         String createJson = mockMvc.perform(post("/api/v1/parcels/request")
@@ -709,7 +709,7 @@ public class ParcelOtpAuthorizationIntegrationTest {
     void testCrossParcelAuthorizationManipulation() throws Exception {
         // Parcel 1
         CreateParcelRequestDto req1 = new CreateParcelRequestDto(
-                demoSocietyId, residentId, null,
+                fixtureSocietyId, residentId, null,
                 "Amazon", "Item 1", "PARCEL-1-IDOR", null, null, true, "111111"
         );
         String c1 = mockMvc.perform(post("/api/v1/parcels/request")
@@ -721,7 +721,7 @@ public class ParcelOtpAuthorizationIntegrationTest {
 
         // Parcel 2
         CreateParcelRequestDto req2 = new CreateParcelRequestDto(
-                demoSocietyId, residentId, null,
+                fixtureSocietyId, residentId, null,
                 "Flipkart", "Item 2", "PARCEL-2-IDOR", null, null, true, "222222"
         );
         String c2 = mockMvc.perform(post("/api/v1/parcels/request")
@@ -756,7 +756,7 @@ public class ParcelOtpAuthorizationIntegrationTest {
     @DisplayName("Security: Non-OTP parcel cannot use reveal endpoint")
     void testParcelWithoutOtpCannotUseReveal() throws Exception {
         CreateParcelRequestDto req = new CreateParcelRequestDto(
-                demoSocietyId, residentId, null,
+                fixtureSocietyId, residentId, null,
                 "Blue Dart", "Document", "NO-OTP-001", null, null, false, null
         );
         String createJson = mockMvc.perform(post("/api/v1/parcels/request")
@@ -775,7 +775,7 @@ public class ParcelOtpAuthorizationIntegrationTest {
     @DisplayName("Security: Legacy recover-courier-otp cannot bypass or leak pre-registered parcel OTP")
     void testLegacyCourierDelegationCannotLeakPreRegisteredOtp() throws Exception {
         CreateParcelRequestDto req = new CreateParcelRequestDto(
-                demoSocietyId, residentId, null,
+                fixtureSocietyId, residentId, null,
                 "Amazon", "Phone", "LEGACY-BYPASS-01", null, null, true, "987654"
         );
         String createJson = mockMvc.perform(post("/api/v1/parcels/request")
@@ -797,7 +797,7 @@ public class ParcelOtpAuthorizationIntegrationTest {
     @DisplayName("Transaction Safety: Decryption failure triggers rollback; initial reveal remains unconsumed")
     void testDecryptionFailureRollback() throws Exception {
         CreateParcelRequestDto req = new CreateParcelRequestDto(
-                demoSocietyId, residentId, null,
+                fixtureSocietyId, residentId, null,
                 "Amazon", "Speaker", "CORRUPT-OTP-01", null, null, true, "112233"
         );
         String createJson = mockMvc.perform(post("/api/v1/parcels/request")

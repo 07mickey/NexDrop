@@ -58,9 +58,7 @@ async function inspectPage(url) {
           docW,
           winW,
           canvasCount: document.querySelectorAll('canvas').length,
-          canvasRect: document.querySelector('canvas')?.getBoundingClientRect(),
-          demoGuideExists: !!document.getElementById('nexdropDemoGuideModal'),
-          demoGuideOpen: document.getElementById('nexdropDemoGuideModal')?.classList.contains('open')
+          canvasRect: document.querySelector('canvas')?.getBoundingClientRect()
         };
       })()`,
       returnByValue: true

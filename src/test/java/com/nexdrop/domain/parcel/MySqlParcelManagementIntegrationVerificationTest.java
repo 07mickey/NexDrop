@@ -14,9 +14,6 @@ import com.nexdrop.domain.parcel.model.PackageCondition;
 import com.nexdrop.domain.parcel.model.Parcel;
 import com.nexdrop.domain.parcel.model.ParcelStatus;
 import com.nexdrop.domain.parcel.model.PhotoType;
-import com.nexdrop.domain.parcel.repository.ParcelHistoryRepository;
-import com.nexdrop.domain.parcel.repository.ParcelIntakeRepository;
-import com.nexdrop.domain.parcel.repository.ParcelPhotoRepository;
 import com.nexdrop.domain.parcel.repository.ParcelRepository;
 import com.nexdrop.domain.parcel.service.ParcelService;
 import com.nexdrop.domain.user.model.ApartmentUnit;
@@ -36,7 +33,6 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -69,22 +65,10 @@ class MySqlParcelManagementIntegrationVerificationTest {
     private ParcelRepository parcelRepository;
 
     @Autowired
-    private ParcelIntakeRepository intakeRepository;
-
-    @Autowired
-    private ParcelPhotoRepository photoRepository;
-
-    @Autowired
-    private ParcelHistoryRepository historyRepository;
-
-    @Autowired
     private ParcelService parcelService;
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
-
-    @Autowired
-    private TransactionTemplate transactionTemplate;
 
     @BeforeEach
     void setUpDatabase() {
@@ -110,6 +94,10 @@ class MySqlParcelManagementIntegrationVerificationTest {
         jdbcTemplate.update("DELETE FROM parcel_intakes");
         jdbcTemplate.update("DELETE FROM parcel_history");
         jdbcTemplate.update("DELETE FROM parcels");
+        jdbcTemplate.update("DELETE FROM staff_invitations");
+        jdbcTemplate.update("DELETE FROM account_audit_logs");
+        jdbcTemplate.update("DELETE FROM platform_audit_logs");
+        jdbcTemplate.update("DELETE FROM society_registration_requests");
         jdbcTemplate.update("DELETE FROM users");
         jdbcTemplate.update("DELETE FROM apartment_units");
         jdbcTemplate.update("DELETE FROM buildings");

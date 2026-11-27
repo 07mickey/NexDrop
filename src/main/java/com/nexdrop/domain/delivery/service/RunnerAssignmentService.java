@@ -90,6 +90,9 @@ public class RunnerAssignmentService {
         if (runner.getRole() != UserRole.RUNNER) {
             throw new InvalidRunnerAssignmentException("User " + command.runnerId() + " does not have the RUNNER role");
         }
+        if (!runner.isActive()) {
+            throw new InvalidRunnerAssignmentException("Runner " + command.runnerId() + " is deactivated and cannot receive new assignments");
+        }
 
         // 4. Validate booking eligibility with pessimistic write lock
         DeliveryBooking booking = deliveryBookingRepository.findByIdAndSocietyIdWithLock(command.bookingId(), command.societyId())

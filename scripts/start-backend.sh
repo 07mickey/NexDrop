@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ==============================================================================
 # NEXDROP — LOCAL BACKEND STARTUP SCRIPT
-# Starts Spring Boot with MySQL datasource, security keys, and demo role accounts.
+# Starts Spring Boot with the configured MySQL datasource and security keys.
 # ==============================================================================
 
 set -e

@@ -35,8 +35,8 @@ public class User {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "society_id", nullable = false)
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "society_id", nullable = true)
     private Society society;
 
     @ManyToOne(fetch = FetchType.LAZY)
@@ -59,8 +59,20 @@ public class User {
     @Column(name = "role", nullable = false, length = 30)
     private UserRole role;
 
+    @Column(name = "staff_login_id", unique = true, length = 32)
+    private String staffLoginId;
+
+    @Column(name = "token_invalidated_at")
+    private LocalDateTime tokenInvalidatedAt;
+
     @Column(name = "is_active", nullable = false)
     private boolean isActive = true;
+
+    @Column(name = "unit_verified", nullable = false)
+    private boolean unitVerified = true;
+
+    @Column(name = "must_change_password", nullable = false)
+    private boolean mustChangePassword = false;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -162,6 +174,22 @@ public class User {
         this.role = role;
     }
 
+    public String getStaffLoginId() {
+        return staffLoginId;
+    }
+
+    public void setStaffLoginId(String staffLoginId) {
+        this.staffLoginId = staffLoginId;
+    }
+
+    public LocalDateTime getTokenInvalidatedAt() {
+        return tokenInvalidatedAt;
+    }
+
+    public void setTokenInvalidatedAt(LocalDateTime tokenInvalidatedAt) {
+        this.tokenInvalidatedAt = tokenInvalidatedAt;
+    }
+
     public boolean isActive() {
         return isActive;
     }
@@ -170,12 +198,28 @@ public class User {
         isActive = active;
     }
 
+    public boolean isUnitVerified() {
+        return unitVerified;
+    }
+
+    public void setUnitVerified(boolean unitVerified) {
+        this.unitVerified = unitVerified;
+    }
+
     public LocalDateTime getCreatedAt() {
         return createdAt;
     }
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public boolean isMustChangePassword() {
+        return mustChangePassword;
+    }
+
+    public void setMustChangePassword(boolean mustChangePassword) {
+        this.mustChangePassword = mustChangePassword;
     }
 
     public LocalDateTime getUpdatedAt() {
@@ -209,6 +253,7 @@ public class User {
                 ", unitId=" + (unit != null ? unit.getId() : null) +
                 ", phoneNumber='" + phoneNumber + '\'' +
                 ", email='" + email + '\'' +
+                ", staffLoginId='" + staffLoginId + '\'' +
                 ", fullName='" + fullName + '\'' +
                 ", role=" + role +
                 ", isActive=" + isActive +

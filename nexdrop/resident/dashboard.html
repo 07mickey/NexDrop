@@ -24,7 +24,7 @@
       <div class="nd-topbar-divider"></div>
       <div class="nd-community-badge">
         <span class="nd-community-name">The Grove Residences</span>
-        <span class="nd-community-subtext">The Living Lobby / Prototype community</span>
+        <span class="nd-community-subtext">Residential community operations</span>
       </div>
     </div>
     <div class="nd-topbar-right">
@@ -72,7 +72,7 @@
       <div class="nd-user-card">
         <div class="nd-user-avatar" id="userAvatar">AS</div>
         <div class="nd-user-info">
-          <span class="nd-user-name" id="userName">Ananya Shah</span>
+          <span class="nd-user-name" id="userName">Resident</span>
           <span class="nd-user-role-label">Flat A-402 · Resident</span>
         </div>
         <button class="nd-logout-btn" id="logoutBtn" title="Sign out">✕</button>
@@ -84,8 +84,8 @@
   <main class="nd-main-wrapper">
     <div class="nd-workspace-header">
       <div class="nd-workspace-category">02 / RESIDENT PORTAL</div>
-      <h1 class="nd-workspace-title" id="greetingTitle">Good afternoon, Ananya.</h1>
-      <p class="nd-workspace-subtitle" id="userUnitMeta">ANANYA SHAH / A-402 / TOWER A</p>
+      <h1 class="nd-workspace-title" id="greetingTitle">Good afternoon.</h1>
+      <p class="nd-workspace-subtitle" id="userUnitMeta">Your resident account</p>
     </div>
 
     <div class="nd-workspace-grid">
@@ -185,27 +185,12 @@
                 </tr>
               </thead>
               <tbody id="parcelsTableBody">
-                <!-- Dynamically loaded from Spring Boot API -->
                 <tr>
-                  <td class="nd-mono" style="font-weight: 700;">NX-24081</td>
-                  <td>Amazon · Home essentials</td>
-                  <td class="nd-mono">Today, 11:42 AM</td>
-                  <td><span class="nd-badge nd-badge-info">At reception</span></td>
-                  <td><a href="parcel-details.html?id=235" class="nd-btn nd-btn-outline nd-btn-sm">View parcel <span class="nd-arrow">↗</span></a></td>
-                </tr>
-                <tr>
-                  <td class="nd-mono" style="font-weight: 700;">NX-24080</td>
-                  <td>Myntra · Clothing</td>
-                  <td class="nd-mono">Today, 10:56 AM</td>
-                  <td><span class="nd-badge nd-badge-info">At reception</span></td>
-                  <td><a href="parcel-details.html?id=236" class="nd-btn nd-btn-outline nd-btn-sm">View parcel <span class="nd-arrow">↗</span></a></td>
-                </tr>
-                <tr>
-                  <td class="nd-mono" style="font-weight: 700;">NX-24076</td>
-                  <td>Flipkart · Electronics</td>
-                  <td class="nd-mono">Today, 9:35 AM</td>
-                  <td><span class="nd-badge nd-badge-success">On the way</span></td>
-                  <td><a href="parcel-details.html?id=237" class="nd-btn nd-btn-outline nd-btn-sm">Track delivery <span class="nd-arrow">↗</span></a></td>
+                  <td colspan="5" style="padding: 24px;">
+                    <div class="nd-skeleton nd-skeleton-text" style="width: 85%; height: 16px; margin-bottom: 12px;"></div>
+                    <div class="nd-skeleton nd-skeleton-text" style="width: 65%; height: 16px; margin-bottom: 12px;"></div>
+                    <div class="nd-skeleton nd-skeleton-text" style="width: 75%; height: 16px;"></div>
+                  </td>
                 </tr>
               </tbody>
             </table>
@@ -271,23 +256,68 @@
 
     // Sync profile info
     const user = NexDropAPI.auth.getCurrentUser();
+    const isUnitVerified = user?.unitVerified !== false;
+
     if (user) {
       const displayName = user.fullName || user.name || 'Resident';
-      const unit = user.unitNumber || user.flatNumber || 'A-402';
+      const unit = user.unitNumber || user.flatNumber || 'Unit not assigned';
       document.getElementById('userName').innerText = displayName;
       document.getElementById('greetingTitle').innerText = `Good day, ${displayName.split(' ')[0]}.`;
       document.getElementById('userAvatar').innerText = displayName.split(' ').map(n=>n[0]).join('').slice(0, 2).toUpperCase();
-      if (document.getElementById('unitPillBadge')) document.getElementById('unitPillBadge').innerText = unit;
+      if (document.getElementById('unitPillBadge')) {
+        document.getElementById('unitPillBadge').innerText = isUnitVerified ? unit : `${unit} (PENDING)`;
+        if (!isUnitVerified) {
+          document.getElementById('unitPillBadge').style.background = '#FEF3C7';
+          document.getElementById('unitPillBadge').style.color = '#92400E';
+        }
+      }
       document.getElementById('userUnitMeta').innerText = `${displayName.toUpperCase()} / ${unit} / TOWER A`;
     }
 
     // Initialize Tower Wayfinding
-    new TowerWayfinding('#residentTowerWayfinding', { highlightedFloor: 4, activeTag: 'Floor 04 / A-402' });
+    new TowerWayfinding('#residentTowerWayfinding', { highlightedFloor: 4, activeTag: `Floor 04 / ${user?.unitNumber || 'Your home'}` });
 
     // Logout handler
     document.getElementById('logoutBtn').addEventListener('click', () => {
       NexDropAPI.auth.logout();
     });
+
+    // Check unit verification
+    if (!isUnitVerified) {
+      const primaryCol = document.querySelector('.nd-workspace-primary');
+      if (primaryCol) {
+        const banner = document.createElement('div');
+        banner.className = 'nd-card';
+        banner.style.cssText = 'background: #FEF3C7; border: 1.5px solid #D97706; margin-bottom: 24px; padding: 20px;';
+        banner.innerHTML = `
+          <div style="display: flex; align-items: flex-start; gap: 14px;">
+            <div style="font-size: 1.8rem; line-height: 1;">⚠️</div>
+            <div>
+              <h3 style="font-family: var(--nd-font-display); font-size: 1.25rem; color: #92400E; margin-bottom: 6px;">
+                Unit Ownership Pending Verification
+              </h3>
+              <p style="font-size: 0.9rem; color: #78350F; line-height: 1.5; margin: 0;">
+                Your registration for <strong>Flat ${user?.unitNumber || 'assigned unit'}</strong> is awaiting administrator approval.
+                For privacy and security, parcel records and delivery operations are temporarily locked until verified.
+              </p>
+            </div>
+          </div>
+        `;
+        primaryCol.insertBefore(banner, primaryCol.firstChild);
+      }
+      const tbody = document.getElementById('parcelsTableBody');
+      if (tbody) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="5" style="text-align: center; padding: 32px; color: #92400E; background: #FFFBEB;">
+              🔒 Parcel access restricted until unit ownership is verified by management.
+            </td>
+          </tr>
+        `;
+      }
+    } else {
+      loadResidentParcels();
+    }
 
     // Fetch real parcel data from Spring Boot API
     async function loadResidentParcels() {

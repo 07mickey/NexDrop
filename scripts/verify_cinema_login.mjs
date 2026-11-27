@@ -2,7 +2,7 @@ import { spawn } from 'child_process';
 import fs from 'fs';
 import path from 'path';
 
-const ARTIFACT_DIR = '/Users/manojv/.gemini/antigravity/brain/16cfdd6a-b01c-4a7d-9599-7554323d189c';
+const ARTIFACT_DIR = '/Users/manojv/Documents/Codex/2026-11-27/referenced-chatgpt-conversation-this-is-an/outputs';
 
 async function main() {
   const chrome = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', [
@@ -19,10 +19,10 @@ async function main() {
 
   try {
     console.log('\n======================================================');
-    console.log('  TESTING CINEMATIC LOGIN WITH IMAGE 2 WHITE CARD UI  ');
+    console.log('  TESTING SOCIETY ADMIN LOGIN AND PASSWORD REQUEST UI  ');
     console.log('======================================================');
 
-    let tab = await fetch('http://127.0.0.1:9222/json/new?http://localhost:5500/nexdrop/login.html', { method: 'PUT' }).then(r => r.json());
+    let tab = await fetch('http://127.0.0.1:9222/json/new?http://localhost:5500/nexdrop/admin/login.html', { method: 'PUT' }).then(r => r.json());
     let ws = new WebSocket(tab.webSocketDebuggerUrl);
     let msgId = 1;
     let callbacks = new Map();
@@ -51,21 +51,20 @@ async function main() {
     await send('Page.enable');
     await new Promise(r => setTimeout(r, 2000));
 
-    // 1. Evaluate Desktop Layout & Visual Styling of the New White Card (Image 2)
+    // 1. Evaluate Desktop Layout, branding, and request controls.
     let desktopEval = await send('Runtime.evaluate', {
       expression: `(() => {
         const img = document.querySelector('.nd-cinema-building-img');
         const giantBrand = document.querySelector('.nd-cinema-giant-brand');
         const authCard = document.querySelector('.nd-cinema-auth-card');
         const submitBtn = document.getElementById('submitBtn');
-        const googleBtn = document.getElementById('googleDemoBtn');
         const cardStyle = authCard ? window.getComputedStyle(authCard) : null;
         const btnStyle = submitBtn ? window.getComputedStyle(submitBtn) : null;
         const brandStyle = giantBrand ? window.getComputedStyle(giantBrand) : null;
-        const rolePills = document.querySelectorAll('.nd-role-pill-btn');
         const inputIcons = document.querySelectorAll('.nd-input-icon');
         const headerLogo = document.querySelector('.nd-cinema-logo-img');
         const cardLogo = document.querySelector('.nd-card-brand-img');
+        const requestLink = document.getElementById('showPasswordRequestBtn');
         
         return {
           windowInnerWidth: window.innerWidth,
@@ -79,9 +78,8 @@ async function main() {
           authCardBorderRadius: cardStyle?.borderRadius,
           authCardBoxShadow: cardStyle?.boxShadow,
           btnBg: btnStyle?.backgroundColor,
-          rolePillsCount: rolePills.length,
           inputIconsCount: inputIcons.length,
-          hasGoogleBtn: !!googleBtn,
+          hasPasswordRequestLink: !!requestLink,
           headerLogoRendered: !!headerLogo && headerLogo.complete && headerLogo.naturalWidth > 0,
           cardLogoRendered: !!cardLogo && cardLogo.complete && cardLogo.naturalWidth > 0
         };
@@ -92,26 +90,20 @@ async function main() {
     const dMetrics = desktopEval.result?.result?.value;
     console.log('White Card & Layout Metrics:\n', JSON.stringify(dMetrics, null, 2));
 
-    // 2. Test Role Switching Pills
-    let roleSwitch = await send('Runtime.evaluate', {
+    // 2. Open the password request panel and verify its fields.
+    const requestPanel = await send('Runtime.evaluate', {
       expression: `(() => {
-        const receptionBtn = document.querySelector('.nd-role-pill-btn[data-role="RECEPTION"]');
-        receptionBtn.click();
-        const phone = document.getElementById('phoneInput').value;
-        const btnText = document.getElementById('submitBtn').innerText;
-        const isSelected = receptionBtn.classList.contains('selected');
-        
-        // Switch to Resident
-        const residentBtn = document.querySelector('.nd-role-pill-btn[data-role="RESIDENT"]');
-        residentBtn.click();
-        const residentPhone = document.getElementById('phoneInput').value;
-        const residentBtnText = document.getElementById('submitBtn').innerText;
-
-        return { receptionPhone: phone, isSelected, residentPhone, residentBtnText };
+        document.getElementById('showPasswordRequestBtn').click();
+        return {
+          expanded: document.getElementById('showPasswordRequestBtn').getAttribute('aria-expanded'),
+          visible: !document.getElementById('passwordRequestPanel').hidden,
+          hasLoginId: !!document.getElementById('requestStaffLoginId'),
+          hasRequestButton: !!document.getElementById('submitPasswordRequestBtn')
+        };
       })()`,
       returnByValue: true
     });
-    console.log('Role Switching Test:', roleSwitch.result?.result?.value);
+    console.log('Password assistance request panel:', requestPanel.result?.result?.value);
 
     // 3. Test Password Visibility Toggle
     let pwdToggle = await send('Runtime.evaluate', {
@@ -134,14 +126,38 @@ async function main() {
       const buffer = Buffer.from(desktopShot.result.data, 'base64');
       fs.writeFileSync('/tmp/nexdrop_login_cinematic_desktop.png', buffer);
       fs.writeFileSync(path.join(ARTIFACT_DIR, 'nexdrop_login_cinematic_desktop.png'), buffer);
-      console.log('Desktop screenshot saved to /tmp and artifact dir.');
+    console.log('Society Admin login screenshot saved to /tmp and outputs.');
     }
 
     // Assertions
     if (dMetrics.imageRenderedHeight < 600) throw new Error('Building image under 600px');
     if (dMetrics.authCardBg !== 'rgb(255, 255, 255)') throw new Error(`Card is not white: ${dMetrics.authCardBg}`);
     if (dMetrics.btnBg !== 'rgb(11, 36, 24)') throw new Error(`Button is not Midnight Evergreen: ${dMetrics.btnBg}`);
-    if (dMetrics.rolePillsCount !== 4) throw new Error(`Expected 4 role pills, got ${dMetrics.rolePillsCount}`);
+    if (!dMetrics.hasPasswordRequestLink) throw new Error('Password assistance request link is missing');
+    if (requestPanel.result?.result?.value?.expanded !== 'true' || !requestPanel.result?.result?.value?.hasLoginId) throw new Error('Password assistance request panel did not open correctly');
+
+    await send('Page.navigate', { url: 'http://localhost:5500/nexdrop/platform/login.html' });
+    await new Promise(r => setTimeout(r, 1000));
+    const platformForm = await send('Runtime.evaluate', {
+      expression: `(() => ({
+        hasForm: !!document.getElementById('platformLoginForm'),
+        identifierRequired: document.getElementById('identifierInput')?.required,
+        passwordRequired: document.getElementById('passwordInput')?.required,
+        hasSubmit: !!document.getElementById('submitBtn'),
+        logoRendered: document.querySelector('.nd-card-brand-img')?.naturalWidth > 0
+      }))()`,
+      returnByValue: true
+    });
+    const platformMetrics = platformForm.result?.result?.value;
+    if (!platformMetrics?.hasForm || !platformMetrics.identifierRequired || !platformMetrics.passwordRequired || !platformMetrics.logoRendered) {
+      throw new Error(`Platform Owner login page is incomplete: ${JSON.stringify(platformMetrics)}`);
+    }
+    const platformShot = await send('Page.captureScreenshot', { format: 'png' });
+    if (platformShot.result?.data) {
+      const buffer = Buffer.from(platformShot.result.data, 'base64');
+      fs.writeFileSync(path.join(ARTIFACT_DIR, 'nexdrop_platform_owner_login.png'), buffer);
+    }
+    console.log('Platform Owner login UI and logo verified.');
 
     ws.close();
 
@@ -150,7 +166,7 @@ async function main() {
     console.log('  TESTING MOBILE VIEWPORT (390x844)                   ');
     console.log('======================================================');
 
-    tab = await fetch('http://127.0.0.1:9222/json/new?http://localhost:5500/nexdrop/login.html', { method: 'PUT' }).then(r => r.json());
+    tab = await fetch('http://127.0.0.1:9222/json/new?http://localhost:5500/nexdrop/admin/login.html', { method: 'PUT' }).then(r => r.json());
     ws = new WebSocket(tab.webSocketDebuggerUrl);
     msgId = 1;
     callbacks = new Map();

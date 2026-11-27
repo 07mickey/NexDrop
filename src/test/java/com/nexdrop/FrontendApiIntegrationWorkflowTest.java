@@ -2,12 +2,11 @@ package com.nexdrop;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.nexdrop.config.DemoDataInitializer;
+import com.nexdrop.config.TestFixtureDataInitializer;
 import com.nexdrop.domain.delivery.model.DeliverySlot;
 import com.nexdrop.domain.delivery.repository.DeliverySlotRepository;
 import com.nexdrop.domain.user.model.Society;
 import com.nexdrop.domain.user.model.User;
-import com.nexdrop.domain.user.repository.ApartmentUnitRepository;
 import com.nexdrop.domain.user.repository.SocietyRepository;
 import com.nexdrop.domain.user.repository.UserRepository;
 import org.junit.jupiter.api.AfterEach;
@@ -39,23 +38,20 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * execute cleanly without encountering HTTP 500 Internal Server Errors.
  */
 @SpringBootTest
-@ActiveProfiles({"test", "demo"})
+@ActiveProfiles({"test", "test-fixtures"})
 public class FrontendApiIntegrationWorkflowTest {
 
     @Autowired
     private WebApplicationContext webApplicationContext;
 
     @Autowired
-    private DemoDataInitializer demoDataInitializer;
+    private TestFixtureDataInitializer testFixtureDataInitializer;
 
     @Autowired
     private SocietyRepository societyRepository;
 
     @Autowired
     private UserRepository userRepository;
-
-    @Autowired
-    private ApartmentUnitRepository unitRepository;
 
     @Autowired
     private DeliverySlotRepository slotRepository;
@@ -66,11 +62,11 @@ public class FrontendApiIntegrationWorkflowTest {
     private MockMvc mockMvc;
     private final ObjectMapper objectMapper = new ObjectMapper().findAndRegisterModules();
 
-    private Long demoSocietyId;
+    private Long fixtureSocietyId;
     private User staffUser;
     private User residentUser;
     private User runnerUser;
-    private Long demoUnitId;
+    private Long fixtureUnitId;
 
     @BeforeEach
     void setUp() {
@@ -78,16 +74,16 @@ public class FrontendApiIntegrationWorkflowTest {
                 .apply(springSecurity())
                 .build();
 
-        // Seed demo environment
-        demoDataInitializer.onApplicationReady();
+        // Seed test fixture environment
+        testFixtureDataInitializer.onApplicationReady();
 
-        Society demoSociety = societyRepository.findByCode("PO-01").orElseThrow();
-        demoSocietyId = demoSociety.getId();
+        Society fixtureSociety = societyRepository.findByCode("TF-01").orElseThrow();
+        fixtureSocietyId = fixtureSociety.getId();
 
-        staffUser = userRepository.findBySocietyIdAndPhoneNumber(demoSocietyId, "+919100000001").orElseThrow();
-        residentUser = userRepository.findBySocietyIdAndPhoneNumber(demoSocietyId, "+919200000002").orElseThrow();
-        runnerUser = userRepository.findBySocietyIdAndPhoneNumber(demoSocietyId, "+919300000003").orElseThrow();
-        demoUnitId = residentUser.getUnit().getId();
+        staffUser = userRepository.findBySocietyIdAndPhoneNumber(fixtureSocietyId, "+919100000001").orElseThrow();
+        residentUser = userRepository.findBySocietyIdAndPhoneNumber(fixtureSocietyId, "+919200000002").orElseThrow();
+        runnerUser = userRepository.findBySocietyIdAndPhoneNumber(fixtureSocietyId, "+919300000003").orElseThrow();
+        fixtureUnitId = residentUser.getUnit().getId();
     }
 
     @AfterEach
@@ -116,7 +112,7 @@ public class FrontendApiIntegrationWorkflowTest {
                     "password": "ResidentPass123!",
                     "societyId": %d
                 }
-                """, demoSocietyId);
+                """, fixtureSocietyId);
 
         MvcResult loginResult = mockMvc.perform(post("/api/v1/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -124,7 +120,7 @@ public class FrontendApiIntegrationWorkflowTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accessToken").isNotEmpty())
                 .andExpect(jsonPath("$.user.role").value("RESIDENT"))
-                .andExpect(jsonPath("$.user.societyId").value(demoSocietyId))
+                .andExpect(jsonPath("$.user.societyId").value(fixtureSocietyId))
                 .andReturn();
 
         String token = objectMapper.readTree(loginResult.getResponse().getContentAsString())
@@ -145,27 +141,27 @@ public class FrontendApiIntegrationWorkflowTest {
 
         // 1. List resident parcels
         mockMvc.perform(get("/api/v1/parcels/resident")
-                        .param("societyId", String.valueOf(demoSocietyId))
+                        .param("societyId", String.valueOf(fixtureSocietyId))
                         .param("residentId", String.valueOf(residentUser.getId()))
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk());
 
         // 2. List eligible parcels
         mockMvc.perform(get("/api/v1/delivery-bookings/eligible-parcels")
-                        .param("societyId", String.valueOf(demoSocietyId))
+                        .param("societyId", String.valueOf(fixtureSocietyId))
                         .param("residentId", String.valueOf(residentUser.getId()))
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk());
 
         // 3. List available delivery slots
         mockMvc.perform(get("/api/v1/delivery-slots/available")
-                        .param("societyId", String.valueOf(demoSocietyId))
+                        .param("societyId", String.valueOf(fixtureSocietyId))
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk());
 
         // 4. List resident bookings
         mockMvc.perform(get("/api/v1/delivery-bookings/resident")
-                        .param("societyId", String.valueOf(demoSocietyId))
+                        .param("societyId", String.valueOf(fixtureSocietyId))
                         .param("residentId", String.valueOf(residentUser.getId()))
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk());
@@ -178,28 +174,28 @@ public class FrontendApiIntegrationWorkflowTest {
 
         // 1. List society parcels
         mockMvc.perform(get("/api/v1/parcels/society")
-                        .param("societyId", String.valueOf(demoSocietyId))
+                        .param("societyId", String.valueOf(fixtureSocietyId))
                         .param("staffId", String.valueOf(staffUser.getId()))
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk());
 
         // 2. List unassigned bookings
         mockMvc.perform(get("/api/v1/delivery-assignments/unassigned")
-                        .param("societyId", String.valueOf(demoSocietyId))
+                        .param("societyId", String.valueOf(fixtureSocietyId))
                         .param("staffId", String.valueOf(staffUser.getId()))
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk());
 
         // 3. List eligible runners
         mockMvc.perform(get("/api/v1/delivery-assignments/eligible-runners")
-                        .param("societyId", String.valueOf(demoSocietyId))
+                        .param("societyId", String.valueOf(fixtureSocietyId))
                         .param("staffId", String.valueOf(staffUser.getId()))
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk());
 
         // 4. List society residents directory (No hardcoded IDs)
         mockMvc.perform(get("/api/v1/society/residents")
-                        .param("societyId", String.valueOf(demoSocietyId))
+                        .param("societyId", String.valueOf(fixtureSocietyId))
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(greaterThanOrEqualTo(1))))
@@ -207,7 +203,7 @@ public class FrontendApiIntegrationWorkflowTest {
 
         // 5. List society apartment units directory
         mockMvc.perform(get("/api/v1/society/units")
-                        .param("societyId", String.valueOf(demoSocietyId))
+                        .param("societyId", String.valueOf(fixtureSocietyId))
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(greaterThanOrEqualTo(1))));
@@ -220,7 +216,7 @@ public class FrontendApiIntegrationWorkflowTest {
 
         // List assigned deliveries
         mockMvc.perform(get("/api/v1/runner/deliveries")
-                        .param("societyId", String.valueOf(demoSocietyId))
+                        .param("societyId", String.valueOf(fixtureSocietyId))
                         .param("runnerId", String.valueOf(runnerUser.getId()))
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk());
@@ -246,7 +242,7 @@ public class FrontendApiIntegrationWorkflowTest {
                     "conditionStatus": "INTACT",
                     "deliveryRestriction": "STANDARD"
                 }
-                """, demoSocietyId, demoUnitId, residentUser.getId(), staffUser.getId());
+                """, fixtureSocietyId, fixtureUnitId, residentUser.getId(), staffUser.getId());
 
         MvcResult intakeResult = mockMvc.perform(post("/api/v1/parcels/intake")
                         .header("Authorization", "Bearer " + staffToken)
@@ -274,7 +270,7 @@ public class FrontendApiIntegrationWorkflowTest {
                     "parcelIds": [%d],
                     "deliveryNotes": "Please leave at door"
                 }
-                """, demoSocietyId, residentUser.getId(), demoUnitId, slotId, parcelId);
+                """, fixtureSocietyId, residentUser.getId(), fixtureUnitId, slotId, parcelId);
 
         MvcResult bookingResult = mockMvc.perform(post("/api/v1/delivery-bookings")
                         .header("Authorization", "Bearer " + residentToken)
@@ -298,7 +294,7 @@ public class FrontendApiIntegrationWorkflowTest {
                     "runnerId": %d,
                     "assignedByUserId": %d
                 }
-                """, demoSocietyId, bookingId, runnerUser.getId(), staffUser.getId());
+                """, fixtureSocietyId, bookingId, runnerUser.getId(), staffUser.getId());
 
         MvcResult assignResult = mockMvc.perform(post("/api/v1/delivery-assignments")
                         .header("Authorization", "Bearer " + staffToken)
@@ -313,7 +309,7 @@ public class FrontendApiIntegrationWorkflowTest {
 
         // Step 4: Resident inspects Handover OTP metadata (status ACTIVE, max 3 attempts)
         mockMvc.perform(get("/api/v1/delivery-bookings/" + bookingId + "/handover-otp")
-                        .param("societyId", String.valueOf(demoSocietyId))
+                        .param("societyId", String.valueOf(fixtureSocietyId))
                         .param("residentId", String.valueOf(residentUser.getId()))
                         .header("Authorization", "Bearer " + residentToken))
                 .andExpect(status().isOk())
@@ -337,7 +333,7 @@ public class FrontendApiIntegrationWorkflowTest {
                         }
                     ]
                 }
-                """, demoSocietyId, assignmentId, bookingId, runnerUser.getId(), rawOtp, parcelId);
+                """, fixtureSocietyId, assignmentId, bookingId, runnerUser.getId(), rawOtp, parcelId);
 
         mockMvc.perform(post("/api/v1/delivery-attempts/verify-otp")
                         .header("Authorization", "Bearer " + runnerToken)
@@ -349,7 +345,7 @@ public class FrontendApiIntegrationWorkflowTest {
 
         // Step 6: Verify parcel status is now DELIVERED_TO_DOORSTEP
         mockMvc.perform(get("/api/v1/parcels/" + parcelId)
-                        .param("societyId", String.valueOf(demoSocietyId))
+                        .param("societyId", String.valueOf(fixtureSocietyId))
                         .header("Authorization", "Bearer " + residentToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("DELIVERED_TO_DOORSTEP"));
@@ -362,7 +358,7 @@ public class FrontendApiIntegrationWorkflowTest {
                     "password": "%s",
                     "societyId": %d
                 }
-                """, phone, password, demoSocietyId);
+                """, phone, password, fixtureSocietyId);
 
         MvcResult result = mockMvc.perform(post("/api/v1/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)

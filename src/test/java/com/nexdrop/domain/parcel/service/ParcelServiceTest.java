@@ -19,9 +19,6 @@ import com.nexdrop.domain.parcel.model.PackageCondition;
 import com.nexdrop.domain.parcel.model.Parcel;
 import com.nexdrop.domain.parcel.model.ParcelStatus;
 import com.nexdrop.domain.parcel.model.PhotoType;
-import com.nexdrop.domain.parcel.repository.ParcelHistoryRepository;
-import com.nexdrop.domain.parcel.repository.ParcelIntakeRepository;
-import com.nexdrop.domain.parcel.repository.ParcelPhotoRepository;
 import com.nexdrop.domain.parcel.repository.ParcelRepository;
 import com.nexdrop.domain.user.model.ApartmentUnit;
 import com.nexdrop.domain.user.model.Building;
@@ -65,15 +62,6 @@ class ParcelServiceTest {
 
     @Autowired
     private ParcelRepository parcelRepository;
-
-    @Autowired
-    private ParcelIntakeRepository intakeRepository;
-
-    @Autowired
-    private ParcelPhotoRepository photoRepository;
-
-    @Autowired
-    private ParcelHistoryRepository historyRepository;
 
     @Autowired
     private ParcelService parcelService;

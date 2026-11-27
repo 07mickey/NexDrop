@@ -18,24 +18,30 @@ import java.util.Optional;
 @Repository
 public interface DeliveryAssignmentRepository extends JpaRepository<DeliveryAssignment, Long> {
 
-    Optional<DeliveryAssignment> findByIdAndSocietyId(Long id, Long societyId);
+        Optional<DeliveryAssignment> findByIdAndSocietyId(Long id, Long societyId);
 
-    Optional<DeliveryAssignment> findBySocietyIdAndBookingIdAndStatusIn(
-            Long societyId, Long bookingId, Collection<AssignmentStatus> statuses);
+        Optional<DeliveryAssignment> findBySocietyIdAndBookingIdAndStatusIn(
+                        Long societyId, Long bookingId, Collection<AssignmentStatus> statuses);
 
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT a FROM DeliveryAssignment a WHERE a.society.id = :societyId AND a.booking.id = :bookingId AND a.status IN :statuses")
-    List<DeliveryAssignment> findBySocietyIdAndBookingIdAndStatusInWithLock(
-            @Param("societyId") Long societyId,
-            @Param("bookingId") Long bookingId,
-            @Param("statuses") Collection<AssignmentStatus> statuses);
+        @Lock(LockModeType.PESSIMISTIC_WRITE)
+        @Query("SELECT a FROM DeliveryAssignment a WHERE a.society.id = :societyId AND a.booking.id = :bookingId AND a.status IN :statuses")
+        List<DeliveryAssignment> findBySocietyIdAndBookingIdAndStatusInWithLock(
+                        @Param("societyId") Long societyId,
+                        @Param("bookingId") Long bookingId,
+                        @Param("statuses") Collection<AssignmentStatus> statuses);
 
-    List<DeliveryAssignment> findBySocietyIdAndBookingIdOrderByAssignedAtDesc(Long societyId, Long bookingId);
+        List<DeliveryAssignment> findBySocietyIdAndBookingIdOrderByAssignedAtDesc(Long societyId, Long bookingId);
 
-    List<DeliveryAssignment> findBySocietyIdAndRunnerIdAndStatus(Long societyId, Long runnerId, AssignmentStatus status);
+        List<DeliveryAssignment> findBySocietyIdAndRunnerIdAndStatus(Long societyId, Long runnerId,
+                        AssignmentStatus status);
 
-    List<DeliveryAssignment> findBySocietyIdAndRunnerIdOrderByAssignedAtDesc(Long societyId, Long runnerId);
+        List<DeliveryAssignment> findBySocietyIdAndRunnerIdOrderByAssignedAtDesc(Long societyId, Long runnerId);
 
-    List<DeliveryAssignment> findBySocietyIdAndStatus(Long societyId, AssignmentStatus status);
+        List<DeliveryAssignment> findBySocietyIdAndStatus(Long societyId, AssignmentStatus status);
+
+        List<DeliveryAssignment> findBySocietyIdOrderByAssignedAtDesc(Long societyId);
+
+    long countByStatus(AssignmentStatus status);
+
+    long countBySocietyIdAndStatus(Long societyId, AssignmentStatus status);
 }
-

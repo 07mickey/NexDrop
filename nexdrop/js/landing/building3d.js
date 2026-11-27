@@ -20,7 +20,7 @@
  *     and an architectural cutaway toggle (ON/OFF).
  *  7. Physical Parcel Journey: Package glides from courier intake to vault RACK-B2,
  *     ascends inside the elevator cabin to Floor 3, and reaches Door 304 with an OTP flash.
- *  8. Synchronized with the 6 Demo Guide Presentation Script buttons.
+ *  8. Provides interactive camera and floor controls for the landing page.
  *
  * Palette: Midnight Evergreen (#0B2418), Warm Cream (#F5F0E5), Deep Olive (#414B32),
  *          Sage Olive (#A3A77A), Soft Sand (#E5DDC9), Charcoal (#302F27).
@@ -249,7 +249,7 @@ export class Building3D {
         { num: `${fIdx}01`, x: -4.5, isTarget: false },
         { num: `${fIdx}02`, x: -1.8, isTarget: false },
         { num: `${fIdx}03`, x: 1.8, isTarget: false },
-        { num: `${fIdx}04`, x: 4.5, isTarget: (fIdx === 3) } // Unit 304 is Vikram Sen's apartment!
+        { num: `${fIdx}04`, x: 4.5, isTarget: (fIdx === 3) } // Highlight the simulated doorstep destination.
       ];
 
       unitNumbers.forEach(u => {
@@ -483,7 +483,7 @@ export class Building3D {
         pos: new THREE.Vector3(7.2, 11.5, 4.8),
         target: new THREE.Vector3(4.5, 3 * floorHeight + 1.2, 0.6),
         title: 'Doorstep Handover (Unit 304)',
-        desc: 'Resident Vikram Sen verified delivery with 4-digit handover OTP at doorstep.'
+        desc: 'A resident completed the doorstep handover after delivery verification.'
       },
       rooftop: {
         pos: new THREE.Vector3(12, 22, 16),
@@ -596,26 +596,6 @@ export class Building3D {
       onReset: () => applyCameraPreset('overview')
     });
 
-    // Wire Global Window Callbacks for Demo Guide 6-Step Script
-    window.nexdropNavigate3DStage = (stageIdx) => {
-      const stageMap = {
-        0: 'overview',
-        1: 'reception',
-        2: 'vault',
-        3: 'doorstep',
-        4: 'vault',
-        5: 'elevator',
-        6: 'doorstep'
-      };
-      const key = stageMap[stageIdx] || 'overview';
-      applyCameraPreset(key);
-    };
-
-    window.nexdropFocus3D = (areaKey) => {
-      applyCameraPreset(areaKey);
-    };
-
-    // ------------------------------------------------------------------------
     // 9. ANIMATION LOOP: SMOOTH CAMERA & PARCEL TRANSIT
     // ------------------------------------------------------------------------
     let clock = new THREE.Clock();

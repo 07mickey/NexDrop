@@ -9,8 +9,13 @@ public record ActivateAccountRequest(
         @NotBlank(message = "Activation token is required")
         String token,
 
+        String staffLoginId,
+
         @NotBlank(message = "Password is required")
         @Size(min = 8, message = "Password must be at least 8 characters long")
         String password
 ) {
+    public ActivateAccountRequest(String token, String password) {
+        this(token, null, password);
+    }
 }

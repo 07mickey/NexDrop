@@ -3,6 +3,10 @@ import fs from 'fs';
 import path from 'path';
 
 const ARTIFACT_DIR = '/Users/manojv/.gemini/antigravity/brain/16cfdd6a-b01c-4a7d-9599-7554323d189c';
+const residentPhone = process.env.NEXDROP_E2E_RESIDENT_PHONE;
+const residentPassword = process.env.NEXDROP_E2E_RESIDENT_PASSWORD;
+const receptionPhone = process.env.NEXDROP_E2E_RECEPTION_PHONE;
+const receptionPassword = process.env.NEXDROP_E2E_RECEPTION_PASSWORD;
 
 function sleep(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
@@ -64,6 +68,9 @@ async function createBrowserSession() {
 }
 
 async function main() {
+  for (const [name, value] of Object.entries({ residentPhone, residentPassword, receptionPhone, receptionPassword })) {
+    if (!value) throw new Error(`Set the NEXDROP_E2E ${name} environment variable to run this workflow.`);
+  }
   console.log('================================================================');
   console.log(' NEXDROP PHASE 3B: FULL REAL-TIME SSE WORKFLOW E2E VERIFICATION');
   console.log('================================================================');
@@ -76,8 +83,8 @@ async function main() {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      phoneNumber: '+919200000002',
-      password: 'ResidentPass123!'
+      phoneNumber: residentPhone,
+      password: residentPassword
     })
   }).then(r => r.json());
 
@@ -100,8 +107,8 @@ async function main() {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      phoneNumber: '+919100000001',
-      password: 'StaffPass123!'
+      phoneNumber: receptionPhone,
+      password: receptionPassword
     })
   }).then(r => r.json());
 

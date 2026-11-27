@@ -118,30 +118,16 @@ def test_dashboard_animations():
     assert ".nd-btn:active" in base_css and "scale(0.98)" in base_css, "Missing .nd-btn active press feedback"
     print("  ✔ Dashboard page entrance (@keyframes ndFadeSlideIn), card hover lift, and button active press feedback verified.")
 
-def test_component_and_guide_sync():
-    print("\n--- 4. Testing Component & Demo Guide Animation Implementation ---")
+def test_component_timeline():
+    print("\n--- 4. Testing Parcel Timeline Component ---")
     comp_js_path = os.path.join(NEXDROP_DIR, "js", "components", "watermelon-timeline.js")
-    guide_js_path = os.path.join(NEXDROP_DIR, "js", "core", "demo-guide.js")
-
     with open(comp_js_path, "r", encoding="utf-8") as f:
         comp_js = f.read()
-    with open(guide_js_path, "r", encoding="utf-8") as f:
-        guide_js = f.read()
 
-    # Check that both components generate dual track lines
     assert "wm-track-line-bg" in comp_js and "wm-track-line-progress" in comp_js, "watermelon-timeline.js missing track lines"
-    assert "wm-track-line-bg" in guide_js and "wm-track-line-progress" in guide_js, "demo-guide.js missing track lines"
-    print("  ✔ Both watermelon-timeline.js and demo-guide.js output .wm-track-line-progress.")
-
-    # Check disclosure inner wrapper
-    assert "wm-card-disclosure-inner" in comp_js, "watermelon-timeline.js missing wm-card-disclosure-inner"
-    assert "wm-card-disclosure-inner" in guide_js, "demo-guide.js missing wm-card-disclosure-inner"
-    print("  ✔ Both components wrap card bodies in .wm-card-disclosure-inner for CSS grid transitions.")
-
-    # Check smooth filter toggling without innerHTML wipes
-    assert "setDemoHistoryFilter" in guide_js, "demo-guide.js missing setDemoHistoryFilter"
-    assert "wm-row-hidden" in guide_js and "wm-row-hidden" in comp_js, "Missing wm-row-hidden toggles"
-    print("  ✔ Both components implement non-destructive setFilter via .wm-row-hidden toggling.")
+    assert "wm-card-disclosure-inner" in comp_js, "watermelon-timeline.js missing disclosure wrapper"
+    assert "wm-row-hidden" in comp_js, "watermelon-timeline.js missing non-destructive role filtering"
+    print("  ✔ Parcel timeline track, disclosure, and filter behavior verified.")
 
 def test_threejs_experience():
     print("\n--- 5. Testing New Three.js Architectural Cutaway Architecture ---")
@@ -188,7 +174,7 @@ if __name__ == "__main__":
     test_color_replacement()
     test_watermelon_animations()
     test_dashboard_animations()
-    test_component_and_guide_sync()
+    test_component_timeline()
     test_threejs_experience()
     print("\n=================================================================")
     print("  ALL ANIMATION, MIDNIGHT EVERGREEN & NEW 3D CHECKS PASSED (100%)")

@@ -397,6 +397,7 @@
     import { enforceRoleAccess, getCurrentUser, logout } from '../js/core/auth.js';
     import { NexDropAPI } from '../js/core/api.js';
     import { initSseStream } from '../js/core/sse.js';
+    import { openModal, closeModal, setButtonLoading } from '../js/core/motion.js';
 
     enforceRoleAccess(['RESIDENT']);
 
@@ -575,8 +576,7 @@
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
-      submitBtn.disabled = true;
-      submitBtn.innerHTML = 'Submitting to Reception...';
+      setButtonLoading(submitBtn, true, 'Submitting to Reception...');
       formAlert.style.display = 'none';
 
       const selectedCategory = document.querySelector('input[name="requestCategory"]:checked')?.value;
@@ -612,8 +612,7 @@
         formAlert.style.border = '1px solid #FCA5A5';
         formAlert.innerText = err.message || 'Failed to submit request. Please try again.';
       } finally {
-        submitBtn.disabled = false;
-        submitBtn.innerHTML = `Submit Special Request <span class="nd-arrow">↗</span>`;
+        setButtonLoading(submitBtn, false);
       }
     });
 
@@ -637,7 +636,7 @@
       document.getElementById('modalTitle').innerText = `Request #SR-${requestId} Timeline`;
       document.getElementById('modalSub').innerText = `Audit history log`;
       timelineContent.innerHTML = `<div style="color:#777;">Loading history...</div>`;
-      modal.style.display = 'flex';
+      openModal(modal);
 
       try {
         const history = await NexDropAPI.specialRequests.getHistory(requestId);
@@ -670,7 +669,7 @@
     }
 
     document.getElementById('closeModalBtn').addEventListener('click', () => {
-      document.getElementById('historyModal').style.display = 'none';
+      closeModal('historyModal');
     });
 
     function escapeHtml(str) {

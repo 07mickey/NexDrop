@@ -96,8 +96,6 @@ class RunnerAssignmentAndDeliveryExecutionServiceTest {
     private Parcel parcel1;
     private Parcel parcel2;
     private DeliveryBooking booking;
-    private BookingParcel bookingParcel1;
-    private BookingParcel bookingParcel2;
 
     @BeforeEach
     void setUp() {
@@ -130,8 +128,8 @@ class RunnerAssignmentAndDeliveryExecutionServiceTest {
         unpersisted.setDeliveryNotes("Please ring bell");
         booking = deliveryBookingRepository.save(unpersisted);
 
-        bookingParcel1 = bookingParcelRepository.save(new BookingParcel(booking, parcel1, society, unit));
-        bookingParcel2 = bookingParcelRepository.save(new BookingParcel(booking, parcel2, society, unit));
+        bookingParcelRepository.save(new BookingParcel(booking, parcel1, society, unit));
+        bookingParcelRepository.save(new BookingParcel(booking, parcel2, society, unit));
     }
 
     @AfterEach
@@ -143,6 +141,9 @@ class RunnerAssignmentAndDeliveryExecutionServiceTest {
         deliverySlotRepository.deleteAll();
         jdbcTemplate.update("DELETE FROM parcel_history");
         parcelRepository.deleteAll();
+        jdbcTemplate.update("DELETE FROM staff_invitations");
+        jdbcTemplate.update("DELETE FROM account_audit_logs");
+        jdbcTemplate.update("DELETE FROM platform_audit_logs");
         userRepository.deleteAll();
         unitRepository.deleteAll();
         buildingRepository.deleteAll();

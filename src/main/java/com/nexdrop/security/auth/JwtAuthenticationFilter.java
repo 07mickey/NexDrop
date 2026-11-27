@@ -49,12 +49,52 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             try {
                 NexDropPrincipal principal = jwtTokenService.validateAndParseToken(token);
 
-                // Invalidate tokens for deactivated accounts immediately
-                boolean isUserActive = userRepository.findById(principal.userId())
+                // Invalidate tokens for deactivated accounts, suspended societies, or invalidated tokens immediately
+                java.util.Optional<com.nexdrop.domain.user.model.User> userOpt = userRepository.findByIdWithSociety(principal.userId());
+                boolean isUserActive = userOpt
                         .map(com.nexdrop.domain.user.model.User::isActive)
                         .orElse(false);
 
-                if (isUserActive) {
+                boolean isSocietyActive = userOpt
+                        .map(u -> u.getRole() == com.nexdrop.domain.user.model.UserRole.PLATFORM_SUPER_ADMIN ||
+                                (u.getSociety() != null && u.getSociety().isActive() &&
+                                 u.getSociety().getStatus() != com.nexdrop.domain.user.model.SocietyStatus.SUSPENDED &&
+                                 u.getSociety().getStatus() != com.nexdrop.domain.user.model.SocietyStatus.REJECTED))
+                        .orElse(false);
+
+                boolean isTokenValid = isUserActive && isSocietyActive;
+                if (isTokenValid && userOpt.isPresent()) {
+                    com.nexdrop.domain.user.model.User user = userOpt.get();
+
+                    // 1. Mandatory deterministic invalidation via password fingerprint
+                    if (principal.passwordFingerprint() == null || principal.passwordFingerprint().isBlank()
+                            || user.getPasswordHash() == null || user.getPasswordHash().isBlank()) {
+                        isTokenValid = false;
+                        log.debug("JWT rejected: missing password fingerprint or credential hash for user {}", principal.userId());
+                    } else {
+                        String currentFingerprint = jwtTokenService.computeFingerprint(user.getPasswordHash());
+                        boolean fingerprintMatches = java.security.MessageDigest.isEqual(
+                                principal.passwordFingerprint().getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                                currentFingerprint.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                        if (!fingerprintMatches) {
+                            isTokenValid = false;
+                            log.debug("JWT rejected: password fingerprint mismatch for user {}", principal.userId());
+                        }
+                    }
+
+                    // 2. Defense-in-depth: timestamp comparison
+                    if (isTokenValid && user.getTokenInvalidatedAt() != null && principal.issuedAt() != null) {
+                        long issuedSecond = principal.issuedAt().getEpochSecond();
+                        long invalidatedSecond = user.getTokenInvalidatedAt().atZone(java.time.ZoneId.systemDefault()).toInstant().getEpochSecond();
+                        if (issuedSecond < invalidatedSecond) {
+                            isTokenValid = false;
+                            log.debug("JWT rejected: token issued at epoch second {} before invalidation epoch second {} for user {}",
+                                    issuedSecond, invalidatedSecond, principal.userId());
+                        }
+                    }
+                }
+
+                if (isTokenValid) {
                     UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
                             principal,
                             null,

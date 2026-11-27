@@ -11,10 +11,10 @@ export class StorageGrid {
       ? document.querySelector(containerElement)
       : containerElement;
     this.shelves = options.shelves || [
-      { id: 'Shelf A-12', resident: 'Ananya Shah · A-402', status: 'Occupied · Amazon NX-24081', occupied: true },
-      { id: 'Shelf B-04', resident: 'Ananya Shah · A-402', status: 'Occupied · Myntra NX-24080', occupied: true },
+      { id: 'Shelf A-12', resident: 'Resident · A-402', status: 'Occupied · Amazon NX-24081', occupied: true },
+      { id: 'Shelf B-04', resident: 'Resident · A-402', status: 'Occupied · Myntra NX-24080', occupied: true },
       { id: 'Shelf A-09', resident: 'Kabir Rao · A-706', status: 'Occupied · Amazon NX-24079', occupied: true },
-      { id: 'Shelf C-02', resident: 'Mira Patel · B-203', status: 'Occupied · Flipkart NX-24078', occupied: true },
+      { id: 'Shelf C-02', resident: 'Resident · B-203', status: 'Occupied · Flipkart NX-24078', occupied: true },
       { id: 'Shelf B-11', resident: 'Vacant', status: 'Available for intake', occupied: false },
       { id: 'Shelf C-05', resident: 'Vacant', status: 'Available for intake', occupied: false },
     ];

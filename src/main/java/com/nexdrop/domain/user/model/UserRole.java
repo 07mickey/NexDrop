@@ -8,6 +8,7 @@ public enum UserRole {
     RESIDENT,
     RECEPTION,
     RUNNER,
-    ADMIN
+    ADMIN,
+    PLATFORM_SUPER_ADMIN
 }
 

@@ -98,6 +98,10 @@ public class ParcelService {
         validateStaffRole(staff);
 
         User resident = findUser(request.residentId(), request.societyId());
+
+        if (resident.getRole() == UserRole.RESIDENT && !resident.isUnitVerified()) {
+            throw new org.springframework.security.access.AccessDeniedException("Resident unit ownership is pending verification by society management. Parcel intake for this resident is restricted.");
+        }
         validateResidentRole(resident);
 
         ApartmentUnit unit = findUnit(request.unitId(), request.societyId());
@@ -162,6 +166,10 @@ public class ParcelService {
     public ParcelResponse preRegisterExpectedParcel(PreRegisterParcelRequest request) {
         Society society = findSociety(request.societyId());
         User resident = findUser(request.residentId(), request.societyId());
+
+        if (resident.getRole() == UserRole.RESIDENT && !resident.isUnitVerified()) {
+            throw new org.springframework.security.access.AccessDeniedException("Resident unit ownership is pending verification by society management. Parcel intake for this resident is restricted.");
+        }
 
         ApartmentUnit unit;
         if (request.unitId() != null) {
@@ -257,6 +265,10 @@ public class ParcelService {
         Society society = findSociety(request.societyId());
         User resident = findUser(request.residentId(), request.societyId());
 
+        if (resident.getRole() == UserRole.RESIDENT && !resident.isUnitVerified()) {
+            throw new org.springframework.security.access.AccessDeniedException("Resident unit ownership is pending verification by society management. Parcel intake for this resident is restricted.");
+        }
+
         Parcel parcel = findParcel(parcelId, request.societyId());
 
         if (!parcel.getResident().getId().equals(resident.getId())) {
@@ -347,6 +359,10 @@ public class ParcelService {
     public List<ParcelResponse> listResidentParcels(Long societyId, Long residentId, ParcelStatus statusFilter) {
         findSociety(societyId);
         User resident = findUser(residentId, societyId);
+
+        if (resident.getRole() == UserRole.RESIDENT && !resident.isUnitVerified()) {
+            throw new org.springframework.security.access.AccessDeniedException("Resident unit ownership is pending verification by society management. Parcel access is restricted.");
+        }
 
         List<Parcel> parcels = parcelRepository.findBySocietyIdAndResidentId(societyId, resident.getId());
         if (statusFilter != null) {

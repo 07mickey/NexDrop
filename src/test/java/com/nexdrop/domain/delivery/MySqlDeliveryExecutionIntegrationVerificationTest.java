@@ -43,7 +43,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -96,8 +95,6 @@ class MySqlDeliveryExecutionIntegrationVerificationTest {
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
-    @Autowired
-    private TransactionTemplate transactionTemplate;
 
     @BeforeEach
     void setUpDatabase() {
@@ -121,6 +118,10 @@ class MySqlDeliveryExecutionIntegrationVerificationTest {
         jdbcTemplate.update("DELETE FROM parcel_intakes");
         jdbcTemplate.update("DELETE FROM parcel_history");
         jdbcTemplate.update("DELETE FROM parcels");
+        jdbcTemplate.update("DELETE FROM staff_invitations");
+        jdbcTemplate.update("DELETE FROM account_audit_logs");
+        jdbcTemplate.update("DELETE FROM platform_audit_logs");
+        jdbcTemplate.update("DELETE FROM society_registration_requests");
         jdbcTemplate.update("DELETE FROM users");
         jdbcTemplate.update("DELETE FROM apartment_units");
         jdbcTemplate.update("DELETE FROM buildings");
